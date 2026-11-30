@@ -15736,6 +15736,55 @@
           "aiUsage": "allowed"
         },
         {
+          "canonicalFamilyId": "cross-site-compensation-unsettled-notice-mobile",
+          "functionId": "cross-site-compensation-unsettled-notice-mobile",
+          "displayNameZh": "跨站賠付未計入提示（Mobile）",
+          "displayNameEn": "Cross-site Compensation Unsettled Notice Mobile",
+          "functionSummary": "Mobile 版跨站賠付報表顯示「有幾局還沒結算完成、未計入本期」的提示，放在數據總覽與列表之間，寬度隨畫面延展。內含 Core Alert（Type=Warning），外層手機內距上 8、左右 16。",
+          "variants": [
+            {
+              "canonicalId": "cross-site-compensation-unsettled-notice-mobile",
+              "nodeId": "390:23",
+              "page": "04_功能元件 / Feature Components",
+              "kind": "component",
+              "role": "component",
+              "viewport": "mobile",
+              "viewportScope": "unconfirmed",
+              "theme": "unknown",
+              "state": "default",
+              "pageType": "Report",
+              "variantKey": "mobile|unknown|default",
+              "sourceLayer": "feature",
+              "status": "approved",
+              "aiUsage": "allowed",
+              "reviewAction": "migrate",
+              "reviewStatus": "reviewed",
+              "confidence": 0.9,
+              "evidence": [
+                "intake=2026-11-30; source=報表紀錄 Key Screens 🔖v0.1.1-20261116 / 11368:235",
+                "approved=2026-11-30（Daigu 核准並發布）",
+                "used=報表紀錄 跨站賠付 Mobile 畫面 21 個實例"
+              ],
+              "sourceRef": {
+                "fileName": "報表紀錄 - 事件損益查詢 / 投分歷史紀錄 / 對帳報表 / 跨站賠付報表",
+                "pageName": "Key Screens 🔖v0.1.1-20261116",
+                "nodeId": "11368:235"
+              },
+              "figmaType": "COMPONENT",
+              "componentKey": "908e1edff9e02b81accdf16ecfd5ee3604f7941f",
+              "componentSetKey": "",
+              "publishStatus": "NOT_CHECKED",
+              "componentSetPublishStatus": "NOT_CHECKED",
+              "published": null,
+              "figmaUrl": "https://www.figma.com/design/UX9EY190SGnpNiowHlwiUB?node-id=390-23",
+              "componentPropertyReadMode": "metadata-only",
+              "componentProperties": {},
+              "variantOptions": []
+            }
+          ],
+          "aiUsage": "allowed"
+        },
+        {
           "canonicalFamilyId": "review-info-label-text",
           "functionId": "review-info-label-text",
           "displayNameZh": "項目名稱文字",
@@ -121701,6 +121750,61 @@
           ]
         }
       ]
+    },
+    {
+      "page": "04_功能元件 / Feature Components",
+      "section": "Theme Unknown / 主題待確認 · Device Unknown / 裝置待確認",
+      "nodeId": "390:23",
+      "nodeName": "[cross-site-compensation-unsettled-notice-mobile] 跨站賠付未計入提示（Mobile） / Cross-site Compensation Unsettled Notice Mobile",
+      "schemaVersion": 2,
+      "kind": "component",
+      "role": "component",
+      "canonicalId": "cross-site-compensation-unsettled-notice-mobile",
+      "canonicalFamilyId": "cross-site-compensation-unsettled-notice-mobile",
+      "functionId": "cross-site-compensation-unsettled-notice-mobile",
+      "variantKey": "mobile|unknown|default",
+      "displayNameZh": "跨站賠付未計入提示（Mobile）",
+      "displayNameEn": "Cross-site Compensation Unsettled Notice Mobile",
+      "moduleZh": "報表記錄",
+      "moduleEn": "Report Records",
+      "pageType": "Report",
+      "viewport": "mobile",
+      "theme": "unknown",
+      "state": "default",
+      "reviewAction": "migrate",
+      "sourceLayerCandidate": "feature",
+      "sourceLayer": "feature",
+      "status": "approved",
+      "aiUsage": "allowed",
+      "legacySource": "報表紀錄 - 事件損益查詢 / 投分歷史紀錄 / 對帳報表 / 跨站賠付報表 / Key Screens 🔖v0.1.1-20261116 / 11368:235",
+      "sourceRef": {
+        "fileName": "報表紀錄 - 事件損益查詢 / 投分歷史紀錄 / 對帳報表 / 跨站賠付報表",
+        "pageName": "Key Screens 🔖v0.1.1-20261116",
+        "nodeId": "11368:235"
+      },
+      "aliases": [],
+      "functionSummary": "Mobile 版跨站賠付報表顯示「有幾局還沒結算完成、未計入本期」的提示，放在數據總覽與列表之間，寬度隨畫面延展。內含 Core Alert（Type=Warning），外層手機內距上 8、左右 16。",
+      "aiReviewReason": "2026-11-30 跨站賠付報表定版後收錄（GPT Review v2，scan-bdhm-a9e65bf2）。",
+      "themeStrategy": "manual",
+      "themeSupport": "unknown",
+      "confidence": 0.9,
+      "evidence": [
+        "intake=2026-11-30; source=報表紀錄 Key Screens 🔖v0.1.1-20261116 / 11368:235",
+        "approved=2026-11-30（Daigu 核准並發布）",
+        "used=報表紀錄 跨站賠付 Mobile 畫面 21 個實例"
+      ],
+      "needsHumanReview": false,
+      "reviewStatus": "reviewed",
+      "figmaType": "COMPONENT",
+      "componentKey": "908e1edff9e02b81accdf16ecfd5ee3604f7941f",
+      "componentSetKey": "",
+      "publishStatus": "NOT_CHECKED",
+      "componentSetPublishStatus": "NOT_CHECKED",
+      "publishStatusChecked": false,
+      "published": null,
+      "figmaUrl": "https://www.figma.com/design/UX9EY190SGnpNiowHlwiUB?node-id=390-23",
+      "componentProperties": {},
+      "variantOptions": []
     },
     {
       "page": "03_共用模式 / Shared Patterns",
