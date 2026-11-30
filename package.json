@@ -14,6 +14,7 @@
     "knowledge:tracker:check": "node scripts/generate-spec-master-tracker.mjs --check",
     "knowledge:spec-hub": "node scripts/build-spec-hub-inventory.mjs",
     "knowledge:spec-hub:check": "node scripts/build-spec-hub-inventory.mjs --check",
-    "knowledge:progress": "node scripts/query-spec-progress.mjs /progress"
+    "knowledge:progress": "node scripts/query-spec-progress.mjs /progress",
+    "knowledge:type-values": "node scripts/generate-type-values.mjs"
   }
 }
