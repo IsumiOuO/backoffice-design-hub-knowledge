@@ -41,6 +41,7 @@ AI 不得自動：
 - `templates/`：人工與 AI 共用模板。
 - `schemas/`：自動驗證用 JSON Schema。
 - `page-catalog.json`：頁面與流程的總入口。
+- `backoffice-page-map.md`：系統後台／平台後台的側欄選單、頁面與 Figma 交付稿位置。
 - `open-questions.md`：尚未確認的產品問題。
 - `review-queue.md`：等待產品、設計、開發或 QA 審核的草稿。
 
