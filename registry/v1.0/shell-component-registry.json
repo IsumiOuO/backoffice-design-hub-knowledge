@@ -28,76 +28,130 @@
     ]
   },
   "components": [
-{
-  "assetId": "shell-sidebar-navigation",
-  "figmaName": "navigate--開關--system-backend",
-  "displayNameZh": "系統後台側欄導覽",
-  "displayNameEn": "System Backoffice Sidebar Navigation",
-  "role": "sidebar-shell",
-  "figmaType": "COMPONENT_SET",
-  "componentSetKey": "cf9cb28932a52a9220a359c1981455f7644708bc",
-  "aiUsage": "allowed",
-  "variantProperties": {
-    "Property 1": {
-      "defaultValue": "Default",
-      "options": [
-        "Default",
-        "Select"
-      ]
-    }
-  },
-  "textProperties": {
-    "Title#8169:2": "側欄區塊標題"
-  },
-  "nestedOverrideRecipes": [
     {
-      "id": "select-database-management",
-      "purpose": "顯示資料庫管理選取與展開狀態",
-      "when": {
-        "rootVariant": {
-          "Property 1": "Select"
+      "assetId": "shell-sidebar-navigation",
+      "figmaName": "navigate--開關--system-backend",
+      "displayNameZh": "系統後台側欄導覽",
+      "displayNameEn": "System Backoffice Sidebar Navigation",
+      "role": "sidebar-shell",
+      "figmaType": "COMPONENT_SET",
+      "componentSetKey": "cf9cb28932a52a9220a359c1981455f7644708bc",
+      "aiUsage": "allowed",
+      "variantProperties": {
+        "Property 1": {
+          "defaultValue": "Default",
+          "options": [
+            "Default",
+            "Select"
+          ]
+        }
+      },
+      "textProperties": {
+        "Title#8169:2": "側欄區塊標題"
+      },
+      "nestedOverrideRecipes": [
+        {
+          "id": "select-database-management",
+          "purpose": "顯示資料庫管理選取與展開狀態",
+          "when": {
+            "rootVariant": {
+              "Property 1": "Select"
+            },
+            "selectedNavigationItem": "資料庫管理"
+          },
+          "target": {
+            "assetId": "shell-sidebar-navigation-item",
+            "componentSetKey": "80e98814e055a0d9249ae1a7a736e9d93d19b94f",
+            "currentMainComponentKey": "29d15a1d1ac9319ac6e8d6ff18eb3fd494a71101",
+            "currentVariant": {
+              "Property 1": "資料庫管理"
+            }
+          },
+          "action": {
+            "method": "setProperties",
+            "properties": {
+              "Property 1": "資料庫管理 - Select"
+            }
+          },
+          "expectedResult": {
+            "mainComponentKey": "81b6470c9edf1b43690ac0a505508d5cfdf8b5ca",
+            "componentSetKey": "80e98814e055a0d9249ae1a7a736e9d93d19b94f",
+            "variant": {
+              "Property 1": "資料庫管理 - Select"
+            }
+          },
+          "constraints": [
+            "根 Sidebar 與巢狀項目都必須保持 INSTANCE",
+            "不得 Detach",
+            "不得另外疊加獨立 nav-item",
+            "不得修改 Library Master",
+            "找不到指定 Owner Key、Property 或合法值時必須停止並回報"
+          ],
+          "verifiedAt": "2026-09-23",
+          "reviewQueueItem": "SH-002"
         },
-        "selectedNavigationItem": "資料庫管理"
-      },
-      "target": {
-        "assetId": "shell-sidebar-navigation-item",
-        "componentSetKey": "80e98814e055a0d9249ae1a7a736e9d93d19b94f",
-        "currentMainComponentKey": "29d15a1d1ac9319ac6e8d6ff18eb3fd494a71101",
-        "currentVariant": {
-          "Property 1": "資料庫管理"
+        {
+          "id": "select-page",
+          "purpose": "讓側欄顯示目前頁面：展開所屬群組並選取該子頁（適用所有群組）",
+          "when": {
+            "rootVariant": {
+              "Property 1": "Select"
+            },
+            "selectedNavigationItem": "<群組>",
+            "selectedPage": "<子頁>"
+          },
+          "steps": [
+            {
+              "target": {
+                "assetId": "shell-sidebar-navigation-item",
+                "componentSetKey": "80e98814e055a0d9249ae1a7a736e9d93d19b94f",
+                "currentVariant": {
+                  "Property 1": "<群組>"
+                }
+              },
+              "action": {
+                "method": "setProperties",
+                "properties": {
+                  "Property 1": "<群組> - Select"
+                }
+              }
+            },
+            {
+              "target": {
+                "childPageListOf": "<群組>",
+                "see": "shell-sidebar-navigation-item.childPageLists"
+              },
+              "action": {
+                "method": "setProperties",
+                "properties": {
+                  "Property 1": "<子頁>"
+                }
+              }
+            }
+          ],
+          "example": {
+            "group": "報表紀錄",
+            "page": "跨站賠付報表",
+            "observedIn": "報表紀錄 9QMonbrtSwrBmQSxh3odUS / 11301:14422"
+          },
+          "constraints": [
+            "根 Sidebar 與巢狀項目都必須保持 INSTANCE",
+            "不得 Detach",
+            "不得另外疊加獨立 nav-item",
+            "不得修改 Library Master",
+            "找不到指定 Owner Key、Property 或合法值時必須停止並回報"
+          ],
+          "verifiedAt": "2026-11-30"
         }
-      },
-      "action": {
-        "method": "setProperties",
-        "properties": {
-          "Property 1": "資料庫管理 - Select"
-        }
-      },
-      "expectedResult": {
-        "mainComponentKey": "81b6470c9edf1b43690ac0a505508d5cfdf8b5ca",
-        "componentSetKey": "80e98814e055a0d9249ae1a7a736e9d93d19b94f",
-        "variant": {
-          "Property 1": "資料庫管理 - Select"
-        }
-      },
-      "constraints": [
-        "根 Sidebar 與巢狀項目都必須保持 INSTANCE",
-        "不得 Detach",
-        "不得另外疊加獨立 nav-item",
-        "不得修改 Library Master",
-        "找不到指定 Owner Key、Property 或合法值時必須停止並回報"
       ],
-      "verifiedAt": "2026-09-23",
-      "reviewQueueItem": "SH-002"
-    }
-  ],
-  "notes": [
-    "根 Sidebar 的 Property 1=Select 只代表完整 Sidebar 容器狀態，不保證巢狀具名項目同步切換成 Select。",
-    "資料庫管理畫面必須依 select-database-management recipe 對既有巢狀 Instance 執行 Variant Property Override。",
-    "這是 Instance Override，不是 Detach、重畫或修改 Library。"
-  ],
-  "useWhen": "完整系統後台畫面的主要側欄導覽；Select 代表容器選取或展開狀態，具名項目選取需依 nestedOverrideRecipes 設定"
-},
+      "notes": [
+        "根 Sidebar 的 Property 1=Select 只代表完整 Sidebar 容器狀態，不保證巢狀具名項目同步切換成 Select。",
+        "資料庫管理畫面必須依 select-database-management recipe 對既有巢狀 Instance 執行 Variant Property Override。",
+        "這是 Instance Override，不是 Detach、重畫或修改 Library。",
+        "2026-11-30：通用 recipe「select-page」適用所有群組；子頁清單見 shell-sidebar-navigation-item.childPageLists。平台後台側欄見 shell-platform-sidebar-*。"
+      ],
+      "useWhen": "完整系統後台畫面的主要側欄導覽；Select 代表容器選取或展開狀態，具名項目選取需依 nestedOverrideRecipes 設定"
+    },
     {
       "assetId": "shell-sidebar-navigation-item",
       "figmaName": "navigate--list-item--system-backend",
@@ -114,8 +168,8 @@
             "首頁 - Select",
             "系統帳號",
             "系統帳號 - Select",
-            "商戶帳號",
-            "商戶帳號 - Select",
+            "平台帳號",
+            "平台帳號 - Select",
             "事件設置",
             "事件設置 - Select",
             "其他設定",
@@ -126,8 +180,8 @@
             "報表紀錄 - Select",
             "客服服務",
             "客服服務 - Select",
-            "商戶服務",
-            "商戶服務 - Select",
+            "平台服務",
+            "平台服務 - Select",
             "圖片管理",
             "圖片管理 - Select"
           ]
@@ -137,7 +191,128 @@
       "notes": [
         "只能使用實際存在的具名選項",
         "缺少的功能項目不得只靠改文字冒充新的導覽語意",
-        "缺少項目時記錄到 review-queue.md"
+        "缺少項目時記錄到 review-queue.md",
+        "2026-11-30 更新：商戶帳號→平台帳號、商戶服務→平台服務；「圖片管理」項目顯示文字為「介面圖片管理」。",
+        "每個「<群組> - Select」variant 內含一個子頁清單 Instance（childPageLists），其 Property 1 決定哪個子頁是選取狀態。",
+        "「系統帳號」的「身份組列表」與「平台服務」的「商戶事件顯示管理列表」為 Core 現有值；系統帳號目前只用「帳號管理列表」。"
+      ],
+      "childPageLists": [
+        {
+          "group": "首頁",
+          "groupSelectVariant": "首頁 - Select",
+          "childInstanceName": "首頁",
+          "componentSetKey": "75705676cd34acb56d8b52705976c6949f6d92bc",
+          "property": "Property 1",
+          "options": [
+            "數據總覽"
+          ]
+        },
+        {
+          "group": "系統帳號",
+          "groupSelectVariant": "系統帳號 - Select",
+          "childInstanceName": "系統帳號",
+          "componentSetKey": "77063bfdb0b07956c25b53c30afde412d08f5d27",
+          "property": "Property 1",
+          "options": [
+            "帳號管理列表",
+            "身份組列表"
+          ]
+        },
+        {
+          "group": "平台帳號",
+          "groupSelectVariant": "平台帳號 - Select",
+          "childInstanceName": "平台帳號",
+          "componentSetKey": "afe7d9c2ed6557d8e4998fb8531d659cc270b73e",
+          "property": "Property 1",
+          "options": [
+            "平台帳號管理列表",
+            "平台角色管理列表"
+          ]
+        },
+        {
+          "group": "事件設置",
+          "groupSelectVariant": "事件設置 - Select",
+          "childInstanceName": "事件設置",
+          "componentSetKey": "570aa3a8e3ac08e94d366856f14207933d7b5c0b",
+          "property": "Property 1",
+          "options": [
+            "事件管理列表",
+            "庫存管理",
+            "新增事件",
+            "建議事件審核列表",
+            "事件參數管理",
+            "事件異動歷史"
+          ]
+        },
+        {
+          "group": "其他設定",
+          "groupSelectVariant": "其他設定 - Select",
+          "childInstanceName": "其他設定",
+          "componentSetKey": "8d326b1fe735371e6452aabb60756d8de68ee99e",
+          "property": "Property 1",
+          "options": [
+            "系統通知",
+            "運動設定"
+          ]
+        },
+        {
+          "group": "資料庫管理",
+          "groupSelectVariant": "資料庫管理 - Select",
+          "childInstanceName": "資料庫管理",
+          "componentSetKey": "d3531733a8fb14f9b5290c0196fa968d6fc4df61",
+          "property": "Property 1",
+          "options": [
+            "事件參數管理",
+            "參數類別管理",
+            "事件次類別管理",
+            "事件主類別管理",
+            "圖片路徑管理"
+          ]
+        },
+        {
+          "group": "報表紀錄",
+          "groupSelectVariant": "報表紀錄 - Select",
+          "childInstanceName": "報表",
+          "componentSetKey": "8c8f4b9135598fc3f1f5c0948e7c78984a77aeec",
+          "property": "Property 1",
+          "options": [
+            "事件損益查詢",
+            "投分歷史紀錄",
+            "對帳報表",
+            "跨站賠付報表"
+          ]
+        },
+        {
+          "group": "客服服務",
+          "groupSelectVariant": "客服服務 - Select",
+          "childInstanceName": "客服",
+          "componentSetKey": "75018887fd09cd4d75144317375dac0d01e9e839",
+          "property": "Property 1",
+          "options": [
+            "會員訂單紀錄"
+          ]
+        },
+        {
+          "group": "平台服務",
+          "groupSelectVariant": "平台服務 - Select",
+          "childInstanceName": "商戶顯示隱藏事件管理列表",
+          "componentSetKey": "847205c7c80901e07d220094ef7fe3a2fa848589",
+          "property": "Property 1",
+          "options": [
+            "商戶事件顯示管理列表"
+          ]
+        },
+        {
+          "group": "圖片管理",
+          "groupSelectVariant": "圖片管理 - Select",
+          "childInstanceName": "圖片管理",
+          "componentSetKey": "351306c5d398553bb45c2ede892c4f57b91ccec2",
+          "property": "Property 1",
+          "options": [
+            "iframe",
+            "Widget(V2)"
+          ]
+        }
       ]
     },
     {
@@ -174,6 +349,128 @@
       "notes": [
         "使用後必須標記為共用層代用",
         "不得取代已經存在的具名側欄項目"
+      ]
+    },
+    {
+      "assetId": "shell-platform-sidebar-navigation",
+      "figmaName": "navigate--開關--merchant-backend",
+      "displayNameZh": "平台後台側欄導覽",
+      "displayNameEn": "Platform Backoffice Sidebar Navigation",
+      "role": "sidebar-shell",
+      "figmaType": "COMPONENT_SET",
+      "componentSetKey": "7c7b4cbe6685b2e780db1e2281647fbc31e9025c",
+      "aiUsage": "allowed",
+      "variantProperties": {
+        "Property 1": {
+          "defaultValue": "Default",
+          "options": [
+            "Default",
+            "Select"
+          ]
+        }
+      },
+      "structure": "Sidebar 框內：navigate--開關--merchant-backend（區塊標題 Navigate）＋框「navigate--平台後台」，框內每個群組一個 navigate--list-item--merchant-backend Instance。與系統後台不同，群組項目不在 navigate--開關 Instance 裡。",
+      "nestedOverrideRecipes": [
+        {
+          "id": "select-page",
+          "purpose": "讓平台後台側欄顯示目前頁面",
+          "steps": [
+            {
+              "target": {
+                "assetId": "shell-platform-sidebar-navigation-item",
+                "componentSetKey": "93e2e3ed55fe8b64754438ccdd5bfd61db43aa84",
+                "currentVariant": {
+                  "Property 1": "<群組>"
+                }
+              },
+              "action": {
+                "method": "setProperties",
+                "properties": {
+                  "Property 1": "<群組> - Select"
+                }
+              }
+            },
+            {
+              "target": {
+                "childPageListOf": "<群組>",
+                "see": "shell-platform-sidebar-navigation-item.childPageLists"
+              },
+              "action": {
+                "method": "setProperties",
+                "properties": {
+                  "Property 1": "<子頁>"
+                }
+              }
+            }
+          ],
+          "example": {
+            "group": "報表查詢",
+            "page": "跨站賠付報表",
+            "observedIn": "報表查詢 6rJgEw3ilHLqXltEunDf7x / 11452:731"
+          },
+          "constraints": [
+            "根 Sidebar 與巢狀項目都必須保持 INSTANCE",
+            "不得 Detach",
+            "不得另外疊加獨立 nav-item",
+            "不得修改 Library Master",
+            "找不到指定 Owner Key、Property 或合法值時必須停止並回報"
+          ],
+          "verifiedAt": "2026-11-30"
+        }
+      ],
+      "notes": [
+        "平台後台只有兩個群組；個人設定不在選單內，入口是側欄上方的使用者資訊卡。"
+      ]
+    },
+    {
+      "assetId": "shell-platform-sidebar-navigation-item",
+      "figmaName": "navigate--list-item--merchant-backend",
+      "displayNameZh": "平台後台側欄具名項目",
+      "displayNameEn": "Platform Backoffice Named Navigation Item",
+      "role": "sidebar-navigation-item",
+      "figmaType": "COMPONENT_SET",
+      "componentSetKey": "93e2e3ed55fe8b64754438ccdd5bfd61db43aa84",
+      "aiUsage": "allowed",
+      "variantProperties": {
+        "Property 1": {
+          "options": [
+            "報表查詢",
+            "報表查詢 - Select",
+            "帳號管理",
+            "帳號管理 - Select"
+          ]
+        }
+      },
+      "childPageLists": [
+        {
+          "group": "報表查詢",
+          "groupSelectVariant": "報表查詢 - Select",
+          "childInstanceName": "報表查詢",
+          "componentSetKey": "88d13df8ec167adb2837ccd5c218474cc4345fb3",
+          "property": "Property 1",
+          "options": [
+            "事件報表",
+            "會員注單",
+            "對帳報表",
+            "跨站賠付報表"
+          ]
+        },
+        {
+          "group": "帳號管理",
+          "groupSelectVariant": "帳號管理 - Select",
+          "childInstanceName": "帳號管理",
+          "componentSetKey": "cc905a7b623b999699f5057732e7e73b4cfd8fe5",
+          "property": "Property 1",
+          "options": [
+            "帳號管理列表",
+            "角色管理列表"
+          ]
+        }
+      ],
+      "useWhen": "平台後台畫面設定目前選取的群組與子頁",
+      "notes": [
+        "只能使用實際存在的具名選項",
+        "平台選單元件原名 merchant-backend，2026-11-17 起用於平台後台"
       ]
     },
     {
@@ -267,23 +564,23 @@
         "Show Button 群組#8732:0": "顯示按鈕群組"
       },
       "nestedInstanceProperties": {
-  "Primary Action Button": {
-    "figmaType": "INSTANCE",
-    "componentKey": "21ab50de4bb6e7cfaabf0f75b4fd67838d9330b3",
-    "componentSetKey": "59f8d0b3705f741d256b5beabf983fde112c9a59",
-    "textProperties": {
-      "Text#2343:0": "主要 CTA 文字"
-    }
-  }
-},
+        "Primary Action Button": {
+          "figmaType": "INSTANCE",
+          "componentKey": "21ab50de4bb6e7cfaabf0f75b4fd67838d9330b3",
+          "componentSetKey": "59f8d0b3705f741d256b5beabf983fde112c9a59",
+          "textProperties": {
+            "Text#2343:0": "主要 CTA 文字"
+          }
+        }
+      },
       "useWhen": "後台內容區的頁面名稱、主要操作與更新狀態",
-  "fallbackRules": [
-  "缺少具名類型時，使用語意最接近的既有類型",
-  "管理列表頁可使用類型=參數類別管理、裝置=PC，並透過 title、Show Back 與 Primary Action Button.Text 覆寫內容",
-  "只覆寫公開的 Text、Boolean 與 exposed nested instance Properties",
-  "生成報告必須標記共用層代用",
-  "若既有 Variant 與公開 Properties 仍無法完整承載需求，記錄到 registry/v1.0/shell-review-queue.md"
-]
+      "fallbackRules": [
+        "缺少具名類型時，使用語意最接近的既有類型",
+        "管理列表頁可使用類型=參數類別管理、裝置=PC，並透過 title、Show Back 與 Primary Action Button.Text 覆寫內容",
+        "只覆寫公開的 Text、Boolean 與 exposed nested instance Properties",
+        "生成報告必須標記共用層代用",
+        "若既有 Variant 與公開 Properties 仍無法完整承載需求，記錄到 registry/v1.0/shell-review-queue.md"
+      ]
     },
     {
       "assetId": "shell-pagination",
@@ -321,12 +618,13 @@
     }
   ],
   "verification": {
-    "lastVerifiedAt": "2026-09-21",
+    "lastVerifiedAt": "2026-11-30",
     "verifiedAgainst": [
       "Constructor X - Core published components",
       "foundation/v1.0/foundation-library-components-v1.0.json",
       "Backoffice Reference Screen 198:280336",
-      "Backoffice AI Sandbox regression 25:1797 / Header 26:2116"
+      "Backoffice AI Sandbox regression 25:1797 / Header 26:2116",
+      "報表紀錄 9QMonbrtSwrBmQSxh3odUS / 11301:14422；報表查詢 6rJgEw3ilHLqXltEunDf7x / 11452:731（2026-11-30）"
     ],
     "verificationStatus": "verified"
   }

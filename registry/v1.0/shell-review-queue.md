@@ -4,8 +4,20 @@
 
 - Open: 0
 - Approved: 1
-- Resolved: 1
+- Resolved: 2
 - Rejected: 0
+
+## SH-003 — 側欄選單設定文件化（系統後台、平台後台）
+
+- 狀態：`resolved`
+- 優先度：`medium`
+- 解決日期：`2026-11-30`
+- 來源資產：`shell-sidebar-navigation`、`shell-sidebar-navigation-item`、`shell-platform-sidebar-navigation`、`shell-platform-sidebar-navigation-item`
+- 內容：
+  - 系統後台具名項目選項更新（商戶帳號→平台帳號、商戶服務→平台服務），補上 10 個群組的子頁清單元件（key、選項）。
+  - 新增通用 recipe `select-page`：群組改 `<群組> - Select`，子頁清單 `Property 1` 設為子頁。
+  - 新增平台後台側欄（`navigate--開關--merchant-backend`、`navigate--list-item--merchant-backend`）與兩個子頁清單。
+  - 人讀版：`registry/v1.0/sidebar-navigation.md`。
 
 ## SH-001 — Page Header：事件主類別管理
 
