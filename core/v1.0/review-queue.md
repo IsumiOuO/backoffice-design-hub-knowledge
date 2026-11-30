@@ -71,7 +71,7 @@
 ### RQ-2026-11-30-03：跨站賠付報表定版後的候選元件收錄
 
 - 嚴重度：Low
-- 狀態：已完成（2026-11-30，Hub 已發布）；hub-manifest 待以插件離線匯出更新
+- 狀態：已完成（2026-11-30，Hub 已發布；hub-manifest、component-source-map、pattern-index、patterns-bundle 已手動補入）
 - 定版：報表紀錄 Key Screens 🔖v0.1.1-20261116。
 - 收錄：`cross-site-compensation-unsettled-notice-mobile`（Hub 390:23，04_功能元件；key 908e1edf…）＝ Core Alert（Type=Warning）外包手機內距（上 8、左右 16）。套用整理後與來源比對，下內距 8→0 修正為與來源一致（320×76）。報表紀錄 21 個實例改用 Hub（文字、尺寸一致），元件展示區改放 Hub 實例，本地母元件改名 `_封存/` 移入封存區。
 - 不收錄：
