@@ -3233,7 +3233,7 @@
 - Figma: 04_功能元件 / Feature Components · 分頁 2 / [sell-price-data-desktop] 掛賣價格數據（Desktop） / Sell Price Data Desktop / `144:6019` / https://www.figma.com/design/UX9EY190SGnpNiowHlwiUB?node-id=144-6019
 - Figma 原生類型: `COMPONENT_SET`; Library Key=available; publishStatus=`NOT_CHECKED（安全匯出，以 Figma Library 面板為準）`
 - Library Key: component=`—`; componentSet=`97b539dcc7e907e55af0438c10af5a831600f029`
-- Component Properties: 類型 (VARIANT: 掛賣中/新增掛賣/編輯原有掛掛賣)；狀態 (VARIANT: 通常/已有重複價格/已輸入/超過可用上限/請輸入掛單量/請輸入價格)；選取狀態 (VARIANT: 未選取/已選取/無)（嚴格唯讀匯出僅由 Variant 名稱推導；TEXT／BOOLEAN／INSTANCE_SWAP 請由 MCP 即時讀取）
+- Component Properties: 類型 (VARIANT: 掛賣中/新增掛賣/編輯原有掛賣)；狀態 (VARIANT: 通常/已有重複價格/已輸入/超過可用上限/請輸入掛單量/請輸入價格)；選取狀態 (VARIANT: 未選取/已選取/無)（嚴格唯讀匯出僅由 Variant 名稱推導；TEXT／BOOLEAN／INSTANCE_SWAP 請由 MCP 即時讀取）
 - 功能說明: 在 Desktop 掛賣列表中呈現單一價格層的完整資料，並處理一般掛賣、新增與編輯時的不同輸入、選取及操作狀態。
 - 遷移備註: Desktop 掛賣資料列的核心複合元件，功能狀態完整且實際使用量高。
 - Page Type: Other
@@ -3261,7 +3261,7 @@
 - Figma: 04_功能元件 / Feature Components · 分頁 2 / [sell-price-data-mobile] 掛賣價格數據（Mobile） / Sell Price Data Mobile / `144:6116` / https://www.figma.com/design/UX9EY190SGnpNiowHlwiUB?node-id=144-6116
 - Figma 原生類型: `COMPONENT_SET`; Library Key=available; publishStatus=`NOT_CHECKED（安全匯出，以 Figma Library 面板為準）`
 - Library Key: component=`—`; componentSet=`9eafcb5607a3ea530079a222c08a3f541d948c64`
-- Component Properties: 收合狀態 (VARIANT: 關閉/開啟)；類型 (VARIANT: 編輯原有掛掛賣/新增掛賣/掛賣中)；狀態 (VARIANT: 通常/已輸入/請輸入掛單量/超過可用上限/請輸入價格/已有重複價格)（嚴格唯讀匯出僅由 Variant 名稱推導；TEXT／BOOLEAN／INSTANCE_SWAP 請由 MCP 即時讀取）
+- Component Properties: 收合狀態 (VARIANT: 關閉/開啟)；類型 (VARIANT: 編輯原有掛賣/新增掛賣/掛賣中)；狀態 (VARIANT: 通常/已輸入/請輸入掛單量/超過可用上限/請輸入價格/已有重複價格)（嚴格唯讀匯出僅由 Variant 名稱推導；TEXT／BOOLEAN／INSTANCE_SWAP 請由 MCP 即時讀取）
 - 功能說明: 在 Mobile 掛賣價格項目中呈現價格、掛賣量與展開後的詳細資料，並支援一般、新增、編輯與輸入錯誤狀態。
 - 遷移備註: Mobile 掛賣價格資料的主要內容元件，使用量極高並完整涵蓋展開及編輯流程。
 - Page Type: Other

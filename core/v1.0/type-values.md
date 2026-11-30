@@ -128,8 +128,8 @@ Type 的值由各 Component Set 自己定義（見 `naming-standard.md`「必須
 | `sell-list-header` | 掛賣列表表頭 | `類型` | 庫存管理 | 庫存管理 |
 | `sell-management-result-states` | 掛賣新增／編輯／刪除結果狀態 | `類型` | 新增 | 新增、編輯、刪除 |
 | `sell-order-sort-filter` | 排序篩選 | `類型` | 掛賣價格：低到高 | 掛賣價格：低到高、掛賣價格：高到低、掛賣量：少到多、掛賣量：多到少、最近調整：舊到新、最近調整：新到舊 |
-| `sell-price-data-desktop` | 掛賣價格數據（Desktop） | `類型` | 掛賣中 | 掛賣中、新增掛賣、編輯原有掛掛賣 |
-| `sell-price-data-mobile` | 掛賣價格數據（Mobile） | `類型` | 掛賣中 | 編輯原有掛掛賣、新增掛賣、掛賣中 |
+| `sell-price-data-desktop` | 掛賣價格數據（Desktop） | `類型` | 掛賣中 | 掛賣中、新增掛賣、編輯原有掛賣 |
+| `sell-price-data-mobile` | 掛賣價格數據（Mobile） | `類型` | 掛賣中 | 編輯原有掛賣、新增掛賣、掛賣中 |
 | `sell-quantity-change-editing` | 掛賣量變化（編輯掛賣） | `類型` | 無 | 無 |
 | `sell-quantity-input` | 輸入掛賣量 | `類型` | 無 | 無 |
 | `settlement-rate-table-cell` | 結帳匯率表格儲存格 | `類型` | 項目名稱 | 項目名稱、項目內容 |
