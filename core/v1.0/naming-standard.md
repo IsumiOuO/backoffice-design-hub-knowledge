@@ -117,6 +117,28 @@ AI／MCP 不得：
 
 當索引資料與 Figma 實際 Component Set 不一致時，以目前可讀取的 Figma Component Set 為確認依據，並將差異記錄到 `review-queue.md`，等待人工確認與重新匯出智庫。
 
+### 查詢各元件的 Type 值
+
+各元件實際的 Type／類型 值整理在 `core/v1.0/type-values.md`（由 `npm run knowledge:type-values` 從 `hub-manifest.json` 產生）。生成畫面時先查這份，再以 Figma 實際的 `variantOptions` 確認。
+
+### Type 值的撰寫規則（新增或修改 Variant 時）
+
+Type 不設全域值域，但值的寫法要一致：
+
+- **用短的名詞或動作**：例如「新增」「編輯」「刪除」「數值」「時間」，不超過約 10 個字。
+- **不放整句文字**：提示文字、說明句、範例資料（例：「重新產生 QR Code 後，先前的金鑰會立即失效。」）改用 TEXT 屬性，不做成 Variant 值。
+- **同一個功能家族用同一組值**：例如帳號、角色、個人設定的操作結果彈窗，都用「新增／編輯／刪除／啟用／停用／重置雙重驗證結果」。
+- **「沒有內容」的狀態用「無 + 名稱」**：例如「無數值」「無編號」「無方向」，不用「empty」「空」混寫。
+- **語言一致**：值用中文；英文只用在產品裡本來就是英文的名詞（例：Yes／No／Up／Down、Rush Hour、訂單狀態 Finished／Failed）。
+- **不放裝置與主題**：裝置用 `裝置`／`device`、主題用變數模式，不寫成 Type 值（例：「pc&tablet」「Tablet&Mobile」）。
+
+### 目前的落差（2026-11-30，待逐步修正）
+
+- 屬性名稱不一致：`類型` 109 個、`type` 34 個、`Type` 0 個。照「Legacy Property 名稱」一節，既有元件維持原名稱操作，不為統一而改名；新元件用 `類型`。
+- 3 個 Type 值是整句文字：`qr-code-regenerate-alert`、`two-factor-authentication-flow-alert`、`password-requirement-alert`，之後改版時改用 TEXT 屬性。
+- 2 個元件把裝置寫成 Type 值：`event-metrics-row`（pc&tablet／mobile）、`timeline-option-event-management-header`（Tablet&Mobile）。
+- 錯字：`sell-price-data-desktop`、`sell-price-data-mobile` 的「編輯原有掛掛賣」應為「編輯原有掛賣」。
+
 ## Header 類型
 
 Header 的 `Type`／`類型` 必須以 Header Component Set 實際存在的 `variantOptions` 為準。
