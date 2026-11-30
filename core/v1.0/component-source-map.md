@@ -674,6 +674,7 @@
 | settlement-rate-edit-result-dialog | settlement-rate-edit-result-dialog | feature | approved | 04_功能元件 / Feature Components · 分頁 7 |
 | cross-site-compensation-review-confirm-dialog | cross-site-compensation-review-confirm-dialog | feature | approved | 04_功能元件 / Feature Components · 分頁 7 |
 | cross-site-compensation-review-notice-dialog | cross-site-compensation-review-notice-dialog | feature | approved | 04_功能元件 / Feature Components · 分頁 7 |
+| cross-site-compensation-unsettled-notice-mobile | cross-site-compensation-unsettled-notice-mobile | feature | approved | 04_功能元件 / Feature Components |
 | review-info-label-text | review-info-label-text | shared-pattern | approved | 03_共用模式 / Shared Patterns |
 | review-info-amount-text | review-info-amount-text | shared-pattern | approved | 03_共用模式 / Shared Patterns |
 | settlement-rate-dialog-head | settlement-rate-dialog-head | feature | approved | 04_功能元件 / Feature Components · 分頁 7 |

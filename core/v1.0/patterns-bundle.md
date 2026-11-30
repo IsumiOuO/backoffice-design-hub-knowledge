@@ -18510,6 +18510,27 @@
 - Migration Score/Source: — / 報表紀錄 - 事件損益查詢 - 投分歷史紀錄 - 對帳報表 / Hub 收錄批次 2026-11-17 / 308:27363
 - AI usage rules: 優先使用 internal-core，再 vendor-core，再 shared-pattern/feature；不得自行重建 Vendor Master。
 
+## 跨站賠付未計入提示（Mobile） / Cross-site Compensation Unsettled Notice Mobile
+- canonicalId: `cross-site-compensation-unsettled-notice-mobile`
+- canonicalFamilyId: `cross-site-compensation-unsettled-notice-mobile`（同一 family 的其他 RWD/Theme variants可用此值查找）
+- kind: `component`
+- sourceLayer: `feature`
+- status: `approved`
+- AI 使用資格: `allowed`（allowed=可正式使用；reference-only=只供理解/參考；blocked=不得使用）
+- aliases: —
+- Figma: 04_功能元件 / Feature Components / [cross-site-compensation-unsettled-notice-mobile] 跨站賠付未計入提示（Mobile） / Cross-site Compensation Unsettled Notice Mobile / `390:23` / https://www.figma.com/design/UX9EY190SGnpNiowHlwiUB?node-id=390-23
+- Figma 原生類型: `COMPONENT`; Library Key=available; publishStatus=`NOT_CHECKED（安全匯出，以 Figma Library 面板為準）`
+- Library Key: component=`908e1edff9e02b81accdf16ecfd5ee3604f7941f`; componentSet=`—`
+- Component Properties: —（內含 Core Alert，文字由 Alert 的 Text 屬性覆寫）
+- 功能說明: Mobile 版跨站賠付報表顯示「有幾局還沒結算完成、未計入本期」的提示，放在數據總覽與列表之間，寬度隨畫面延展。內含 Core Alert（Type=Warning），外層手機內距上 8、左右 16。
+- Page Type: Report
+- Responsive Variants: mobile
+- Variant Key: mobile|unknown|default
+- States: default
+- Components: cross-site-compensation-unsettled-notice-mobile
+- Review: reviewed / confidence=0.9
+- Evidence: intake 2026-11-30；來源 報表紀錄 Key Screens 🔖v0.1.1-20261116 / 11368:235
+- AI usage rules: 優先使用 internal-core，再 vendor-core，再 shared-pattern/feature；不得自行重建 Vendor Master。
 ## 項目名稱文字 / Review Info Label Text
 - canonicalId: `review-info-label-text`
 - canonicalFamilyId: `review-info-label-text`（同一 family 的其他 RWD/Theme variants可用此值查找）
