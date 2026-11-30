@@ -137,7 +137,7 @@ Type 不設全域值域，但值的寫法要一致：
 - 屬性名稱不一致：`類型` 109 個、`type` 34 個、`Type` 0 個。照「Legacy Property 名稱」一節，既有元件維持原名稱操作，不為統一而改名；新元件用 `類型`。
 - 3 個 Type 值是整句文字：`qr-code-regenerate-alert`、`two-factor-authentication-flow-alert`、`password-requirement-alert`，之後改版時改用 TEXT 屬性。
 - 2 個元件把裝置寫成 Type 值：`event-metrics-row`（pc&tablet／mobile）、`timeline-option-event-management-header`（Tablet&Mobile）。
-- 錯字：`sell-price-data-desktop`、`sell-price-data-mobile` 的「編輯原有掛掛賣」應為「編輯原有掛賣」。
+- 錯字：`sell-price-data-desktop`、`sell-price-data-mobile` 的「編輯原有掛掛賣」已於 2026-11-30 改為「編輯原有掛賣」。
 
 ## Header 類型
 
