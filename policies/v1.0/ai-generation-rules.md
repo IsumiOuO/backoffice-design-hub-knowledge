@@ -219,6 +219,23 @@ Shell Registry 是 Constructor X Foundation Library 的補充索引，不代表�
 - 畫面內容組件除了彈窗，也要展示下拉選單的各狀態（有選項、選項帶狀態標籤、沒有選項）。
 - 側欄帳號等佔位字（name、mail、帳號類別）改成範例資料（例：admin01／Admin Group）。
 
+### 表格字級與列高（2026-12-01 起）
+
+- 表格內文最小 Semi Bold 600/12（取代 600/10），表頭 Bold 700/12（取代 700/10），所有裝置一律適用。用 Hub 的儲存格與表頭元件（`report-identifier-and-value`、`identifier-and-value`、`date-time-value`、`report-column-header`、`account-table-column-header` 等），不在畫面裡手動改字級。
+- 適用範圍只到表格。狀態標籤（已完成、已啟用、TH1 等 Badge）、詳細資訊面板、表單標籤目前維持原字級，之後另議。原本就是 11 的表格文字（事件設置表格、Core `CardTable/Header Cell` 500/11）也先不改。
+- 名稱類欄位允許兩行；有兩行內容的資料列高 48，表頭維持 40。
+- 字級放大後欄寬依內容加寬（約內容寬 +4），表頭欄寬以 Hub 表頭母元件為準，資料列逐欄對齊表頭。不要對 Hub 元件做全面自動加寬：部分欄位是刻意截斷。
+- 表格比卡片寬時，卡片內的表格區（Group）要裁切（clip），呈現橫向捲動；不可讓表格超出卡片或畫面。
+- 寬度固定的欄位（例：角色）要有最小寬度，避免在平板、手機被擠成 1 px。
+
+### 彈窗與浮動元素
+
+- 彈窗、Tooltip、「操作」浮動欄一律絕對定位，不能留在排版流裡（Footer 後面不可有自動排列的彈窗）。
+- 遮罩（overlay）等於畫面大小、位置 0,0；彈窗置中。彈窗比畫面高時，畫面改固定高度（彈窗高 + 80），Content 設 FILL，再置中。
+- 「操作」浮動欄的頂端對齊表頭，高度等於可見列的總高。
+- Tooltip 放在對應 ⓘ 圖示正下方 8 px、左緣對齊圖示；被捲出畫面的欄位，Tooltip 靠右放在表頭下方。
+- 例外：遮罩刻意從導覽列下方開始的畫面（例：事件設置「參數說明」）保留原樣。
+
 ### 生成後的規格對照
 
 每次生成後主動做，不等設計師提醒：
@@ -236,6 +253,12 @@ Shell Registry 是 Constructor X Foundation Library 的補充索引，不代表�
 - 同一次呼叫裡刪掉元件子層後，實例的節點引用會失效；刪除與後續修改分兩次呼叫。
 - 隱藏的實例子層讀不到，改用元件屬性或 `resetOverrides`。
 - 文字改成 FILL 寬度後要重設 `textAlignHorizontal`。
+- `swapComponent` 可能把絕對定位的子層改成自動排列（彈窗掉到 Footer 下方）。換元件前記下 `layoutPositioning`、座標、尺寸，換完還原。
+- 換本地母元件裡的巢狀元件時，保留原本的 `layoutGrow`、`minWidth`／`maxWidth`，不要清掉；Hub 儲存格本身帶有最小寬度，清掉或改錯會讓整排欄寬跑掉。
+- `resize()` 會把 `layoutGrow` 改回 0；要「先 resize、再設 layoutGrow」。
+- 實例裡 FRAME 型子層的寬度無法用覆寫修改（resize 會被忽略），只能改母元件，或改對應的表頭實例。
+- `justify: between` 的列不要綁定 itemSpacing 變數，否則重新排版時會變回固定間距。
+- 子層改 FILL 前，父層若是 HUG 會塌陷（例：畫面縮成 500 高）；先量自然高度，把畫面設為固定高度（不低於 900）再改。
 
 ## 生成完成後的回報格式
 
