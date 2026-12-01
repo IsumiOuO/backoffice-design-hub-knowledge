@@ -222,7 +222,7 @@ Shell Registry 是 Constructor X Foundation Library 的補充索引，不代表�
 ### 表格字級與列高（2026-12-01 起）
 
 - 表格內文最小 Semi Bold 600/12（取代 600/10），表頭 Bold 700/12（取代 700/10），所有裝置一律適用。用 Hub 的儲存格與表頭元件（`report-identifier-and-value`、`identifier-and-value`、`date-time-value`、`report-column-header`、`account-table-column-header` 等），不在畫面裡手動改字級。
-- 適用範圍只到表格。狀態標籤（已完成、已啟用、TH1 等 Badge）、詳細資訊面板、表單標籤目前維持原字級，之後另議。原本就是 11 的表格文字（事件設置表格、Core `CardTable/Header Cell` 500/11）也先不改。
+- 適用範圍只到表格。狀態標籤（已完成、已啟用、TH1 等 Badge）、詳細資訊面板、表單標籤目前維持原字級，之後另議。原本 11 的表格文字（事件設置表格的表頭 500/11、事件名稱 700/11 等）也一併改為同字重的 12（2026-12-01）；Core `CardTable/Header Cell` 500/11 暫不改。
 - 名稱類欄位允許兩行；有兩行內容的資料列高 48，表頭維持 40。
 - 字級放大後欄寬依內容加寬（約內容寬 +4），表頭欄寬以 Hub 表頭母元件為準，資料列逐欄對齊表頭。不要對 Hub 元件做全面自動加寬：部分欄位是刻意截斷。
 - 表格比卡片寬時，卡片內的表格區（Group）要裁切（clip），呈現橫向捲動；不可讓表格超出卡片或畫面。
