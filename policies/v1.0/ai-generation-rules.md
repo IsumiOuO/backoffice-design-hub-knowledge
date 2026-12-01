@@ -223,7 +223,7 @@ Shell Registry 是 Constructor X Foundation Library 的補充索引，不代表�
 
 - 表格內文最小 Semi Bold 600/12（取代 600/10），表頭 Bold 700/12（取代 700/10），所有裝置一律適用。用 Hub 的儲存格與表頭元件（`report-identifier-and-value`、`identifier-and-value`、`date-time-value`、`report-column-header`、`account-table-column-header` 等），不在畫面裡手動改字級。
 - 適用範圍只到表格。狀態標籤（已完成、已啟用、TH1 等 Badge）、詳細資訊面板、表單標籤目前維持原字級，之後另議。原本 11 的表格文字（事件設置表格的表頭 500/11、事件名稱 700/11 等）也一併改為同字重的 12（2026-12-01）；Core `CardTable/Header Cell` 500/11 暫不改。
-- 表格內的狀態標籤（badge）與詳細資訊面板文字一律 12 像素（Medium 500/12、Semi Bold 600/12、Bold 700/12，依原字重）。膠囊標籤高度維持 20：上下內距改為 0。表單輸入框、篩選下拉、麵包屑、頁尾等 Core 元件不在此範圍，維持原字級。
+- 表格內的狀態標籤（badge）與詳細資訊面板文字一律 12 像素（Medium 500/12、Semi Bold 600/12、Bold 700/12，依原字重）。膠囊標籤高度維持 20：上下內距改為 0。Core「Input + Select」（篩選下拉與表單輸入框）的 Small、Extra Small 尺寸文字也改為 12；Extra Small 底部提示文字行高 16，欄位本身高度不變（整體 +4）。麵包屑、頁尾、按鈕等其他 Core 元件維持原字級。
 - 表頭文字一律單行，不可換行。字級放大後表頭文字框若是固定寬度，要改為依內容寬度（或加寬到單行寬度）。
 - 名稱類欄位允許兩行；有兩行內容的資料列高 48，表頭維持 40。
 - 字級放大後欄寬依內容加寬（約內容寬 +4），表頭欄寬以 Hub 表頭母元件為準，資料列逐欄對齊表頭。不要對 Hub 元件做全面自動加寬：部分欄位是刻意截斷。
