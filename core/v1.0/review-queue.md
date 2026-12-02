@@ -58,6 +58,28 @@
   5. ✅ 82 個元件升級為 approved（2026-11-18，Daigu 確認）：8 個共用模式移到 `03_共用模式`，74 個功能元件移到 `04_功能元件 · 分頁 6`，依 Hub 版型放在各自的 `[canonicalId]` 分區內；`07_候選` 原分區 297:2 已移除。
 - 詳細對照表：Claude 專案文件 `claude/hub-intake-account-2026-11-17.md`。
 
+### RQ-2026-12-02-04：個人設定操作結果補 Mobile 編輯；系統帳號交付稿小修
+
+- 嚴重度：Low
+- 狀態：Hub 待發布（2026-12-02）；交付稿已直接修改
+- Hub `personal-operation-result`（298:47293）新增 `類型=編輯, 狀態=成功／失敗, 裝置=Mobile` 兩個 variant（471:25879、471:25901）：寬 320，「完成」按鈕滿版（Daigu 規範：Mobile 彈窗按鈕一律滿版）。
+- 系統帳號交付稿：
+  - 個人設定 HM（10699:305612）12 個 PC 側欄的「系統帳號」群組改回收合（個人設定不在選單內，群組都維持收合；見 sidebar-navigation.md）。
+  - 角色管理列表 HM 18 個只有 1 頁的分頁元件：「1」改為選取樣式（Core 分頁的選取樣式是藍色外框，與帳號管理列表的目前頁一致）。
+- 待辦：Hub 發布後，個人設定 Mobile 的編輯結果改用新的 Mobile variant（目前是 PC&Tablet 版縮成 320）。
+
+### RQ-2026-12-02-05：Futures 匯率紀錄歸在「其他設定」；角色管理列表依帳號數量排序
+
+- 嚴重度：Low
+- 狀態：Core 待發布（2026-12-02）；交付稿已直接修改
+- Daigu 確認（2026-12-02）：
+  - Futures 匯率紀錄放在「其他設定」母選單下。
+  - 角色管理列表依帳號數量由多到少排列（帳號數量最多的角色在最上方）；帳號數量不提供點擊下鑽。
+- Core（Constructor X - Core）：「其他設定」子頁清單（8169:5876，key 8d326b1f…）每個 variant 加一列「Futures 匯率紀錄」，並新增 variant `Property 1=Futures 匯率紀錄`。「其他設定 - Select」展開高度 104→140。
+- registry：`shell-component-registry.json`、`sidebar-navigation.md` 的其他設定子頁加入「Futures 匯率紀錄」。
+- 插件 v1.3.3：生成畫面新增 page `settings.futures-rate`。
+- 系統帳號交付稿：角色管理列表 18 個表格（Light／Dark × PC／Tablet／Mobile × 預設／操作選單／顯示權限概況）資料列改為 客服 5 → 客服主管 3 → 營運 3 → 財務 2 → 營運主管 1 → 財務主管 1（同數量維持建立順序）；userstory 補排序規則，三個待確認項改為已確認。
+
 ### RQ-2026-12-02-03：系統角色權限 5 個候選元件收錄進 Hub
 
 - 嚴重度：Low
