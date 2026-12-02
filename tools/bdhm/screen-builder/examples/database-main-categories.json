@@ -1,0 +1,129 @@
+{
+  "name": "事件主類別管理（Screen Builder）",
+  "page": "database.main-categories",
+  "devices": [
+    "pc",
+    "tablet",
+    "mobile"
+  ],
+  "shell": {
+    "type": "system-backend"
+  },
+  "children": [
+    {
+      "type": "card",
+      "direction": "column",
+      "back": true,
+      "actions": [
+        {
+          "use": "button.primary",
+          "label": "新增事件主類別",
+          "icon": "add_circle"
+        }
+      ],
+      "children": [
+        {
+          "type": "filterbar",
+          "children": [
+            {
+              "type": "search",
+              "label": "事件主類別搜尋",
+              "placeholder": "請輸入事件主類別名稱",
+              "icon": "search"
+            },
+            {
+              "type": "select",
+              "label": "介面篩選",
+              "value": "顯示全部"
+            },
+            {
+              "type": "select",
+              "label": "狀態篩選",
+              "value": "顯示全部狀態"
+            }
+          ]
+        },
+        {
+          "type": "table",
+          "actions": true,
+          "columns": [
+            {
+              "key": "id",
+              "title": "ID",
+              "kind": "text",
+              "width": 100
+            },
+            {
+              "key": "name",
+              "title": "事件主類別名稱",
+              "kind": "text"
+            },
+            {
+              "key": "subs",
+              "title": "已掛載次類別數",
+              "kind": "number",
+              "sortable": true,
+              "width": 130
+            },
+            {
+              "key": "ui",
+              "title": "已發佈介面",
+              "kind": "badge",
+              "sortable": true,
+              "width": 140
+            },
+            {
+              "key": "status",
+              "title": "啟用狀態",
+              "kind": "status",
+              "sortable": true,
+              "width": 110
+            }
+          ],
+          "rows": [
+            {
+              "id": "001",
+              "name": "足球",
+              "subs": "12",
+              "ui": {
+                "text": "iframe",
+                "color": "Primary Soft"
+              },
+              "status": {
+                "text": "已啟用",
+                "tone": "success"
+              }
+            },
+            {
+              "id": "002",
+              "name": "籃球",
+              "subs": "8",
+              "ui": {
+                "text": "Widget",
+                "color": "Purple Soft"
+              },
+              "status": {
+                "text": "已啟用",
+                "tone": "success"
+              }
+            },
+            {
+              "id": "003",
+              "name": "電競",
+              "subs": "0",
+              "ui": "-",
+              "status": {
+                "text": "已停用",
+                "tone": "danger"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "pagination",
+      "summary": "顯示第 1 – 3 筆，共 3 筆"
+    }
+  ]
+}

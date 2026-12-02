@@ -1,0 +1,19 @@
+{
+  "_label": "彈窗：結果提示（先選取畫面）",
+  "name": "平台帳號管理列表 — 儲存結果",
+  "dialog": {
+    "title": "儲存結果",
+    "content": [
+      {
+        "type": "outcome",
+        "result": "儲存成功"
+      }
+    ],
+    "buttons": [
+      {
+        "label": "關閉",
+        "tone": "active"
+      }
+    ]
+  }
+}

@@ -1,0 +1,180 @@
+{
+  "name": "平台帳號管理列表（Screen Builder 還原）",
+  "page": "platform-account.list",
+  "devices": [
+    "pc",
+    "tablet",
+    "mobile"
+  ],
+  "shell": {
+    "type": "system-backend",
+    "width": 1600,
+    "appTitle": "系統後台",
+    "user": {
+      "name": "name",
+      "mail": "mail",
+      "role": "帳號類別"
+    },
+    "footer": "© 2025 XXX Ltd."
+  },
+  "children": [
+    {
+      "type": "card",
+      "actions": [
+        {
+          "use": "button.primary",
+          "label": "新增帳號",
+          "icon": "add"
+        }
+      ],
+      "children": [
+        {
+          "type": "panel",
+          "children": [
+            {
+              "type": "search",
+              "placeholder": "請輸入使用者名稱或帳號"
+            },
+            {
+              "type": "group",
+              "title": "帳號狀態篩選",
+              "children": [
+                {
+                  "type": "select",
+                  "label": "雙重驗證啟用狀態",
+                  "value": "全部啟用狀態"
+                },
+                {
+                  "type": "select",
+                  "label": "帳號啟用狀態",
+                  "value": "全部啟用狀態"
+                },
+                {
+                  "type": "select",
+                  "label": "選擇角色",
+                  "value": "顯示全部角色"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "main",
+          "children": [
+            {
+              "type": "table",
+              "actions": true,
+              "columns": [
+                {
+                  "key": "account",
+                  "title": "帳號",
+                  "kind": "text",
+                  "width": 120
+                },
+                {
+                  "key": "name",
+                  "title": "使用者名稱",
+                  "kind": "text",
+                  "width": 140
+                },
+                {
+                  "key": "source",
+                  "title": "帳號建立來源",
+                  "kind": "badge",
+                  "sortable": true,
+                  "width": 130
+                },
+                {
+                  "key": "role",
+                  "title": "角色",
+                  "kind": "text"
+                },
+                {
+                  "key": "status",
+                  "title": "帳號啟用狀態",
+                  "kind": "status",
+                  "sortable": true,
+                  "width": 110
+                },
+                {
+                  "key": "mfa",
+                  "title": "雙重驗證啟用",
+                  "kind": "status",
+                  "sortable": true,
+                  "width": 110
+                },
+                {
+                  "key": "created",
+                  "title": "帳號創建時間",
+                  "kind": "datetime",
+                  "sortable": true,
+                  "width": 160
+                }
+              ],
+              "rows": [
+                {
+                  "account": "admin_01",
+                  "name": "使用者01",
+                  "source": {
+                    "text": "TH1",
+                    "color": "Orange Soft"
+                  },
+                  "role": "客服人員",
+                  "status": {
+                    "text": "已啟用",
+                    "tone": "success"
+                  },
+                  "mfa": {
+                    "text": "已啟用",
+                    "tone": "success"
+                  },
+                  "created": "2026-06-29 00:00:00"
+                },
+                {
+                  "account": "support_01",
+                  "name": "使用者02",
+                  "source": {
+                    "text": "TH1",
+                    "color": "Orange Soft"
+                  },
+                  "role": "營運主管",
+                  "status": {
+                    "text": "已停用",
+                    "tone": "danger"
+                  },
+                  "mfa": {
+                    "text": "已啟用",
+                    "tone": "success"
+                  },
+                  "created": "2026-06-29 00:00:00"
+                },
+                {
+                  "account": "support_02",
+                  "name": "使用者03",
+                  "source": {
+                    "text": "Hitomarket",
+                    "color": "Sky Soft"
+                  },
+                  "role": "最高管理員",
+                  "status": {
+                    "text": "已啟用",
+                    "tone": "success"
+                  },
+                  "mfa": {
+                    "text": "未啟用",
+                    "tone": "danger"
+                  },
+                  "created": "2026-06-29 00:00:00"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "pagination",
+      "summary": "顯示第 1 – 10 筆，共 128 筆"
+    }
+  ]
+}

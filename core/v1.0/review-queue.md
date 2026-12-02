@@ -61,12 +61,13 @@
 ### RQ-2026-12-02-02：角色設置必填／唯讀 variant、本人角色唯讀畫面、Core 側欄子頁改名
 
 - 嚴重度：Medium
-- 狀態：Hub 已發布；Core 待發布；hub-manifest 待重新匯出
+- 狀態：已完成（Hub、Core 已發布；hub-manifest 已補新 variant，2026-12-02）
 - Hub：`account-role-selection-section`（298:42649）新增 6 個 variant：`輸入狀態=必填不可為空／唯讀` × 裝置 PC／Tablet／Mobile。
 - 交付稿（系統帳號 `Jr9k7HAjqWyydr5UQTzO10`，WF-6）：輸入欄位警示改用「必填不可為空」；新增「本人角色唯讀」畫面（Light／Dark × PC／Tablet／Mobile）。
 - Core 側欄：系統帳號子頁「身份組列表」改名「角色管理列表」；平台服務子頁改名「平台事件顯示管理列表」。`registry/v1.0/shell-component-registry.json`、`sidebar-navigation.md` 已同步。
 - 插件 v1.3.2：生成畫面新增 `system-account.roles`、`system.profile`，平台服務子頁改名（需 Core 發布後才能生效）。
-- 待辦：Daigu 發布 Core；用插件離線匯出重建 hub-manifest，帶入新 variant。
+- hub-manifest：`account-role-selection-section` 兩筆紀錄的 `輸入狀態` 合法值補上「必填不可為空」「唯讀」。（插件的離線匯出不讀 Figma 畫布，無法帶入新 variant，所以直接修改 manifest。）
+- 插件 v1.3.2 原始碼收進 `tools/bdhm/`。
 
 ### RQ-2026-12-02-01：ai-generation-rules v1.0.2 生成位置照實際做法改寫
 

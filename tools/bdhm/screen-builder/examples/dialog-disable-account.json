@@ -1,0 +1,36 @@
+{
+  "_label": "彈窗：確認危險操作（先選取畫面）",
+  "name": "平台帳號管理列表 — 停用帳號",
+  "dialog": {
+    "title": "停用帳號",
+    "content": [
+      {
+        "type": "field",
+        "label": "帳號",
+        "value": "admin_01"
+      },
+      {
+        "type": "radio",
+        "items": [
+          "立即停用",
+          "排程停用"
+        ],
+        "selected": 0
+      },
+      {
+        "type": "input",
+        "label": "停用原因",
+        "placeholder": "請輸入停用原因"
+      }
+    ],
+    "buttons": [
+      {
+        "label": "取消"
+      },
+      {
+        "label": "停用",
+        "tone": "warning"
+      }
+    ]
+  }
+}

@@ -1,0 +1,2028 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Backoffice Design Hub Manager v1.3.2</title>
+  <style>
+    :root{color-scheme:light dark;--bg:var(--figma-color-bg,#fff);--surface:var(--figma-color-bg-secondary,#f5f5f5);--text:var(--figma-color-text,#222);--muted:var(--figma-color-text-secondary,#777);--border:var(--figma-color-border,#ddd);--brand:#7c3aed;--danger:#dc2626;--ok:#15803d;--warn:#b45309}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:12px/1.5 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC",sans-serif}button,input,textarea,select{font:inherit;color:inherit}button{border:1px solid var(--border);background:var(--surface);border-radius:7px;padding:8px 11px;cursor:pointer}button:hover{filter:brightness(.97)}button:disabled{opacity:.45;cursor:not-allowed}.primary{background:var(--brand);border-color:var(--brand);color:white}.danger{color:var(--danger)}.app{display:flex;flex-direction:column;height:100vh}.top{padding:14px 16px 10px;border-bottom:1px solid var(--border)}h1{font-size:15px;margin:0 0 3px}.sub{color:var(--muted)}.tabs{display:flex;gap:6px;padding:10px 12px;border-bottom:1px solid var(--border)}.tabs button{flex:1}.tabs .active{background:var(--text);color:var(--bg)}main{padding:14px;overflow:auto;flex:1}.view{display:none}.view.active{display:block}.card{border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:12px;background:var(--bg)}h2{font-size:13px;margin:0 0 8px}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>*{min-width:0}.grow{flex:1}.stack{display:grid;gap:8px}.hint{color:var(--muted);font-size:11px}.status{padding:8px 10px;background:var(--surface);border-radius:7px;margin:8px 0;white-space:pre-wrap}.status.ok{color:var(--ok)}.status.warn{color:var(--warn)}.status.error{color:var(--danger)}textarea{width:100%;min-height:160px;padding:9px;border:1px solid var(--border);border-radius:7px;background:var(--surface);resize:vertical}pre{white-space:pre-wrap;word-break:break-word;max-height:220px;overflow:auto;background:var(--surface);padding:9px;border-radius:7px;font-size:10px}.pill{display:inline-flex;padding:2px 7px;border-radius:999px;background:var(--surface);margin:2px}.hidden{display:none!important}.list{display:grid;gap:7px}.item{border:1px solid var(--border);border-radius:8px;padding:9px}.item-title{font-weight:600}.item-grid{display:grid;grid-template-columns:24px 1fr 110px;gap:6px;align-items:center}.item small{color:var(--muted)}input[type=text],input[type=number],select{border:1px solid var(--border);background:var(--bg);padding:6px;border-radius:6px;width:100%}.field{display:grid;gap:3px}.settings{display:grid;grid-template-columns:1fr 1fr;gap:8px}.footer{padding:8px 12px;border-top:1px solid var(--border);display:flex;justify-content:space-between;color:var(--muted)}progress{width:100%;height:5px}.file-row{display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid var(--border)}.summary-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}.metric{background:var(--surface);padding:7px;border-radius:7px}.metric b{display:block;font-size:14px}.notice{border-left:3px solid var(--brand);padding:7px 9px;background:var(--surface);margin:8px 0}.step{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--brand);color:#fff;margin-right:6px}
+    .family{border:1px solid var(--border);border-radius:8px;padding:9px;background:var(--bg)}
+    .family-head{display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer}
+    .family-head .name{font-weight:600}
+    .family-head .meta{color:var(--muted);font-size:11px}
+    .variant-list{display:grid;gap:6px;margin-top:8px}
+    .variant-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 8px;background:var(--surface);border-radius:6px}
+    .variant-row .info{min-width:0}
+    .variant-row .id{font-family:monospace;font-size:10.5px;color:var(--muted);word-break:break-all}
+    .variant-row .fn{font-size:11px;color:var(--muted);margin-top:2px}
+    .variant-row .actions{display:flex;gap:5px;flex:none}
+    .variant-row .actions button{padding:5px 8px;font-size:11px}
+    .badge{display:inline-block;font-size:10px;padding:1px 6px;border-radius:5px;background:var(--surface);border:1px solid var(--border);margin-left:5px;color:var(--muted)}
+    .cat{display:inline-block;font-size:10px;padding:2px 7px;border-radius:5px;font-weight:600}
+    .cat-hub-reuse{background:#dcfce7;color:#15803d}
+    .cat-library-reuse-confirmed{background:#dbeafe;color:#1d4ed8}
+    .cat-remote-unmatched{background:#fef3c7;color:#b45309}
+    .cat-local-untracked{background:#fef3c7;color:#b45309}
+    .cat-unresolved{background:#fee2e2;color:#dc2626}
+    .item.packed{opacity:.55}
+    .pill.packed-badge{background:#dcfce7;color:#15803d}
+    html,body{width:100%;height:100%;overflow:hidden}.app,main,.view,.card,.family,.item{min-width:0}.top h1,.sub,.hint,.status,.metric,.notice,.item-title,.family-head .name,code{overflow-wrap:anywhere;word-break:break-word}.tabs{overflow-x:auto;scrollbar-width:thin}.tabs button{min-width:82px;white-space:normal}.file-row{gap:8px;flex-wrap:wrap}.file-row>*{min-width:0}.footer{align-items:center;gap:8px;padding-right:30px}.footer #footer-status{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.resize-handle{position:fixed;right:0;bottom:0;width:24px;height:24px;border:0;border-radius:0;background:transparent;cursor:nwse-resize;z-index:30;padding:0}.resize-handle::after{content:"";position:absolute;right:4px;bottom:4px;width:10px;height:10px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);box-shadow:3px 3px 0 -1px var(--bg)}.resize-handle:hover{background:var(--surface)}.split-table{display:grid;gap:7px}.split-row{display:grid;grid-template-columns:minmax(130px,1.35fr) repeat(3,minmax(58px,.45fr)) auto;gap:6px;align-items:center;padding:8px;background:var(--surface);border-radius:7px}.split-row>*{min-width:0}.split-row b{overflow-wrap:anywhere}.split-row button{padding:6px 8px}.compact-textarea{min-height:96px;max-height:220px}
+    .organization-toolbar{position:sticky;top:-14px;z-index:5;background:var(--bg);padding:7px 0 9px;border-bottom:1px solid var(--border);margin-bottom:9px}
+    .node-meta{font-family:monospace;font-size:10.5px;color:var(--muted);overflow-wrap:anywhere}
+    .conflict-card{border:1px solid var(--danger);border-radius:8px;padding:8px;margin-top:7px}
+    .conflict-row{display:flex;align-items:center;justify-content:space-between;gap:7px;padding:6px 0;border-top:1px solid var(--border)}
+    .conflict-row:first-of-type{border-top:0}.conflict-row .row-actions{display:flex;gap:5px;flex:none}.conflict-row button{padding:5px 7px}
+    .view-switch{display:flex;gap:6px;margin-bottom:9px}.view-switch button.active{background:var(--text);color:var(--bg)}
+    .module-group{border:1px solid var(--border);border-radius:10px;overflow:hidden;background:var(--bg)}
+    .module-head{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:9px 10px;background:var(--surface);font-weight:650}
+    .module-body{display:grid;gap:7px;padding:8px}.family-summary{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px;color:var(--muted);font-size:10.5px}
+    .issue-chip{display:inline-flex;align-items:center;border-radius:999px;padding:2px 7px;background:#fef3c7;color:#92400e;font-size:10px;margin:2px 3px 2px 0}.issue-chip.error{background:#fee2e2;color:#b91c1c}
+    .governance-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}.governance-metrics .metric{border:1px solid var(--border)}
+    @media (max-width:560px){.top{padding:11px 12px 8px}.top h1{font-size:14px}.tabs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(88px,1fr);padding:8px;gap:5px}.tabs button{padding:7px 6px}main{padding:10px}.card{padding:10px;margin-bottom:10px}.settings,.summary-grid{grid-template-columns:1fr}.governance-metrics{grid-template-columns:1fr}.item-grid{grid-template-columns:24px minmax(0,1fr)}.item-grid>:last-child{grid-column:2}.variant-row{align-items:flex-start;flex-wrap:wrap}.variant-row .actions{width:100%;flex-wrap:wrap}.family-head{align-items:flex-start;flex-wrap:wrap}.split-row{grid-template-columns:1fr 1fr}.split-row b{grid-column:1/-1}.footer{padding-left:10px}.footer button{padding:6px 8px}.conflict-row{align-items:flex-start;flex-wrap:wrap}.conflict-row .row-actions{width:100%;flex-wrap:wrap}}
+    @media (min-width:760px){.settings{grid-template-columns:repeat(2,minmax(0,1fr))}.summary-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.view{max-width:1040px;margin:0 auto}.split-table{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .page-pick{max-height:180px;overflow:auto;border:1px solid var(--figma-color-border,#ddd);border-radius:6px;padding:6px}.page-pick label{display:flex;gap:6px;align-items:center;font-size:12px;padding:2px 0}.page-pick label.sep{color:var(--figma-color-text-tertiary,#999)}.qa-issue{border-left:3px solid #e5a000;padding:6px 8px;margin:6px 0;background:var(--figma-color-bg-secondary,#f6f6f6);border-radius:4px}.qa-issue.error{border-left-color:#e03e3e}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top"><h1>Backoffice Design Hub Manager <span class="badge">v1.3.2</span></h1><div class="sub" id="context">正在讀取目前檔案…</div></header>
+  <nav class="tabs"><button data-tab="project" class="active">專案設計稿</button><button data-tab="hub">Design Hub</button><button data-tab="assets">資產總覽</button><button data-tab="audit">重用稽核</button><button data-tab="swap">換成 Hub</button><button data-tab="generate">生成畫面</button><button data-tab="qa">設計 QA</button><button data-tab="settings">設定</button></nav>
+  <main>
+    <section id="project" class="view active">
+      <div class="card"><h2><span class="step">1</span>頁面資訊化</h2><p class="hint">掃描目前 Page 或選取範圍，建立壓縮 Design Inventory。</p><div class="row"><button class="primary" id="scan-page">掃描目前 Page</button><button id="scan-selection">掃描目前選取</button></div><div id="scan-progress" class="hidden"><progress></progress><div class="hint" id="progress-label"></div></div><div id="scan-summary"></div></div>
+      <div class="card hidden" id="export-card"><h2><span class="step">2</span>AI Review Package</h2><div id="export-files"></div><div class="row" style="margin-top:9px"><button class="primary" id="download-package">下載完整資料包（.zip）</button><button id="copy-prompt">複製完整 GPT 指令</button></div><div class="notice">少量資料可使用完整資料包；大量掃描請逐一下載「AI 審查批次」，每批交給 GPT 後貼回，插件會自動累積並在全部完成後合併。GPT 回傳缺項或貼錯掃描批次時會直接阻擋。</div></div>
+      <div class="card"><h2><span class="step">3</span>貼回 GPT 完整回覆</h2><textarea id="review-input" placeholder="可直接貼上純 JSON、```json code block，或含前後說明的完整回覆…"></textarea><div class="row"><button class="primary" id="extract-review">擷取並驗證</button><button id="clear-review">清除</button></div><div id="extract-status"></div><details id="preview-details" class="hidden"><summary>查看擷取 JSON 預覽</summary><pre id="json-preview"></pre></details></div>
+      <div class="card hidden" id="review-card"><h2><span class="step">4</span>整理預覽</h2><div id="review-summary"></div><div class="row" style="margin:8px 0"><button id="select-recommended">套用建議勾選</button><button id="select-all">全選</button><button id="select-none">全不選</button><button id="clear-packed-record" class="hidden danger">清除已建立記錄</button></div><div class="row" style="margin:8px 0"><button id="show-review-needed">只看需確認</button><button id="show-review-all" disabled>顯示全部</button><span id="review-filter-summary" class="hint"></span></div><div id="review-items" class="list"></div><div id="pack-size-warning"></div><button class="primary" id="create-pack" disabled style="margin-top:10px;width:100%">建立 Migration Pack（僅勾選項目）</button><div class="row" style="margin-top:8px;gap:8px;align-items:center"><label class="hint" style="display:flex;align-items:center;gap:5px;white-space:nowrap">每批<input type="number" id="pack-batch-size" value="25" min="1" max="200" style="width:58px">個</label><button id="create-pack-auto" disabled class="grow">自動分批建立（自動略過已建立過的項目）</button></div><div id="pack-batch-summary"></div></div>
+    </section>
+
+    <section id="hub" class="view">
+      <div class="card"><h2>Hub 初始化</h2><p class="hint">建立 00–07 與 99 Pages；已有頁面不重複建立。</p><button class="primary" id="init-hub">初始化 Hub Pages</button><div id="hub-init-status"></div></div>
+      <div class="card"><h2>Intake 掃描</h2><p class="hint">預設掃描 06_待整理 / Intake，也可掃描目前選取。</p><div class="row"><button class="primary" id="scan-intake">掃描 Intake</button><button id="scan-hub-selection">掃描目前選取</button></div><div id="intake-summary"></div></div>
+      <div class="card hidden" id="organization-card"><h2>整理預覽與命名映射</h2><div class="organization-toolbar"><input id="organization-search" type="text" placeholder="搜尋名稱、canonical／family、State 或 node ID…"><div class="row" style="margin-top:7px"><button id="organization-exclude-marked">排除已標記副本</button><button id="organization-keep-first">衝突組保留正常第一筆</button><button class="danger" id="organization-delete-marked">刪除已標記副本</button></div><small class="hint">刪除只允許仍在 Intake 且名稱以 [DUP] 開頭，或原始 GPT Review 明確標為 duplicate 的節點。</small></div><div id="organization-items" class="list"></div><datalist id="organization-state-suggestions"><option value="default"><option value="modal-open"><option value="loading"><option value="empty"><option value="error"><option value="disabled"><option value="expanded"><option value="collapsed"><option value="selected"><option value="success"><option value="filtered"><option value="search"></datalist><div id="organization-validation"></div><button class="primary" id="apply-organization" style="margin-top:10px;width:100%">套用整理</button><p class="hint">State 可保留 GPT 判斷的完整值，例如 add-success-modal-open、empty-search。只移動頂層 Frame/Section/Component，不修改內部 UI 或 Auto Layout。已知 duplicate/skip 會預設取消勾選。</p></div>
+      <div class="card"><h2>Theme × Device 索引排版</h2><p class="hint">代表畫面維持 Light／Dark 分列、Desktop → Tablet → Mobile 固定分欄；元件頁只排列實際存在的分組。大型檔案請先分頁，再只排版目前 Page；「所有 Hub Page」仍是高負載操作。</p><div class="row"><button class="primary" id="relayout-current">重新排版目前 Page</button><button id="relayout-all">重新排版所有 Hub Page</button></div><div class="settings" style="margin-top:9px"><label class="field">每個 Page 最多功能區<input type="number" id="paginate-max-per-page" value="100" min="30" max="150"></label><div class="field"><span>大型 Page 安全分頁</span><button id="paginate-current-page">分出下一個 Page</button></div></div><p class="hint">每次最多搬移一頁份量，完成後仍停在原 Page；可重複按到剩餘數量低於上限。新 Page 會沿用原名稱並加上「分頁 2、3…」。</p><div id="pagination-status"></div><div class="row" style="margin-top:8px"><button id="hub-show-all">顯示全部</button><button id="hub-previous">上一個功能</button><button id="hub-next">下一個功能</button><button id="hub-last">最後一個功能</button></div><div id="hub-navigation-status" class="hint" style="margin-top:7px"></div><div id="relayout-status"></div></div>
+      <div class="card"><h2>Hub 分檔規劃（低負載）</h2><p class="hint">只讀取「05_代表畫面」，依 canonicalFamilyId 做不可拆分的平衡分組，不掃描其他 Page，也不自動刪除或跨檔搬移。先下載計畫，再依計畫複製到新檔；每一檔都可用同一份 JSON 核對。</p><div class="row"><label class="field grow">預計分成幾個檔案<input type="number" id="split-shard-count" value="4" min="2" max="8"></label><button class="primary" id="plan-hub-split">產生分檔計畫</button></div><div id="split-plan-status"></div><div id="split-plan-card"><div id="split-plan-generated" class="hidden"><div id="split-plan-summary" class="split-table"></div><div class="row" style="margin-top:9px"><button id="download-split-plan">下載計畫 ZIP</button></div></div><details style="margin-top:9px"><summary>分檔後核對（新檔也可直接使用）</summary><p class="hint">在每個新檔中保留名為「05_代表畫面 / Reference Screens」的 Page，貼入計畫 JSON、選擇分檔編號後核對。顯示通過前，不要刪除原檔內容。</p><textarea id="split-plan-input" class="compact-textarea" placeholder="貼上 hub-split-plan.json；剛產生的計畫會自動帶入"></textarea><div class="row" style="margin-top:8px"><label class="field grow">分檔編號<select id="split-shard-id"><option value="">請先產生或貼上計畫</option></select></label><button id="validate-hub-shard">核對目前檔案</button></div><div id="split-validation-status"></div></details></div></div>
+      <div class="card"><h2>智庫索引輸出（零畫布讀取）</h2><p class="hint">選擇上一次匯出的 <code>hub-manifest.json</code>，離線清理舊 Evidence Key，重建 4 份機器索引與新版 manifest。此流程不載入任何 Figma Page、Component 或 Library Key，不會觸發母元件庫待發布變更。</p><input id="offline-manifest-file" type="file" accept=".json,application/json"><button id="export-md" class="primary" disabled style="margin-top:8px;width:100%">從 manifest 離線重建索引 ZIP</button><div class="notice"><strong>人工治理文件不會放入 ZIP：</strong>hub-structure.md、naming-standard.md、legacy-naming-map.md、migration-history.md、review-queue.md。上傳索引時，GitHub 內這些文件會保留原樣。</div><div class="notice">原 manifest 內既有的 componentKey、componentSetKey、fileKey 與功能索引都會保留；這不是重新掃描目前 Figma 檔案。</div><div id="md-status"></div></div>
+    </section>
+
+    <section id="assets" class="view">
+      <div class="card">
+        <h2>本檔索引身份</h2>
+        <p class="hint">先讓五個索引檔各自有明確代號與收錄範圍。跨檔搜尋結果會直接顯示「應該去哪一檔找」，不再只顯示相同關鍵字。</p>
+        <div class="settings"><label class="field">檔案代號<input id="file-profile-code" placeholder="core / ref-01"></label><label class="field">檔案角色<select id="file-profile-role"><option value="core-components">核心元件</option><option value="reference-screens">代表畫面</option></select></label></div>
+        <label class="field">顯示名稱<input id="file-profile-name"></label>
+        <label class="field">本檔收錄範圍<textarea id="file-profile-scope" style="min-height:54px" placeholder="例如：資料庫管理、事件管理、商戶發佈相關代表畫面"></textarea></label>
+        <button class="primary" id="save-file-profile">儲存本檔身份</button><div id="file-profile-status"></div>
+      </div>
+      <div class="card">
+        <h2>五檔跨檔總索引與重整規劃</h2>
+        <p class="hint">先在五個檔案各匯出一次 Hub 智庫，再把五份 <code>hub-manifest.json</code> 一次選入。插件會建立一份家庭層級總索引、指出實際所在檔案，並找出跨檔重複與建議主檔。重新匯入同一檔案會取代舊資料。</p>
+        <input id="global-catalog-files" type="file" accept=".json,application/json" multiple>
+        <div class="row" style="margin-top:8px"><button class="primary" id="import-global-catalog">匯入／更新五檔清單</button><button id="clear-global-catalog">清除總索引</button><button id="download-rebalance-plan" disabled>下載重整計畫</button></div>
+        <input id="global-catalog-search" style="margin-top:9px" placeholder="搜尋功能、family、模組或檔案代號…">
+        <div id="global-catalog-summary"></div>
+        <div class="row" style="margin-top:10px"><button class="primary" id="build-file-responsibilities">產生五檔職責表</button><button id="download-file-responsibilities" disabled>下載職責表</button></div>
+        <div id="file-responsibility-map" class="list"></div>
+        <div id="global-catalog-list" class="list"></div>
+      </div>
+      <div class="card">
+        <h2>遷移與安全清理工作區（免逐筆對照）</h2>
+        <p class="hint">直接使用上方五檔清單產生的規劃，或讀取先前下載的 <code>five-file-rebalance-plan.json</code>。先完成跨檔複製；目標 manifest 證明同一 Family 已完整收錄後，來源外框才會出現在「安全清理」，且只移到 <code>99_淘汰 / Deprecated</code>，不直接刪除。</p>
+        <div class="row"><input class="grow" id="rebalance-plan-file" type="file" accept=".json,application/json"><button id="import-rebalance-plan">讀取既有計畫</button></div>
+        <div class="settings" style="margin-top:8px"><label class="field">每次最多選取幾個最外層節點<input id="rebalance-batch-size" type="number" value="20" min="1" max="80"></label><label class="field">目前檔案代號<input id="rebalance-current-file" disabled></label></div>
+        <div class="row" style="margin-top:8px"><button class="primary" id="analyze-rebalance-plan">分析目前檔案並建立批次</button><button id="clear-rebalance-progress">清除完成記錄</button></div>
+        <div id="rebalance-status"></div>
+        <div id="rebalance-batches" class="list"></div>
+      </div>
+      <div class="card">
+        <h2>資產總覽</h2>
+        <p class="hint">「掃描目前 Page」只載入目前頁，適合記憶體偏高時使用。「掃描全部資產」會載入全檔所有 Page，僅建議在記憶體安全時執行。兩者都可搜尋、依家族分組、一鍵定位或補寫功能說明。</p>
+        <div class="row"><button class="primary" id="scan-assets-page">掃描目前 Page</button><button id="scan-assets">掃描全部資產</button></div>
+        <div class="row" style="margin-top:8px"><input class="grow" id="asset-node-id" type="text" placeholder="貼上 node ID，例如 15:173608"><button id="locate-node-id">依 node ID 定位</button></div>
+        <div id="assets-summary"></div>
+      </div>
+      <div class="card hidden" id="assets-browser-card">
+        <div class="view-switch"><button class="active" data-assets-mode="map">功能地圖</button><button data-assets-mode="issues">待處理佇列 <span id="assets-issue-count" class="badge">0</span></button></div>
+        <div class="row" style="margin-bottom:9px">
+          <input type="text" id="assets-search" class="grow" placeholder="搜尋功能、family、canonicalId、說明或 node ID…">
+        </div>
+        <div class="row" style="margin-bottom:9px"><select id="bulk-family-ai-usage"><option value="allowed">正式可用 allowed</option><option value="reference-only">只供參考 reference-only</option><option value="blocked">禁止使用 blocked</option></select><button id="apply-bulk-family-ai-usage">套用到目前篩選到的全部 Family</button><button class="primary" id="approve-filtered-families">正式核准目前篩選 Family</button></div>
+        <div class="settings" style="margin-bottom:9px">
+          <label class="field">Page<select id="assets-filter-page"><option value="">全部</option></select></label>
+          <label class="field">kind<select id="assets-filter-kind"><option value="">全部</option><option value="screen">screen</option><option value="component">component</option></select></label>
+          <label class="field">sourceLayer<select id="assets-filter-source"><option value="">全部</option></select></label>
+          <label class="field">status<select id="assets-filter-status"><option value="">全部</option></select></label>
+          <label class="field">裝置<select id="assets-filter-viewport"><option value="">全部</option></select></label>
+          <label class="field">Theme<select id="assets-filter-theme"><option value="">全部</option></select></label>
+          <label class="field">AI 使用資格<select id="assets-filter-ai-usage"><option value="">全部</option><option value="allowed">allowed</option><option value="reference-only">reference-only</option><option value="blocked">blocked</option><option value="unassigned">未標記</option></select></label>
+        </div>
+        <div id="assets-count" class="hint" style="margin-bottom:6px"></div>
+        <div id="assets-list" class="list"></div>
+      </div>
+      <div class="card"><h2>本檔人工閱覽功能地圖</h2><p class="hint">不再自動全檔重掃。一般更新只使用最近掃描或已保存的逐 Page 快取；資產剛被外部修改時，切到該 Page 後按「增量更新目前 Page」，插件會合併進既有目錄，不載入其他大型 Page。</p><div class="row"><button class="primary" id="update-file-directory">用快取更新功能地圖</button><button id="refresh-file-directory">增量更新目前 Page</button><button id="copy-file-directory" disabled>複製目錄</button><button id="download-file-directory" disabled>下載 Markdown</button></div><div id="file-directory-status"></div></div>
+    </section>
+
+    <section id="audit" class="view">
+      <div class="card">
+        <h2>1 · 共用元件庫清單</h2>
+        <p class="hint">在你已 Publish 成 Team Library 的共用元件庫檔案裡開這個插件、切到這裡按「匯出目前檔案元件清單」——會下載兩份檔案：<code>library-components.json</code>（複製到剪貼簿，貼回下面欄位供本插件稽核比對用）與 <code>shared-library-index.md</code>（給人看、也給 AI/Figma MCP 讀的說明文件，建議和 Hub 智庫放在同一個 repo，但視為獨立檔案，不會互相覆蓋）。回到這個 Hub 檔案，把 JSON 貼進下面欄位按「載入清單」，稽核才有 key 可以比對；插件會記住這份清單，之後不用每次重貼。</p>
+        <div class="row"><button class="primary" id="export-library-index">匯出目前檔案元件清單</button></div>
+        <textarea id="library-index-input" placeholder="貼上「匯出目前檔案元件清單」產生的 JSON…" style="min-height:80px;margin-top:8px"></textarea>
+        <div class="row" style="margin-top:8px"><button class="primary" id="load-library-index">載入清單</button><button id="clear-library-index">清除</button></div>
+        <div id="library-index-status"></div>
+      </div>
+      <div class="card">
+        <h2>2 · 稽核選取範圍</h2>
+        <p class="hint">選取 AI（透過 Figma MCP）剛生成好的畫面或節點，檢查裡面每個看起來像元件的東西，是不是真的重用自你的 Hub 索引或共用元件庫——而不是 AI 自己畫的樣子。判斷依據是 Figma 的 INSTANCE → mainComponent 結構關係，不是畫面看起來像不像。</p>
+        <button class="primary" id="audit-selection">稽核目前選取</button>
+        <div id="audit-summary"></div>
+      </div>
+      <div class="card hidden" id="audit-detail-card">
+        <h2>元件明細</h2>
+        <div id="audit-instances" class="list"></div>
+        <h2 style="margin-top:16px">疑似新元件（未在 Hub 索引中）</h2>
+        <p class="hint">這些是稽核範圍內找到、但沒有 canonicalId 標記的本地 COMPONENT/COMPONENT_SET——可能是 AI 為這個新功能真的建立的新元件。建議走一次 Migration Pack → Intake → 套用整理，標成 candidate 並補上功能說明，正式收錄或確認要淘汰，不要讓它悄悄變成孤兒元件。</p>
+        <div id="audit-new-components" class="list"></div>
+      </div>
+      <div class="card">
+        <h2>3 · 來源與 Hub 對帳</h2>
+        <p class="hint">使用最近一次通過驗證的 AI Review，比對目前 Hub 實際 metadata。會檢查是否漏搬、同一來源被搬兩次，以及 function family、canonicalId、裝置、Theme、State、Page Type、元件映射是否一致。</p>
+        <button class="primary" id="reconcile-last-review">比對最近一次 Review 與 Hub</button>
+        <div id="reconciliation-status"></div>
+      </div>
+    </section>
+
+    <section id="swap" class="view">
+      <div class="notice">把交付稿裡「從 Hub 搬出去後留在本地的元件複本」換成真正的 Hub 元件，之後 Hub 修正發布時交付稿才會一起更新。每個實例換完都會比對文字、尺寸與內層狀態，不一致就自動換回本地元件並列出來；執行前插件會先存一個版本紀錄，可從 File → Show version history 還原整份檔案。</div>
+      <div class="card">
+        <h2>1 · 在 Hub 檔建立指紋索引</h2>
+        <p class="hint">在 Core Components Hub 檔，依序切到放元件的 Page（01 內部正式元件、03 共用模式、04 功能元件各分頁）各按一次，索引會逐頁累加；同一頁重按會覆蓋該頁。Hub 有修改並發布後，重按有改到的那幾頁即可。插件會記住索引，換到交付稿時不用複製貼上。</p>
+        <label style="display:flex;align-items:flex-start;gap:8px;margin-bottom:8px"><input type="checkbox" id="hub-swap-all-pages" style="margin-top:3px"><span>一次讀取所有 Page<br><small class="hint">不建議：Figma 載入 Library 的全部 Page 時，可能把大量母元件標成待發布變更（v1.1.28 已知問題）。</small></span></label>
+        <div class="row"><button class="primary" id="build-hub-swap-index">把目前 Page 加入 Hub 指紋索引</button></div>
+        <div id="hub-swap-index-status"></div>
+      </div>
+      <div class="card">
+        <h2>2 · 在交付稿產生替換計畫</h2>
+        <p class="hint">只會讀取有效 Page，不會改動檔案。完全吻合的放在 <code>sets</code>（會執行）；部分吻合放在 <code>review</code>、找不到的放在 <code>unmatched</code>（都不會執行）。要排除某一組，把它從 sets 刪掉或加上 <code>"skip": true</code>；確認 review 裡的某組沒問題，可把它搬進 sets。</p>
+        <div class="field">要處理的 Page（大型檔案請一次只勾 1 頁，跑完再換下一頁；棄用的 Wireframe、舊版 Key Screens 不要勾）
+          <div class="row" style="margin:4px 0"><button id="swap-pages-refresh">重新讀取 Page 清單</button><button id="swap-pages-default">勾選 Key Screens／Handoff</button><button id="swap-pages-none">全部取消</button></div>
+          <div id="swap-page-list" class="page-pick"><div class="hint">讀取中…</div></div>
+          <label style="display:flex;gap:6px;align-items:center;margin-top:6px"><input type="checkbox" id="swap-multi"><span>允許一次勾選多個 Page <small class="hint">（不建議）</small></span></label>
+        </div>
+        <label class="field">有效 Page 規則（勾選後會自動產生；也可以直接改正規表示式）<input type="text" id="swap-active-pages" value="Key Screens|Handoff"></label>
+        <div class="row" style="margin-top:8px"><button class="primary" id="build-swap-plan">產生替換計畫（中斷過會自動接續）</button><button id="build-swap-plan-restart">重新掃描（捨棄進度）</button></div>
+        <div id="swap-resume-status"></div>
+        <div id="swap-plan-summary"></div>
+        <textarea id="swap-plan-input" class="compact-textarea" placeholder="替換計畫 JSON 會出現在這裡，也可以貼上別人給你的計畫…" style="margin-top:8px"></textarea>
+      </div>
+      <div class="card">
+        <h2>3 · 試算與執行</h2>
+        <p class="hint">先按「試算」看每組會換幾個實例、variant 怎麼對應；確認後按「執行替換」。每按一次只處理一批，畫面會顯示還剩多少，再按就繼續，已換好的不會重做。插件只載入有效 Page，不碰歷史／Sketch Page。重新產生計畫會重新開始計算進度。</p>
+        <label class="field" style="margin-bottom:8px">每批處理實例數（大型檔案建議 60–120；當掉過就調小）<input type="number" id="swap-batch-size" value="120" min="10" max="500"></label>
+        <label style="display:flex;gap:6px;align-items:center;margin-bottom:8px"><input type="checkbox" id="swap-auto"><span>自動連續執行：一批跑完自動接下一批，直到全部完成 <small class="hint">（可隨時按「暫停」；跑的時候不要切換檔案或關閉插件）</small></span></label>
+        <div class="row"><button id="swap-plan-check">試算</button><button class="primary" id="swap-plan-run">執行替換（一批）</button><button id="swap-pause" disabled>暫停</button></div>
+        <div id="swap-plan-output"></div>
+      </div>
+      <div class="card">
+        <h2>封存未使用的本地元件</h2>
+        <div class="hint">換成 Hub 全部完成後使用。依上方「有效 Page 規則」：一次掃一個有效 Page，記下用到的元件；所有有效 Page 掃完後，列出這些 Page 上整組都沒被用到的本地元件（其他 Page 上的元件不會動）。只在名稱前加上 <code>_封存/</code>，不刪除、不搬移，可用 Ctrl/Cmd+Z 復原。有效 Page 規則要涵蓋<b>所有</b>正式 Page，否則只在別頁使用的元件會被誤列。進度會保存，中斷後再按會接續。</div>
+        <label style="display:flex;gap:6px;align-items:center;margin-top:6px"><input type="checkbox" id="archive-auto" checked><span>自動連續：一頁掃完自動接下一頁 <small class="hint">（每連續掃 3 頁會自動暫停；請關閉檔案分頁再重新開啟後接著按，Figma 才會釋放記憶體，進度會接續）</small></span></label>
+        <div class="row" style="margin-top:6px"><button id="archive-scan">掃描未使用元件（一頁）</button><button id="archive-pause" disabled>暫停</button><button id="archive-rescan">重新掃描（捨棄進度）</button></div>
+        <div id="archive-output"></div>
+      </div>
+    </section>
+    <section id="generate" class="view">
+      <div class="notice">貼上畫面 JSON（格式見智庫 Project 文件 <code>asset-studio-screen-spec.md</code>），插件會用 Library 元件在目前頁面最右側組出畫面。元件全部是真正的 Instance。支援系統後台與平台後台外框；可用 <code>component</code> 引用 Hub／Core（key）或本頁候選元件（ref），也可貼上畫面陣列一次建立多個狀態。</div>
+      <div class="card">
+        <h2>畫面 JSON</h2>
+        <textarea id="sb-json" spellcheck="false" style="min-height:240px;font:11px/1.45 ui-monospace,Menlo,monospace" placeholder='{ "name": "...", "page": "platform-account.list", "shell": { "type": "system-backend" }, "children": [ ... ] }'></textarea>
+        <div class="row" style="margin-top:8px"><select id="sb-example"></select><button id="sb-load">載入範例</button><button id="sb-check">檢查元件</button><button class="primary" id="sb-build">建立畫面</button></div>
+        <div id="sb-status" class="hint" style="min-height:14px;margin-top:6px"></div>
+        <div id="sb-report"></div>
+      </div>
+    </section>
+    <section id="qa" class="view">
+      <div class="notice">在本機檢查交付稿的「機械式」設計問題：必要 Section、快捷導覽連結、Light／Dark 命名、文字樣式與溢出、遮罩與彈窗置中、分隔線、情境標籤、本地元件、手機彈窗按鈕。只讀不改。檢查完把報告 JSON 貼給 Claude 判讀；排版合不合理這類視覺判斷，仍由 Claude 針對報告標出的地方截圖確認。</div>
+      <div class="card">
+        <h2>1 · 選擇範圍</h2>
+        <div class="row" style="margin-bottom:4px"><button id="qa-pages-refresh">重新讀取 Page 清單</button><button id="qa-pages-current">只勾目前 Page</button><button id="qa-pages-none">全部取消</button></div>
+        <div id="qa-page-list" class="page-pick"><div class="hint">讀取中…</div></div>
+        <label style="display:flex;gap:6px;align-items:center;margin-top:6px"><input type="checkbox" id="qa-multi"><span>允許一次勾選多個 Page <small class="hint">（大型檔案容易記憶體不足，不建議）</small></span></label>
+        <label style="display:flex;gap:6px;align-items:center;margin-top:4px"><input type="checkbox" id="qa-accumulate" checked><span>累加到同一份報告（一頁一頁檢查，最後一次複製）</span></label>
+        <div class="row" style="margin-top:8px"><button class="primary" id="qa-run-pages">檢查勾選的 Page</button><button id="qa-run-selection">只檢查目前選取</button><button id="qa-clear">清空報告</button></div>
+        <p class="hint">大型 Page 會掃比較久；只想看某個 Section，先在畫布選取再按「只檢查目前選取」（不含整頁的 Section／導覽規則）。</p>
+      </div>
+      <div class="card">
+        <h2>2 · 結果</h2>
+        <div id="qa-output"><div class="hint">還沒檢查。</div></div>
+      </div>
+      <div class="card">
+        <h2>3 · 規則</h2>
+        <p class="hint">預設規則和智庫 <code>policies/screen-qa-rules.json</code> 相同。智庫規則更新時，把檔案內容貼進來按「儲存規則」；清空後儲存會回到預設。</p>
+        <div id="qa-rules-status"></div>
+        <textarea id="qa-rules-input" class="compact-textarea" placeholder="貼上 screen-qa-rules.json…"></textarea>
+        <div class="row" style="margin-top:8px"><button id="qa-rules-save">儲存規則</button><button id="qa-rules-show">顯示目前規則</button></div>
+      </div>
+    </section>
+    <section id="settings" class="view">
+      <div class="card"><h2>Canvas 排版間距</h2><div class="settings"><label class="field">Screen gap<input type="number" id="screen-gap" value="160" min="0"></label><label class="field">Row gap<input type="number" id="row-gap" value="240" min="0"></label><label class="field">Section gap<input type="number" id="section-gap" value="400" min="0"></label><label class="field">Column gap<input type="number" id="column-gap" value="220" min="0"></label></div>
+        <label class="field" style="margin-top:12px">排版方式（Layout Mode）<select id="layout-mode"><option value="grid">Grid（推薦）——功能群組以二維方式排列，自動換行，避免頁面無限延伸</option><option value="vertical">Vertical——一個功能一列，從上到下排列（適合功能少、畫面多）</option><option value="horizontal">Horizontal——保留舊版單一橫列排法（僅供偏好舊排法時使用）</option><option value="original">原始位置——只整理命名／分類，不重新排列位置</option></select><small class="hint">代表畫面的同一功能內固定使用矩陣：Light、Dark 分列，Desktop、Tablet、Mobile 分欄；元件頁只保留實際存在的分組。這裡只決定各個「功能大 Section」之間怎麼排列。功能 family 依 GPT Review 的 canonicalFamilyId／canonicalNodeId 自動建立。</small></label>
+        <div class="settings" style="margin-top:10px"><label class="field">Grid：每列最多功能區<input type="text" id="grid-max-per-row" placeholder="Auto"></label><label class="field">進階：最大列寬 (px)<input type="text" id="grid-max-row-width" placeholder="Auto"></label></div><small class="hint">建議兩欄都留白或填 Auto，插件會根據所有功能區的實際寬高平衡整張 Page。若你先前填過 3，請清空後儲存，才能啟用新的自動平衡排版。</small>
+        <label style="display:flex;align-items:flex-start;gap:8px;margin-top:14px"><input type="checkbox" id="auto-substitute-fonts" style="margin-top:3px"><span>找不到字型時自動代換<br><small class="hint">「套用整理」與「建立 Migration Pack」搬移／複製畫面時，若文字用到的字型這台電腦沒有安裝（例如原始設計者的付費／試用字型），預設會略過該項目並列在清單中。開啟這個選項後，插件會改把那段文字換成系統一定找得到的字型，讓項目照樣能搬移成功；哪些項目被代換過會在結果裡列出來，不會悄悄改掉。只影響已經搬進 Hub／Migration Pack 的副本，不會動到來源設計稿。</small></span></label>
+        <label style="display:flex;align-items:flex-start;gap:8px;margin-top:14px"><input type="checkbox" id="auto-update-directory" style="margin-top:3px"><span>小批次套用後立即更新目前 Page 目錄<br><small class="hint">預設關閉。大型批次會自動延後；整理完成後請到「資產總覽」按「增量更新目前 Page」。</small></span></label>
+        <label style="display:flex;align-items:flex-start;gap:8px;margin-top:14px"><input type="checkbox" id="include-ai-previews" checked style="margin-top:3px"><span>AI Review Package 附上畫面縮圖<br><small class="hint">讓 AI 能用實際畫面核對 Light/Dark、功能與狀態。只匯出縮圖，不修改來源設計稿；大量掃描會依下方上限處理。</small></span></label>
+        <label class="field" style="margin-top:8px">縮圖上限<input type="number" id="ai-preview-limit" value="36" min="0" max="80"><small class="hint">0 代表不產生；一般建議 24–40。插件會跨功能、結構狀態、裝置與 Theme 分配縮圖，不再只取最前面的畫面；原始文字 inventory 不受此上限影響。</small></label>
+        <label class="field" style="margin-top:8px">AI 審查每批項目上限<input type="number" id="ai-review-batch-size" value="30" min="10" max="50"><small class="hint">大量掃描建議 20–30。每個批次都包含獨立 MD、JSON、Prompt 與該批縮圖；貼回後會自動合併，不必一次讓 GPT 讀完整大型資料包。</small></label>
+        <button class="primary" id="save-settings" style="margin-top:10px">儲存設定</button><div id="settings-status"></div></div>
+      <div class="card"><h2>插件視窗</h2><p class="hint">拖曳右下角可自由縮放；尺寸會自動記住。也可使用快速尺寸。</p><div class="row"><button data-window-size="420x640">精簡</button><button data-window-size="560x820">舒適</button><button data-window-size="900x900">寬版</button><span id="window-size-label" class="hint"></span></div></div>
+      <div class="card"><h2>安全原則</h2><ul><li>不呼叫外部 API。</li><li>不刪除來源設計稿；只在你確認後刪除 Intake 中明確標記的副本。</li><li>不跨檔直接寫入。</li><li>Vendor/Core 只引用，不重建 Master。</li><li>Light/Dark 優先 Variables，不複製兩套元件。</li></ul></div>
+    </section>
+  </main>
+  <footer class="footer"><span id="footer-status">就緒</span><button id="close">關閉</button></footer><button id="resize-handle" class="resize-handle" title="拖曳調整插件視窗大小；連按兩下恢復預設" aria-label="調整插件視窗大小"></button>
+</div>
+<script>
+'use strict';
+const state = { exports: null, inventory: null, review: null, valid: false, validation: null, intake: [], organizationConflicts: [], organizationValidationValid: false, organizationValidationRequestId: 0, mdFiles: null, fileDirectoryMarkdown: '', fileResponsibilityMarkdown: '', assets: [], assetViewMode: 'map', assetFilters: { search: '', page: '', kind: '', source: '', status: '', viewport: '', theme: '', aiUsage: '' }, expandedFamilies: new Set(), packedNodeIds: new Set(), duplicateCanonicalIds: [], editingCanonicalId: null, editingFunctionSummary: null, editingVariantMetadata: null, splitPlan: null, splitPlanFiles: null, windowSize: { width: 460, height: 720 }, fileName: '', fileKey: '', fileProfile: null, globalCatalog: [], rebalancePlan: null, importedRebalancePlan: null, rebalanceAnalysis: null, rebalanceCompleted: new Set(), fileResponsibilities: [] };
+let reviewFilter = 'all';
+function isPacked(nodeId) { return state.packedNodeIds && state.packedNodeIds.has(nodeId); }
+const $ = (id) => document.getElementById(id);
+const post = (type, payload = {}) => parent.postMessage({ pluginMessage: { type, ...payload } }, '*');
+const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+document.querySelectorAll('[data-tab]').forEach((button) => button.addEventListener('click', () => {
+  document.querySelectorAll('[data-tab]').forEach((x) => x.classList.toggle('active', x === button));
+  document.querySelectorAll('.view').forEach((x) => x.classList.toggle('active', x.id === button.dataset.tab));
+}));
+
+$('scan-page').onclick = () => scan('page');
+$('scan-selection').onclick = () => scan('selection');
+function scan(scope) {
+  $('scan-progress').classList.remove('hidden');
+  // A fresh scan invalidates any previously extracted GPT review (its nodeIds belong to the
+  // old inventory), so clear that stale state instead of leaving a confusing leftover preview.
+  state.review = null; state.valid = false; state.validation = null;
+  $('review-card').classList.add('hidden');
+  $('extract-status').innerHTML = ''; $('preview-details').classList.add('hidden');
+  setFooter('正在資訊化…');
+  post('scan', { scope });
+}
+
+$('download-package').onclick = () => {
+  // The complete review package is the single full-inventory contract. Nested batch packages
+  // are downloaded separately so an AI never sees duplicate root/batch prompts in one ZIP.
+  const files = {};
+  for (const [name, content] of Object.entries(state.exports || {})) if (!name.startsWith('review-batches/')) files[name] = content;
+  downloadFiles(files, 'ai-review-package.zip');
+};
+$('copy-prompt').onclick = async () => {
+  if (!state.exports) return;
+  await copyText(state.exports['gpt-review-prompt.md']);
+  setFooter('GPT 分析指令已複製');
+};
+$('clear-review').onclick = () => { $('review-input').value = ''; $('extract-status').innerHTML = ''; $('preview-details').classList.add('hidden'); };
+$('extract-review').onclick = () => {
+  const original = $('review-input').value;
+  const result = extractJsonObject(original);
+  if (!result.ok) {
+    state.review = null; state.valid = false;
+    $('extract-status').innerHTML = `<div class="status error">${escapeHtml(result.error)}</div>`;
+    $('review-card').classList.add('hidden');
+    return;
+  }
+  state.review = result.value;
+  state.packedNodeIds = new Set();
+  $('json-preview').textContent = JSON.stringify(result.value, null, 2);
+  $('preview-details').classList.remove('hidden');
+  $('extract-status').innerHTML = '<div class="status">已擷取 JSON，正在驗證 schema 與 nodeId…</div>';
+  post('validate-review', { review: result.value });
+};
+
+/* JSON_EXTRACTOR_START — tests load this exact implementation */
+function decodeHtmlEntities(input) {
+  let value = String(input || '');
+  for (let pass = 0; pass < 2; pass += 1) {
+    value = value
+      .replace(/&quot;/gi, '"').replace(/&apos;/gi, "'").replace(/&#39;/gi, "'")
+      .replace(/&lt;/gi, '<').replace(/&gt;/gi, '>')
+      .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
+      .replace(/&#([0-9]+);/g, (_, n) => String.fromCodePoint(parseInt(n, 10)))
+      .replace(/&amp;/gi, '&');
+  }
+  return value;
+}
+function parseCandidate(candidate) {
+  const variants = [candidate, candidate.replace(/^\s*['"]|['"]\s*$/g, '')];
+  for (const value of variants) {
+    try { return { ok: true, value: JSON.parse(value) }; } catch (_) {}
+    try {
+      const repaired = value.replace(/\\&quot;/g, '\\"').replace(/\\n/g, '\n').replace(/\\\"/g, '"');
+      const parsed = JSON.parse(repaired);
+      if (typeof parsed === 'string') return { ok: true, value: JSON.parse(parsed) };
+      return { ok: true, value: parsed };
+    } catch (_) {}
+  }
+  return { ok: false };
+}
+function balancedObjects(text) {
+  const out = [];
+  let start = -1, depth = 0, quote = '', escaped = false;
+  for (let i = 0; i < text.length; i += 1) {
+    const ch = text[i];
+    if (quote) {
+      if (escaped) escaped = false;
+      else if (ch === '\\') escaped = true;
+      else if (ch === quote) quote = '';
+      continue;
+    }
+    if (ch === '"' || ch === "'") { quote = ch; continue; }
+    if (ch === '{') { if (depth === 0) start = i; depth += 1; }
+    else if (ch === '}' && depth > 0) {
+      depth -= 1;
+      if (depth === 0 && start >= 0) { out.push(text.slice(start, i + 1)); start = -1; }
+    }
+  }
+  return out.sort((a, b) => b.length - a.length);
+}
+function extractJsonObject(raw) {
+  if (!String(raw || '').trim()) return { ok: false, error: '請先貼上 GPT 回覆。' };
+  const decoded = decodeHtmlEntities(raw).replace(/^\uFEFF/, '').trim();
+  const candidates = [decoded];
+  const fences = [...decoded.matchAll(/```(?:json)?\s*([\s\S]*?)```/gi)].map((m) => m[1].trim());
+  candidates.push(...fences, ...balancedObjects(decoded));
+  for (const candidate of [...new Set(candidates)]) {
+    const result = parseCandidate(candidate);
+    if (result.ok && result.value && typeof result.value === 'object' && !Array.isArray(result.value)) return result;
+  }
+  return { ok: false, error: '找不到合法 JSON Object。請確認回覆完整、括號配對且沒有尾隨逗號。' };
+}
+/* JSON_EXTRACTOR_END */
+
+// 已建立過的項目（見 packedNodeIds）預設一律不勾選——快速選取只是幫忙勾好「還沒建立的」，
+// 真的要重建某個已建立過的項目，使用者仍可自行手動勾選那一列。
+$('select-recommended').onclick = () => setReviewChecks((item) => !isPacked(item.nodeId) && !item.needsHumanReview && Number(item.confidence ?? .7) >= .7 && (item.kind === 'screen' ? ['keep','variant'].includes(item.action) && item.role === 'product-screen' : item.action === 'migrate'));
+$('select-all').onclick = () => setReviewChecks((item) => !isPacked(item.nodeId));
+$('select-none').onclick = () => setReviewChecks(() => false);
+function setReviewChecks(predicate) {
+  document.querySelectorAll('[data-review-kind]').forEach((input) => {
+    const rows = input.dataset.reviewKind === 'screen' ? state.review.screens : state.review.components;
+    input.checked = predicate({ ...rows[Number(input.dataset.index)], kind: input.dataset.reviewKind });
+  });
+  updatePackSizeWarning();
+}
+// A real screen in a production design file (a full scrollable admin form, not a small icon)
+// can be genuinely large and deeply nested — cloning, font-checking and laying out dozens of
+// those in ONE Migration Pack is real work for Figma's plugin sandbox, and a big enough batch
+// can exhaust its memory and crash Figma outright with no error message at all. There is no
+// reliable way to predict that ceiling from here (it depends on how heavy the actual screens
+// are, not just their count), so this is advisory, not a hard limit — but it gives the person
+// a chance to split a big migration into smaller per-feature batches BEFORE hitting it, rather
+// than finding out by crashing.
+const PACK_SIZE_WARNING_THRESHOLD = 30;
+function updatePackSizeWarning() {
+  const el = $('pack-size-warning');
+  if (!el) return;
+  const checkedCount = document.querySelectorAll('[data-review-kind]:checked').length;
+  el.innerHTML = checkedCount > PACK_SIZE_WARNING_THRESHOLD
+    ? `<div class="status warn">已勾選 ${checkedCount} 個項目。如果這些畫面本身很大很複雜（例如完整的後台表單、很長的可捲動頁面），一次建立太多可能會讓 Figma 卡頓甚至當機且不會顯示任何錯誤訊息。建議改用下方「自動分批建立」，設定每批筆數（例如 20～30），插件會自動切成多個 Migration Pack 依序建立，不用自己手動勾選、分次點擊。</div>`
+    : '';
+}
+document.getElementById('review-items').addEventListener('change', (e) => { if (e.target.matches('[data-review-kind]')) updatePackSizeWarning(); });
+document.getElementById('review-items').addEventListener('click', (e) => {
+  const button = e.target.closest('[data-review-locate]');
+  if (!button) return;
+  e.preventDefault();
+  e.stopPropagation();
+  post('locate-node', { nodeId: button.dataset.reviewLocate });
+});
+$('show-review-needed').onclick = () => { reviewFilter = 'needs-review'; applyReviewFilter(); };
+$('show-review-all').onclick = () => { reviewFilter = 'all'; applyReviewFilter(); };
+$('create-pack').onclick = () => {
+  const choices = { screens: [], components: [] };
+  document.querySelectorAll('[data-review-kind]:checked').forEach((input) => choices[`${input.dataset.reviewKind}s`].push(input.value));
+  // A large batch (dozens of screens/components) can take real time — show the same progress
+  // bar used for 掃描 so the footer doesn't just sit on 就緒 the whole time, which used to
+  // read as "stuck" even while createMigrationPack was genuinely still working through items.
+  $('scan-progress').classList.remove('hidden');
+  $('progress-label').textContent = '正在建立 Migration Pack…';
+  $('create-pack').disabled = true;
+  $('create-pack-auto').disabled = true;
+  post('create-pack', { review: state.review, choices, settings: readSettings() });
+};
+// 自動分批建立：把目前勾選的項目依「每批筆數」自動切成多個 Migration Pack 依序建立，並且會
+// 自動略過先前已經建立過的項目（即使還留著勾選也一樣）——這樣使用者不用自己記得上次建立到
+// 哪裡、也不用一批批手動勾選再按建立。
+$('create-pack-auto').onclick = () => {
+  const choices = { screens: [], components: [] };
+  document.querySelectorAll('[data-review-kind]:checked').forEach((input) => choices[`${input.dataset.reviewKind}s`].push(input.value));
+  const batchSize = Math.max(1, Math.min(200, Number($('pack-batch-size').value) || 25));
+  $('scan-progress').classList.remove('hidden');
+  $('progress-label').textContent = '正在自動分批建立 Migration Pack…';
+  $('create-pack').disabled = true;
+  $('create-pack-auto').disabled = true;
+  $('pack-batch-summary').innerHTML = '';
+  post('create-pack-batches', { review: state.review, choices, settings: readSettings(), batchSize });
+};
+$('clear-packed-record').onclick = () => {
+  if (!state.review || !state.review.feature) return;
+  post('reset-packed', { canonicalId: state.review.feature.canonicalId });
+  state.packedNodeIds = new Set();
+  renderReviewItems();
+  updatePackSizeWarning();
+  updateClearPackedButton();
+};
+
+$('init-hub').onclick = () => post('init-hub');
+$('scan-intake').onclick = () => post('scan-intake', { scope: 'page' });
+$('scan-hub-selection').onclick = () => post('scan-intake', { scope: 'selection' });
+$('apply-organization').onclick = () => {
+  if (!state.organizationValidationValid) {
+    requestOrganizationValidation();
+    setFooter('請先修正整理預覽中的驗證問題');
+    return;
+  }
+  const items = state.intake.map((item, index) => readOrganizationItem(item, index));
+  $('scan-progress').classList.remove('hidden');
+  $('progress-label').textContent = '正在套用整理…';
+  $('apply-organization').disabled = true;
+  post('apply-organization', { items, settings: readSettings() });
+};
+let organizationValidationTimer = null;
+function requestOrganizationValidation() {
+  if (!state.intake.length) return;
+  const items = state.intake.map((item, index) => readOrganizationItem(item, index));
+  const requestId = ++state.organizationValidationRequestId;
+  state.organizationValidationValid = false;
+  $('apply-organization').disabled = true;
+  post('validate-organization', { items, requestId });
+}
+function queueOrganizationValidation() {
+  if (organizationValidationTimer) clearTimeout(organizationValidationTimer);
+  organizationValidationTimer = setTimeout(requestOrganizationValidation, 120);
+}
+$('organization-items').addEventListener('input', queueOrganizationValidation);
+$('organization-items').addEventListener('change', queueOrganizationValidation);
+$('organization-search').oninput = filterOrganizationRows;
+function isSafeDuplicateRow(item) {
+  return Boolean(item) && (/^\[DUP\]\s*/i.test(String(item.originalName || '')) || item.reviewAction === 'duplicate');
+}
+function filterOrganizationRows() {
+  const query = $('organization-search').value.trim().toLowerCase();
+  let visible = 0;
+  state.intake.forEach((item, index) => {
+    const row = $(`org-row-${index}`);
+    if (!row) return;
+    const text = [item.originalName, item.displayNameZh, item.displayNameEn, item.canonicalId, item.canonicalFamilyId, item.state, item.nodeId, item.reviewAction, item.differenceType].join(' ').toLowerCase();
+    const show = !query || text.includes(query);
+    row.classList.toggle('hidden', !show);
+    if (show) visible += 1;
+  });
+  setFooter(query ? `整理預覽符合 ${visible} / ${state.intake.length} 筆` : `整理預覽共 ${state.intake.length} 筆`);
+}
+function excludeOrganizationIndex(index) {
+  const checkbox = $(`org-selected-${index}`);
+  if (checkbox) checkbox.checked = false;
+}
+function requestDeleteIntakeNodes(nodeIds) {
+  const ids = [...new Set((nodeIds || []).filter(Boolean))];
+  if (!ids.length) { setFooter('目前沒有可安全刪除的已標記副本'); return; }
+  if (!confirm(`將永久刪除 Intake 中 ${ids.length} 個已明確標記的副本。來源設計稿不會受影響，確定繼續嗎？`)) return;
+  setFooter(`正在刪除 ${ids.length} 個已標記副本…`);
+  post('delete-intake-nodes', { nodeIds: ids });
+}
+$('organization-exclude-marked').onclick = () => {
+  let count = 0;
+  state.intake.forEach((item, index) => { if (isSafeDuplicateRow(item)) { excludeOrganizationIndex(index); count += 1; } });
+  setFooter(`已從本次套用排除 ${count} 個已標記副本（尚未刪除）`);
+  requestOrganizationValidation();
+};
+$('organization-keep-first').onclick = () => {
+  let count = 0;
+  for (const conflict of state.organizationConflicts || []) {
+    const rows = conflict.rows || [];
+    const keeper = rows.find((row) => !row.safeDuplicate) || rows[0];
+    rows.filter((row) => row !== keeper).forEach((row) => { excludeOrganizationIndex(row.index); count += 1; });
+  }
+  setFooter(`已讓每個衝突組優先保留未標記的第一筆，排除 ${count} 筆（尚未刪除，可重新勾選）`);
+  requestOrganizationValidation();
+};
+$('organization-delete-marked').onclick = () => requestDeleteIntakeNodes(state.intake.filter(isSafeDuplicateRow).map((item) => item.nodeId));
+function handleOrganizationAction(event) {
+  const locate = event.target.closest('[data-org-locate]');
+  if (locate) { event.preventDefault(); post('locate-node', { nodeId: locate.dataset.orgLocate }); return; }
+  const exclude = event.target.closest('[data-org-exclude]');
+  if (exclude) { event.preventDefault(); excludeOrganizationIndex(Number(exclude.dataset.orgExclude)); requestOrganizationValidation(); return; }
+  const remove = event.target.closest('[data-org-delete]');
+  if (remove) { event.preventDefault(); requestDeleteIntakeNodes([remove.dataset.orgDelete]); }
+}
+$('organization-items').addEventListener('click', handleOrganizationAction);
+$('organization-validation').addEventListener('click', handleOrganizationAction);
+$('offline-manifest-file').onchange = () => {
+  const file = $('offline-manifest-file').files && $('offline-manifest-file').files[0];
+  $('export-md').disabled = !file;
+  $('md-status').innerHTML = file ? `<div class="status">已選擇：${escapeHtml(file.name)}。按下按鈕只會處理這份 JSON，不會掃描 Figma 畫布。</div>` : '';
+};
+$('export-md').onclick = async () => {
+  const file = $('offline-manifest-file').files && $('offline-manifest-file').files[0];
+  if (!file) return;
+  try {
+    $('export-md').disabled = true;
+    $('md-status').innerHTML = '<div class="status">正在離線驗證 manifest 並重建機器索引…</div>';
+    const manifest = JSON.parse(await file.text());
+    if (!manifest || manifest.format !== 'backoffice-design-hub-manifest' || !Array.isArray(manifest.assets)) throw new Error('這不是有效的 Backoffice Design Hub hub-manifest.json。');
+    post('export-md-from-manifest', { manifest });
+  } catch (error) {
+    $('export-md').disabled = false;
+    $('md-status').innerHTML = `<div class="status error">${escapeHtml(error && error.message || String(error))}</div>`;
+  }
+};
+function beginRelayout(scope) {
+  $('relayout-current').disabled = true; $('relayout-all').disabled = true;
+  setFooter(scope === 'all' ? '正在分批重新排版所有 Hub Page…' : '正在重新排版目前 Page…');
+  post('relayout-hub', { scope, settings: readSettings() });
+}
+$('relayout-current').onclick = () => beginRelayout('page');
+$('relayout-all').onclick = () => beginRelayout('all');
+$('paginate-current-page').onclick = () => {
+  $('paginate-current-page').disabled = true;
+  $('pagination-status').innerHTML = '<div class="status">正在把目前大型 Page 分出一頁；畫面與元件內容不會被刪除…</div>';
+  setFooter('正在安全分頁目前 Page…');
+  post('paginate-current-hub-page', { maxPerPage: Number($('paginate-max-per-page').value) || 100 });
+};
+$('hub-show-all').onclick = () => post('navigate-hub', { direction: 'all' });
+$('hub-previous').onclick = () => post('navigate-hub', { direction: 'previous' });
+$('hub-next').onclick = () => post('navigate-hub', { direction: 'next' });
+$('hub-last').onclick = () => post('navigate-hub', { direction: 'last' });
+$('plan-hub-split').onclick = () => {
+  $('plan-hub-split').disabled = true;
+  $('split-plan-status').innerHTML = '<div class="status">正在讀取 05_代表畫面並依 family 規劃…</div>';
+  setFooter('正在產生低負載分檔計畫…');
+  post('plan-hub-split', { shardCount: Number($('split-shard-count').value) || 4 });
+};
+$('download-split-plan').onclick = () => downloadFiles(state.splitPlanFiles, 'hub-split-plan.zip');
+$('split-plan-input').oninput = () => refreshSplitShardOptions();
+$('validate-hub-shard').onclick = () => {
+  let plan;
+  try { plan = JSON.parse($('split-plan-input').value); }
+  catch (_) { $('split-validation-status').innerHTML = '<div class="status error">計畫 JSON 格式錯誤，請重新貼上完整 hub-split-plan.json。</div>'; return; }
+  const shardId = $('split-shard-id').value;
+  if (!shardId) { $('split-validation-status').innerHTML = '<div class="status error">請先選擇要核對的分檔編號。</div>'; return; }
+  $('split-validation-status').innerHTML = '<div class="status">正在核對目前檔案的代表畫面…</div>';
+  post('validate-hub-shard', { plan, shardId });
+};
+$('scan-assets-page').onclick = () => { setFooter('正在掃描目前 Page…'); post('scan-assets-page'); };
+$('scan-assets').onclick = () => { setFooter('正在掃描全部資產…'); post('scan-assets'); };
+$('locate-node-id').onclick = () => {
+  const nodeId = $('asset-node-id').value.trim().replace(/-/g, ':');
+  if (!nodeId) { setFooter('請先貼上 node ID'); return; }
+  setFooter(`正在定位 ${nodeId}…`);
+  post('locate-node', { nodeId });
+};
+$('asset-node-id').onkeydown = (event) => { if (event.key === 'Enter') $('locate-node-id').click(); };
+$('update-file-directory').onclick = () => { setFooter('正在使用最近掃描結果更新功能地圖…'); post('update-file-directory', { forceRefresh: false }); };
+$('refresh-file-directory').onclick = () => { setFooter('正在增量掃描目前 Page 並更新功能地圖…'); post('update-file-directory', { forceRefresh: true }); };
+$('copy-file-directory').onclick = async () => { await copyText(state.fileDirectoryMarkdown); setFooter('已複製本檔功能目錄'); };
+$('download-file-directory').onclick = () => downloadFile('file-function-directory.md', state.fileDirectoryMarkdown);
+$('assets-search').oninput = (e) => { state.assetFilters.search = e.target.value; renderAssetList(); };
+$('assets-filter-page').onchange = (e) => { state.assetFilters.page = e.target.value; renderAssetList(); };
+$('assets-filter-kind').onchange = (e) => { state.assetFilters.kind = e.target.value; renderAssetList(); };
+$('assets-filter-source').onchange = (e) => { state.assetFilters.source = e.target.value; renderAssetList(); };
+$('assets-filter-status').onchange = (e) => { state.assetFilters.status = e.target.value; renderAssetList(); };
+$('assets-filter-viewport').onchange = (e) => { state.assetFilters.viewport = e.target.value; renderAssetList(); };
+$('assets-filter-theme').onchange = (e) => { state.assetFilters.theme = e.target.value; renderAssetList(); };
+$('assets-filter-ai-usage').onchange = (e) => { state.assetFilters.aiUsage = e.target.value; renderAssetList(); };
+$('apply-bulk-family-ai-usage').onclick = () => {
+  const familyIds = [...new Set(state.assets.filter(recordMatchesAssetFilters).map((record) => record.canonicalFamilyId || record.canonicalId).filter(Boolean))];
+  if (!familyIds.length) { setFooter('目前篩選結果沒有可標記的 Family'); return; }
+  const aiUsage = $('bulk-family-ai-usage').value;
+  if (!confirm(`要把目前篩選到的 ${familyIds.length} 個 Family 全部標記為 ${aiUsage} 嗎？`)) return;
+  setFooter(`正在批次標記 ${familyIds.length} 個 Family…`);
+  post('set-families-ai-usage', { familyIds, aiUsage });
+};
+$('approve-filtered-families').onclick = () => {
+  const familyIds = [...new Set(state.assets.filter(recordMatchesAssetFilters).map((record) => record.canonicalFamilyId || record.canonicalId).filter(Boolean))];
+  if (!familyIds.length) { setFooter('目前篩選結果沒有可核准的 Family'); return; }
+  if (!confirm(`要正式核准目前篩選到的 ${familyIds.length} 個 Family 嗎？\n\n插件會將 status 改為 approved，並清除「需要人工確認」；AI 使用資格維持目前設定。`)) return;
+  setFooter(`正在正式核准 ${familyIds.length} 個 Family…`);
+  post('approve-families', { familyIds });
+};
+
+$('save-file-profile').onclick = () => post('save-file-profile', { profile: {
+  fileCode: $('file-profile-code').value.trim(), fileRole: $('file-profile-role').value,
+  displayName: $('file-profile-name').value.trim(), scopeSummary: $('file-profile-scope').value.trim()
+} });
+$('clear-global-catalog').onclick = () => { if (confirm('要清除插件儲存的跨檔總索引嗎？不會刪除任何 Figma 畫面。')) post('clear-global-catalog'); };
+$('global-catalog-search').oninput = renderGlobalCatalog;
+$('import-global-catalog').onclick = importGlobalCatalogFiles;
+$('build-file-responsibilities').onclick = renderFileResponsibilities;
+$('download-file-responsibilities').onclick = () => downloadFile('five-file-responsibility-map.md', state.fileResponsibilityMarkdown);
+$('download-rebalance-plan').onclick = () => {
+  if (!state.rebalancePlan) return;
+  const md = rebalancePlanMarkdown(state.rebalancePlan);
+  downloadFiles({ 'five-file-rebalance-plan.json': JSON.stringify(state.rebalancePlan, null, 2), 'five-file-rebalance-plan.md': md }, 'five-file-rebalance-plan.zip');
+};
+$('import-rebalance-plan').onclick = async () => {
+  const file = $('rebalance-plan-file').files && $('rebalance-plan-file').files[0];
+  if (!file) { $('rebalance-status').innerHTML = '<div class="status error">請先選擇 five-file-rebalance-plan.json。</div>'; return; }
+  try {
+    const plan = JSON.parse(await readTextFile(file));
+    if (!plan || plan.format !== 'backoffice-design-hub-five-file-rebalance-plan' || !Array.isArray(plan.actions)) throw new Error('檔案不是五檔重整計畫');
+    state.importedRebalancePlan = plan;
+    state.rebalanceAnalysis = null;
+    $('rebalance-batches').innerHTML = '';
+    $('rebalance-status').innerHTML = `<div class="status ok">已讀取計畫：${plan.actions.length} 筆建議。接著按「分析目前檔案並建立批次」。</div>`;
+  } catch (error) { $('rebalance-status').innerHTML = `<div class="status error">讀取失敗：${escapeHtml(error.message || error)}</div>`; }
+};
+$('analyze-rebalance-plan').onclick = () => {
+  const plan = state.importedRebalancePlan || state.rebalancePlan;
+  if (!plan || !Array.isArray(plan.actions) || !plan.actions.length) {
+    $('rebalance-status').innerHTML = '<div class="status error">目前沒有可用計畫。請先匯入五份 manifest，或讀取已下載的重整計畫。</div>';
+    return;
+  }
+  if (!state.fileProfile || !state.fileProfile.fileCode || state.fileProfile.fileCode === 'unassigned') {
+    $('rebalance-status').innerHTML = '<div class="status error">請先在「本檔索引身份」設定正確的檔案代號（core / ref-01～ref-04）。</div>';
+    return;
+  }
+  state.rebalanceAnalysis = null;
+  $('rebalance-batches').innerHTML = '';
+  $('rebalance-status').innerHTML = '<div class="status">正在讀取本檔已整理 Page，建立安全選取批次…</div>';
+  post('analyze-rebalance-plan', { plan });
+};
+$('clear-rebalance-progress').onclick = () => {
+  if (confirm('要清除本機儲存的「已貼入」記錄嗎？不會刪除任何 Figma 節點。')) post('clear-rebalance-progress');
+};
+
+function rebalanceNodeProgressKey(fileCode, batch, node) {
+  const legacyMoveKey = [fileCode || '', batch.toFile || '', batch.sourcePage || '', node.nodeId || ''].join('|');
+  return batch.mode === 'cleanup' ? `cleanup|${legacyMoveKey}` : legacyMoveKey;
+}
+
+function chunkRows(rows, size) {
+  const chunks = [];
+  for (let i = 0; i < rows.length; i += size) chunks.push(rows.slice(i, i + size));
+  return chunks;
+}
+
+function rebalanceRulesHtml(plan) {
+  if (!plan) return '';
+  const byFile = new Map();
+  for (const item of plan.moduleHomes || []) {
+    if (!byFile.has(item.fileCode)) byFile.set(item.fileCode, []);
+    byFile.get(item.fileCode).push(item.moduleZh || item.moduleEn || item.moduleId);
+  }
+  const core = plan.rules && plan.rules.componentsHome || 'core';
+  const rows = [`<b>${escapeHtml(core)}</b>：所有 component Family`];
+  for (const [fileCode, modules] of [...byFile].sort((a, b) => a[0].localeCompare(b[0]))) rows.push(`<b>${escapeHtml(fileCode)}</b>：${modules.map(escapeHtml).join('、')}`);
+  return `<details style="margin-top:7px"><summary>查看本計畫的五檔收錄規則</summary><div class="status">${rows.join('<br>')}</div></details>`;
+}
+
+function renderRebalanceBatches() {
+  const result = state.rebalanceAnalysis;
+  if (!result) return;
+  const size = Math.max(1, Math.min(80, Math.floor(Number($('rebalance-batch-size').value) || 20)));
+  const chunks = [];
+  let completedNodes = 0;
+  let totalNodes = 0;
+  for (const rawBatch of result.batches || []) {
+    const batch = { ...rawBatch, mode: 'move' };
+    const pending = [];
+    for (const node of batch.nodes || []) {
+      totalNodes += 1;
+      if (state.rebalanceCompleted.has(rebalanceNodeProgressKey(result.fileCode, batch, node))) completedNodes += 1;
+      else pending.push(node);
+    }
+    chunkRows(pending, size).forEach((nodes, index) => chunks.push({ batch, nodes, index: index + 1 }));
+  }
+  const cleanupChunks = [];
+  let cleanupCompleted = 0;
+  let cleanupTotal = 0;
+  for (const rawBatch of result.cleanupBatches || []) {
+    const batch = { ...rawBatch, mode: 'cleanup' };
+    const pending = [];
+    for (const node of batch.nodes || []) {
+      cleanupTotal += 1;
+      if (state.rebalanceCompleted.has(rebalanceNodeProgressKey(result.fileCode, batch, node))) cleanupCompleted += 1;
+      else pending.push(node);
+    }
+    chunkRows(pending, size).forEach((nodes, index) => cleanupChunks.push({ batch, nodes, index: index + 1 }));
+  }
+  state.rebalanceChunks = chunks;
+  state.rebalanceCleanupChunks = cleanupChunks;
+  const missing = result.missingFamilies || [];
+  const blocked = result.blocked || [];
+  const cleanup = result.cleanupActions || [];
+  const unverifiedCleanup = result.unverifiedCleanupActions || [];
+  const targetSummary = [...new Set((result.batches || []).map((batch) => batch.toFile))].join('、') || '—';
+  $('rebalance-status').innerHTML = `<div class="status ${missing.length || blocked.length || unverifiedCleanup.length ? 'warn' : 'ok'}">目前檔案：${escapeHtml(result.fileCode)}；待搬移 ${result.expectedFamilies || 0} 個 Family／${totalNodes} 個外框（完成 ${completedNodes}）；可安全清理 ${cleanupTotal} 個外框（完成 ${cleanupCompleted}）。</div>${rebalanceRulesHtml(state.importedRebalancePlan || state.rebalancePlan)}${unverifiedCleanup.length ? `<details><summary>${unverifiedCleanup.length} 個副本尚未通過目標完整性驗證</summary><div class="status warn">請用 v1.1.29 重新匯出目標檔 manifest，再更新五檔清單。插件不接受只有 variant 數量相同的舊計畫。<br>${unverifiedCleanup.slice(0, 60).map((item) => `<code>${escapeHtml(item.familyId)}</code> → ${escapeHtml(item.toFile)}（${escapeHtml(item.verification && item.verification.method || '未驗證')}）`).join('<br>')}</div></details>` : ''}${cleanup.length && !cleanupTotal && !unverifiedCleanup.length ? '<div class="notice">跨檔副本已驗證，但目前找不到可安全封存的外框；請查看混合外框或重新分析。</div>' : ''}${missing.length ? `<details><summary>${missing.length} 個 Family 尚未在本檔找到</summary><div class="status warn">${missing.slice(0, 80).map((item) => `<code>${escapeHtml(item.familyId)}</code> → ${escapeHtml(item.toFile)}`).join('<br>')}</div></details>` : ''}${blocked.length ? `<details><summary>${blocked.length} 個搬移外框需要人工拆開</summary><div class="status warn">${blocked.slice(0, 40).map((item) => `${escapeHtml(item.nodeName)}：<code>${escapeHtml(item.familyId)}</code> — ${escapeHtml(item.reason)}`).join('<br>')}</div></details>` : ''}${(result.cleanupBlocked || []).length ? `<details><summary>${result.cleanupBlocked.length} 個清理外框需要人工拆開</summary><div class="status warn">${result.cleanupBlocked.slice(0, 40).map((item) => `${escapeHtml(item.nodeName)}：<code>${escapeHtml(item.familyId)}</code> — ${escapeHtml(item.reason)}`).join('<br>')}</div></details>` : ''}`;
+  const moveHtml = chunks.length ? chunks.map((chunk, chunkIndex) => {
+    const families = [...new Set(chunk.nodes.flatMap((node) => node.families || []))];
+    const assets = chunk.nodes.reduce((sum, node) => sum + Number(node.assetCount || 0), 0);
+    return `<div class="item"><div class="row" style="justify-content:space-between"><b>${escapeHtml(result.fileCode)} → ${escapeHtml(chunk.batch.toFile)}</b><span class="badge">批次 ${chunk.index}</span></div><div class="hint">來源 Page：${escapeHtml(chunk.batch.sourcePage)}<br>貼入 Page：${escapeHtml(chunk.batch.destinationPage)}<br>${chunk.nodes.length} 個最外層節點 · ${families.length} 個 Family · 約 ${assets} 筆資產</div><details style="margin-top:5px"><summary>查看本批 Family</summary><div class="node-meta">${families.map(escapeHtml).join('<br>')}</div></details><div class="row" style="margin-top:8px"><button class="primary" data-rebalance-select="${chunkIndex}">1. 選取本批</button><button data-rebalance-complete="${chunkIndex}">2. 我已貼入，標記完成</button></div></div>`;
+  }).join('') : `<div class="status ok">${totalNodes && completedNodes === totalNodes ? '目前搬移批次都已完成。' : '目前沒有待搬移批次。'}</div>`;
+  const cleanupHtml = cleanupChunks.length ? `<div class="status warn"><b>安全清理</b>：以下目標檔已通過 canonicalId／variantKey 覆蓋驗證。按鈕只會把來源外框移到 99_淘汰，不會刪除；元件若仍被其他畫面引用，實例連線會保留。</div>${cleanupChunks.map((chunk, chunkIndex) => {
+    const families = [...new Set(chunk.nodes.flatMap((node) => node.families || []))];
+    const assets = chunk.nodes.reduce((sum, node) => sum + Number(node.assetCount || 0), 0);
+    return `<div class="item"><div class="row" style="justify-content:space-between"><b>來源副本 → 99_淘汰</b><span class="badge">清理 ${chunk.index}</span></div><div class="hint">來源 Page：${escapeHtml(chunk.batch.sourcePage)}<br>正式主檔：${escapeHtml(chunk.batch.toFile)}<br>${chunk.nodes.length} 個最外層節點 · ${families.length} 個 Family · 約 ${assets} 筆資產</div><details style="margin-top:5px"><summary>查看已驗證 Family</summary><div class="node-meta">${families.map(escapeHtml).join('<br>')}</div></details><div class="row" style="margin-top:8px"><button data-rebalance-cleanup-select="${chunkIndex}">先選取核對</button><button class="danger" data-rebalance-archive="${chunkIndex}">移到 99_淘汰</button></div></div>`;
+  }).join('')}` : `<div class="status ok">${cleanupTotal && cleanupCompleted === cleanupTotal ? '安全清理批次都已移到 99_淘汰。重新匯出五檔 manifest 後，跨檔活躍重複應歸零。' : '目前沒有已驗證、可安全清理的來源副本。'}</div>`;
+  $('rebalance-batches').innerHTML = `<h3>跨檔搬移</h3>${moveHtml}<h3 style="margin-top:12px">驗證後安全清理</h3>${cleanupHtml}`;
+  document.querySelectorAll('[data-rebalance-select]').forEach((button) => button.onclick = () => {
+    const chunk = state.rebalanceChunks[Number(button.dataset.rebalanceSelect)];
+    if (!chunk) return;
+    setFooter(`正在選取 ${chunk.nodes.length} 個最外層節點…`);
+    post('select-rebalance-nodes', { pageName: chunk.batch.sourcePage, nodeIds: chunk.nodes.map((node) => node.nodeId) });
+  });
+  document.querySelectorAll('[data-rebalance-complete]').forEach((button) => button.onclick = () => {
+    const chunk = state.rebalanceChunks[Number(button.dataset.rebalanceComplete)];
+    if (!chunk) return;
+    for (const node of chunk.nodes) state.rebalanceCompleted.add(rebalanceNodeProgressKey(result.fileCode, chunk.batch, node));
+    post('save-rebalance-progress', { keys: [...state.rebalanceCompleted] });
+    renderRebalanceBatches();
+  });
+  document.querySelectorAll('[data-rebalance-cleanup-select]').forEach((button) => button.onclick = () => {
+    const chunk = state.rebalanceCleanupChunks[Number(button.dataset.rebalanceCleanupSelect)];
+    if (!chunk) return;
+    setFooter(`正在選取 ${chunk.nodes.length} 個待封存來源外框…`);
+    post('select-rebalance-nodes', { pageName: chunk.batch.sourcePage, nodeIds: chunk.nodes.map((node) => node.nodeId) });
+  });
+  document.querySelectorAll('[data-rebalance-archive]').forEach((button) => button.onclick = () => {
+    const chunk = state.rebalanceCleanupChunks[Number(button.dataset.rebalanceArchive)];
+    if (!chunk) return;
+    const families = [...new Set(chunk.nodes.flatMap((node) => node.families || []))];
+    if (!confirm(`要把本批 ${chunk.nodes.length} 個來源外框移到「99_淘汰 / Deprecated」嗎？\n\n正式主檔：${chunk.batch.toFile}\n已驗證 Family：${families.length} 個\n\n這不會刪除節點；移動後請重新匯出 manifest 做最終歸零核對。`)) return;
+    button.disabled = true;
+    setFooter(`正在把 ${chunk.nodes.length} 個來源外框移到 99_淘汰…`);
+    post('archive-rebalance-nodes', { pageName: chunk.batch.sourcePage, toFile: chunk.batch.toFile, familyIds: families, nodeIds: chunk.nodes.map((node) => node.nodeId) });
+  });
+}
+$('rebalance-batch-size').onchange = renderRebalanceBatches;
+document.querySelectorAll('[data-assets-mode]').forEach((button) => button.onclick = () => {
+  state.assetViewMode = button.dataset.assetsMode;
+  document.querySelectorAll('[data-assets-mode]').forEach((item) => item.classList.toggle('active', item === button));
+  renderAssetList();
+});
+$('export-library-index').onclick = () => { setFooter('正在匯出目前檔案的元件清單…'); post('export-library-index'); };
+$('load-library-index').onclick = () => {
+  const raw = $('library-index-input').value.trim();
+  if (!raw) { $('library-index-status').innerHTML = '<div class="status error">請先貼上元件清單 JSON。</div>'; return; }
+  let parsed;
+  try { parsed = JSON.parse(raw); } catch (_) { $('library-index-status').innerHTML = '<div class="status error">JSON 格式錯誤，請確認完整貼上「匯出目前檔案元件清單」的結果。</div>'; return; }
+  const components = Array.isArray(parsed) ? parsed : Array.isArray(parsed.components) ? parsed.components : null;
+  if (!components) { $('library-index-status').innerHTML = '<div class="status error">看不出這是元件清單（應為陣列，或含 components 陣列的物件）。</div>'; return; }
+  post('save-library-index', { components });
+};
+$('clear-library-index').onclick = () => { $('library-index-input').value = ''; post('save-library-index', { components: [] }); };
+$('audit-selection').onclick = () => { setFooter('正在稽核選取範圍…'); post('audit-selection', { scope: 'selection' }); };
+$('reconcile-last-review').onclick = () => { setFooter('正在比對來源與 Hub…'); post('reconcile-last-review'); };
+$('save-settings').onclick = () => { post('save-settings', { settings: readSettings() }); };
+$('close').onclick = () => post('close');
+document.querySelectorAll('[data-window-size]').forEach((button) => button.onclick = () => {
+  const [width, height] = button.dataset.windowSize.split('x').map(Number);
+  post('resize', { width, height });
+});
+
+function parsedSplitPlan() {
+  try {
+    const plan = JSON.parse($('split-plan-input').value || 'null');
+    return plan && plan.format === 'backoffice-design-hub-split-plan' && Array.isArray(plan.shards) ? plan : null;
+  } catch (_) { return null; }
+}
+
+function refreshSplitShardOptions(preferredId) {
+  const plan = parsedSplitPlan();
+  const select = $('split-shard-id');
+  if (!plan) { select.innerHTML = '<option value="">計畫格式尚未就緒</option>'; return; }
+  select.innerHTML = plan.shards.map((shard) => `<option value="${escapeHtml(shard.shardId)}">${escapeHtml(shard.shardId)} · ${shard.assetCount || 0} 筆</option>`).join('');
+  if (preferredId && plan.shards.some((shard) => shard.shardId === preferredId)) select.value = preferredId;
+}
+
+function renderSplitPlan(plan) {
+  state.splitPlan = plan;
+  $('split-plan-generated').classList.remove('hidden');
+  $('split-plan-input').value = JSON.stringify(plan, null, 2);
+  refreshSplitShardOptions();
+  $('split-plan-summary').innerHTML = (plan.shards || []).map((shard) => `<div class="split-row"><b>${escapeHtml(shard.shardId)}<br><small>${escapeHtml(shard.suggestedFileName)}</small></b><span>${shard.assetCount} 筆</span><span>${shard.familyCount} families</span><span>負載 ${shard.estimatedWeight}</span><button data-select-split-shard="${escapeHtml(shard.shardId)}">選取此檔內容</button></div>`).join('');
+  document.querySelectorAll('[data-select-split-shard]').forEach((button) => button.onclick = () => {
+    setFooter(`正在選取 ${button.dataset.selectSplitShard}…`);
+    post('select-hub-shard', { plan: state.splitPlan, shardId: button.dataset.selectSplitShard });
+  });
+  const audit = plan.audit || { valid: false, errors: ['缺少稽核結果'] };
+  $('split-plan-status').innerHTML = `<div class="status ${audit.valid ? 'ok' : 'error'}">計畫${audit.valid ? '通過' : '未通過'}：${plan.summary.assets} 個畫面、${plan.summary.families} 個 families，分成 ${plan.shardCount} 檔。${audit.errors.length ? `<br>${audit.errors.map(escapeHtml).join('<br>')}` : '<br>同一 family 不會被拆開。'}</div>`;
+}
+
+const resizeHandle = $('resize-handle');
+let resizeDrag = null;
+let resizeFrame = 0;
+resizeHandle.addEventListener('pointerdown', (event) => {
+  resizeDrag = { x: event.screenX, y: event.screenY, width: window.innerWidth, height: window.innerHeight };
+  resizeHandle.setPointerCapture(event.pointerId);
+  event.preventDefault();
+});
+resizeHandle.addEventListener('pointermove', (event) => {
+  if (!resizeDrag) return;
+  const width = Math.max(380, Math.min(1180, resizeDrag.width + event.screenX - resizeDrag.x));
+  const height = Math.max(560, Math.min(1100, resizeDrag.height + event.screenY - resizeDrag.y));
+  cancelAnimationFrame(resizeFrame);
+  resizeFrame = requestAnimationFrame(() => post('resize', { width, height }));
+});
+resizeHandle.addEventListener('pointerup', () => { resizeDrag = null; });
+resizeHandle.addEventListener('pointercancel', () => { resizeDrag = null; });
+resizeHandle.ondblclick = () => post('resize', { width: 460, height: 720 });
+
+function readSettings() {
+  return {
+    screenGap: $('screen-gap').value, rowGap: $('row-gap').value, sectionGap: $('section-gap').value, columnGap: $('column-gap').value,
+    layoutMode: $('layout-mode').value,
+    gridMaxPerRow: $('grid-max-per-row').value.trim() || undefined,
+    gridMaxRowWidth: $('grid-max-row-width').value.trim() || undefined,
+    autoSubstituteMissingFonts: $('auto-substitute-fonts').checked,
+    autoUpdateDirectoryAfterApply: $('auto-update-directory').checked,
+    includeAiPreviews: $('include-ai-previews').checked,
+    aiPreviewLimit: $('ai-preview-limit').value,
+    aiReviewBatchSize: $('ai-review-batch-size').value
+  };
+}
+function readOrganizationItem(base, index) {
+  const viewport = $(`org-viewport-${index}`).value;
+  return {
+    ...base,
+    selected: $(`org-selected-${index}`).checked,
+    displayNameZh: $(`org-zh-${index}`).value.trim(),
+    displayNameEn: $(`org-en-${index}`).value.trim(),
+    canonicalId: $(`org-id-${index}`).value.trim(),
+    canonicalFamilyId: $(`org-family-${index}`).value.trim(),
+    functionId: $(`org-family-${index}`).value.trim(),
+    sourceLayer: $(`org-source-${index}`).value,
+    status: $(`org-status-${index}`).value,
+    aiUsage: $(`org-ai-usage-${index}`).value,
+    destination: $(`org-dest-${index}`).value,
+    pageType: $(`org-page-${index}`).value,
+    viewport,
+    viewportScope: viewport !== 'unknown' ? 'single-device' : (base.viewportScope || 'unconfirmed'),
+    theme: $(`org-theme-${index}`).value,
+    state: $(`org-state-${index}`).value.trim() || 'default',
+    functionSummary: $(`org-func-${index}`).value.trim()
+  };
+}
+
+function inferImportedProfile(manifest) {
+  const fileName = String(manifest.fileName || '未命名索引檔');
+  const ref = fileName.match(/(?:Reference\s*Screens?|代表畫面(?:索引)?)[^0-9]*0?([1-4])/i);
+  if (/Core\s*Components|核心元件/i.test(fileName)) return { fileCode: 'core', fileRole: 'core-components', displayName: fileName, scopeSummary: '' };
+  return { fileCode: ref ? `ref-${String(ref[1]).padStart(2, '0')}` : `file-${Math.random().toString(36).slice(2, 7)}`, fileRole: 'reference-screens', displayName: fileName, scopeSummary: '' };
+}
+
+function catalogEntriesFromManifest(manifest) {
+  if (!manifest || manifest.format !== 'backoffice-design-hub-manifest') throw new Error('不是有效的 hub-manifest.json。');
+  const profile = { ...inferImportedProfile(manifest), ...(manifest.fileProfile || {}) };
+  const result = [];
+  for (const module of manifest.modules || []) for (const family of module.families || []) {
+    const archivedVariants = (family.variants || []).filter((variant) => variant.page === '99_淘汰 / Deprecated');
+    const variants = (family.variants || []).filter((variant) => variant.page !== '99_淘汰 / Deprecated');
+    // 99 is a recoverable holding area. Keep it in the manifest/Markdown, but remove it from
+    // active cross-file ownership decisions so a completed cleanup can actually converge to 0.
+    if (!variants.length) continue;
+    const usages = [...new Set(variants.map((v) => v.aiUsage || family.aiUsage || 'unassigned'))];
+    const representative = variants[0] || {};
+    const nodeId = representative.nodeId || '';
+    result.push({
+      fileCode: profile.fileCode, fileRole: profile.fileRole, fileName: manifest.fileName || profile.displayName,
+      fileKey: manifest.fileKey || '', scopeSummary: profile.scopeSummary || '', moduleId: module.moduleId || '',
+      moduleZh: module.nameZh || '未分類', moduleEn: module.nameEn || 'Uncategorized', familyId: family.canonicalFamilyId,
+      displayNameZh: family.displayNameZh || family.canonicalFamilyId, displayNameEn: family.displayNameEn || '',
+      functionSummary: family.functionSummary || '', aiUsage: usages.length === 1 ? usages[0] : 'mixed',
+      variantCount: variants.length, archivedVariantCount: archivedVariants.length, nodeId, pages: [...new Set(variants.map((v) => v.page).filter(Boolean))],
+      canonicalIds: [...new Set(variants.map((v) => v.canonicalId).filter(Boolean))],
+      variantKeys: [...new Set(variants.map((v) => v.variantKey || `${v.viewport || 'unknown'}|${v.theme || 'unknown'}|${v.state || 'default'}`).filter(Boolean))],
+      kinds: [...new Set(variants.map((v) => v.kind).filter(Boolean))],
+      url: manifest.fileKey && nodeId ? `https://www.figma.com/design/${manifest.fileKey}?node-id=${nodeId.replace(/:/g, '-')}` : ''
+    });
+  }
+  return result;
+}
+
+function readTextFile(file) {
+  return new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result || '')); reader.onerror = () => reject(reader.error || new Error('讀取失敗')); reader.readAsText(file); });
+}
+
+async function importGlobalCatalogFiles() {
+  const files = [...$('global-catalog-files').files];
+  if (!files.length) { setFooter('請先選擇五份 hub-manifest.json'); return; }
+  try {
+    const imported = [];
+    for (const file of files) imported.push(...catalogEntriesFromManifest(JSON.parse(await readTextFile(file))));
+    const replacedCodes = new Set(imported.map((entry) => entry.fileCode));
+    state.globalCatalog = state.globalCatalog.filter((entry) => !replacedCodes.has(entry.fileCode)).concat(imported);
+    post('save-global-catalog', { entries: state.globalCatalog });
+    renderGlobalCatalog();
+    setFooter(`已匯入 ${replacedCodes.size} 個索引檔、${imported.length} 個 family`);
+  } catch (error) { alert(`匯入失敗：${error.message || error}`); }
+}
+
+function buildRebalancePlan(entries) {
+  const refs = entries.filter((entry) => entry.fileRole === 'reference-screens');
+  const modules = new Map();
+  for (const entry of refs) {
+    const key = entry.moduleId || `${entry.moduleZh}|${entry.moduleEn}`;
+    if (!modules.has(key)) modules.set(key, new Map());
+    const byFile = modules.get(key);
+    if (!byFile.has(entry.fileCode)) byFile.set(entry.fileCode, new Set());
+    byFile.get(entry.fileCode).add(entry.familyId);
+  }
+  const moduleHomes = new Map();
+  for (const [moduleId, byFile] of modules) {
+    const ranked = [...byFile].map(([fileCode, families]) => ({ fileCode, count: families.size })).sort((a, b) => b.count - a.count || a.fileCode.localeCompare(b.fileCode));
+    if (ranked[0]) moduleHomes.set(moduleId, ranked[0].fileCode);
+  }
+  const groups = new Map();
+  for (const entry of entries) { if (!groups.has(entry.familyId)) groups.set(entry.familyId, []); groups.get(entry.familyId).push(entry); }
+  const actions = [];
+  for (const [familyId, copies] of groups) {
+    const hasComponent = copies.some((copy) => copy.kinds.includes('component'));
+    const moduleId = copies[0].moduleId || `${copies[0].moduleZh}|${copies[0].moduleEn}`;
+    let home = hasComponent && entries.some((entry) => entry.fileRole === 'core-components') ? entries.find((entry) => entry.fileRole === 'core-components').fileCode : moduleHomes.get(moduleId);
+    if (!home) home = copies.slice().sort((a, b) => b.variantCount - a.variantCount || a.fileCode.localeCompare(b.fileCode))[0].fileCode;
+    const homeCopy = copies.find((copy) => copy.fileCode === home);
+    for (const copy of copies) {
+      if (copy.fileCode === home) continue;
+      actions.push({ familyId, displayNameZh: copy.displayNameZh, displayNameEn: copy.displayNameEn || '', moduleId, moduleZh: copy.moduleZh, moduleEn: copy.moduleEn || '', fromFile: copy.fileCode, toFile: home, action: homeCopy ? 'remove-duplicate-after-verify' : 'move-family', variants: copy.variantCount, targetVariants: homeCopy ? homeCopy.variantCount : 0, sourceCanonicalIds: copy.canonicalIds || [], targetCanonicalIds: homeCopy ? homeCopy.canonicalIds || [] : [], sourceVariantKeys: copy.variantKeys || [], targetVariantKeys: homeCopy ? homeCopy.variantKeys || [] : [], kinds: copy.kinds || [], pages: copy.pages || [] });
+    }
+  }
+  return {
+    format: 'backoffice-design-hub-five-file-rebalance-plan', schemaVersion: 3, generatedAt: new Date().toISOString(), files: [...new Set(entries.map((entry) => entry.fileCode))],
+    rules: { componentsHome: entries.find((entry) => entry.fileRole === 'core-components')?.fileCode || 'core', screensUseModuleHome: true, familyAtomic: true, copyThenVerifyBeforeDelete: true, crossFileMutation: false },
+    moduleHomes: [...moduleHomes].map(([moduleId, fileCode]) => {
+      const label = refs.find((entry) => (entry.moduleId || `${entry.moduleZh}|${entry.moduleEn}`) === moduleId) || {};
+      return { moduleId, moduleZh: label.moduleZh || '', moduleEn: label.moduleEn || '', fileCode };
+    }), actions
+  };
+}
+
+function buildFileResponsibilities(entries) {
+  const plan = buildRebalancePlan(entries || []);
+  const groups = new Map();
+  for (const entry of entries || []) {
+    if (!groups.has(entry.familyId)) groups.set(entry.familyId, []);
+    groups.get(entry.familyId).push(entry);
+  }
+  const actionHome = new Map();
+  for (const action of plan.actions || []) actionHome.set(action.familyId, action.toFile);
+  const order = ['core', 'ref-01', 'ref-02', 'ref-03', 'ref-04'];
+  const knownFiles = [...new Set((entries || []).map((entry) => entry.fileCode).filter(Boolean))].sort((a, b) => (order.indexOf(a) < 0 ? 99 : order.indexOf(a)) - (order.indexOf(b) < 0 ? 99 : order.indexOf(b)) || a.localeCompare(b));
+  const files = new Map(knownFiles.map((fileCode) => [fileCode, { fileCode, entries: [], modules: new Map(), examples: [] }]));
+  for (const [familyId, copies] of groups) {
+    const home = actionHome.get(familyId) || (copies.length === 1 ? copies[0].fileCode : copies.slice().sort((a, b) => b.variantCount - a.variantCount || a.fileCode.localeCompare(b.fileCode))[0].fileCode);
+    const entry = copies.find((copy) => copy.fileCode === home) || copies[0];
+    if (!files.has(home)) files.set(home, { fileCode: home, entries: [], modules: new Map(), examples: [] });
+    const file = files.get(home);
+    file.entries.push(entry);
+    const moduleLabel = `${entry.moduleZh || '未分類'}${entry.moduleEn ? ` / ${entry.moduleEn}` : ''}`;
+    file.modules.set(moduleLabel, (file.modules.get(moduleLabel) || 0) + 1);
+    file.examples.push(entry.displayNameZh || entry.displayNameEn || familyId);
+  }
+  return [...files.values()].map((file) => {
+    const modules = [...file.modules].map(([name, families]) => ({ name, families })).sort((a, b) => b.families - a.families || a.name.localeCompare(b.name));
+    const topModules = modules.slice(0, 6);
+    const familyCount = file.entries.length;
+    const variantCount = file.entries.reduce((sum, entry) => sum + Number(entry.variantCount || 0), 0);
+    const scopeSummary = file.fileCode === 'core'
+      ? `正式核心元件與跨功能共用 Component Family；目前主責 ${familyCount} 個 Family。`
+      : topModules.length
+        ? `主要收錄：${topModules.map((module) => module.name.split(' / ')[0]).join('、')}；目前主責 ${familyCount} 個正式 Family。`
+        : '目前尚未分配正式主責 Family；請先完成五檔 manifest 匯入與重整。';
+    return { ...file, modules, topModules, familyCount, variantCount, scopeSummary, examples: [...new Set(file.examples)].slice(0, 8) };
+  });
+}
+
+function responsibilityMarkdown(rows) {
+  const lines = ['# 五檔索引職責表', '', `- 產生：${new Date().toISOString()}`, '- 判斷方式：元件以 core 為主檔；代表畫面依模組主要歸屬與完成重整後的 Family 主檔計算。', ''];
+  for (const row of rows) {
+    lines.push(`## ${row.fileCode}`, '', `- 本檔定義：${row.scopeSummary}`, `- 正式主責：${row.familyCount} 個 Family／${row.variantCount} 個活躍 variants`, `- 主要模組：${row.topModules.map((module) => `${module.name}（${module.families}）`).join('、') || '—'}`, `- 功能範例：${row.examples.join('、') || '—'}`, '');
+  }
+  lines.push('> 這是五檔「唯一主責」地圖；99_淘汰的封存副本不列入。每次更新五份 manifest 後可重新產生。', '');
+  return lines.join('\n');
+}
+
+function renderFileResponsibilities() {
+  const rows = buildFileResponsibilities(state.globalCatalog || []);
+  state.fileResponsibilities = rows;
+  state.fileResponsibilityMarkdown = rows.length ? responsibilityMarkdown(rows) : '';
+  $('download-file-responsibilities').disabled = !rows.length;
+  if (!rows.length) {
+    $('file-responsibility-map').innerHTML = '<div class="hint">請先匯入五份新版 hub-manifest.json。</div>';
+    return;
+  }
+  const currentCode = state.fileProfile && state.fileProfile.fileCode;
+  $('file-responsibility-map').innerHTML = `<div class="status ok">這份表是五檔的「唯一主責」定義，不是關鍵字搜尋結果；同一 Family 只會算在一個主檔。</div>${rows.map((row) => `<div class="item"><div class="row" style="justify-content:space-between"><b>${escapeHtml(row.fileCode)}</b><span class="badge">${row.familyCount} families</span></div><div>${escapeHtml(row.scopeSummary)}</div><div class="hint">主要模組：${row.topModules.map((module) => `${escapeHtml(module.name)}（${module.families}）`).join('、') || '—'}<br>功能範例：${row.examples.map(escapeHtml).join('、') || '—'}</div>${currentCode === row.fileCode ? `<button class="primary" style="margin-top:7px" data-apply-file-scope="${escapeHtml(row.fileCode)}">套用為本檔收錄範圍</button>` : ''}</div>`).join('')}`;
+  document.querySelectorAll('[data-apply-file-scope]').forEach((button) => button.onclick = () => {
+    const row = state.fileResponsibilities.find((item) => item.fileCode === button.dataset.applyFileScope);
+    if (!row || !state.fileProfile) return;
+    $('file-profile-scope').value = row.scopeSummary;
+    post('save-file-profile', { profile: { ...state.fileProfile, scopeSummary: row.scopeSummary } });
+  });
+}
+
+function rebalancePlanMarkdown(plan) {
+  const lines = ['# 五檔索引重整計畫', '', `- 產生：${plan.generatedAt}`, `- 檔案：${plan.files.join('、')}`, `- 建議處理：${plan.actions.length} 個 family`, '', '## 建議', ''];
+  if (!plan.actions.length) lines.push('- 沒有跨檔重複或模組分散需要處理。');
+  for (const item of plan.actions) lines.push(`- ${item.displayNameZh} / \`${item.familyId}\`：${item.fromFile} → ${item.toFile}（${item.action === 'move-family' ? '整個 family 搬移' : '確認主檔完整後移除其他檔副本'}）`);
+  lines.push('', '> 安全順序：先複製到建議主檔 → 重新掃描與核對 variants → 確認主檔完整 → 才移除原檔副本。插件不會跨檔自動刪除。', '');
+  return lines.join('\n');
+}
+
+function renderGlobalCatalog() {
+  const entries = state.globalCatalog || [];
+  state.rebalancePlan = buildRebalancePlan(entries);
+  $('download-rebalance-plan').disabled = !entries.length;
+  const duplicateFamilies = new Set();
+  const filesByFamily = new Map();
+  for (const entry of entries) { if (!filesByFamily.has(entry.familyId)) filesByFamily.set(entry.familyId, new Set()); filesByFamily.get(entry.familyId).add(entry.fileCode); }
+  for (const [familyId, files] of filesByFamily) if (files.size > 1) duplicateFamilies.add(familyId);
+  $('global-catalog-summary').innerHTML = entries.length ? `<div class="status ${duplicateFamilies.size ? 'warn' : 'ok'}">已收錄 ${new Set(entries.map((e) => e.fileCode)).size} 個檔案、${entries.length} 筆檔案內 family；跨檔重複 ${duplicateFamilies.size} 個；重整建議 ${state.rebalancePlan.actions.length} 筆。</div>` : '<div class="hint">尚未匯入五檔 manifest。</div>';
+  const q = $('global-catalog-search').value.trim().toLowerCase();
+  const filtered = entries.filter((entry) => !q || [entry.familyId, entry.displayNameZh, entry.displayNameEn, entry.moduleZh, entry.moduleEn, entry.fileCode, entry.fileName, entry.scopeSummary, entry.functionSummary].join(' ').toLowerCase().includes(q));
+  $('global-catalog-list').innerHTML = filtered.slice(0, 150).map((entry) => `<div class="item"><div class="row" style="justify-content:space-between"><b>${escapeHtml(entry.displayNameZh)}${entry.displayNameEn ? ` / ${escapeHtml(entry.displayNameEn)}` : ''}</b><span class="badge">${escapeHtml(entry.fileCode)}</span></div><small>${escapeHtml(entry.moduleZh)} · family <code>${escapeHtml(entry.familyId)}</code> · ${entry.variantCount} variants · AI ${escapeHtml(entry.aiUsage)}</small>${entry.scopeSummary ? `<div class="hint">本檔範圍：${escapeHtml(entry.scopeSummary)}</div>` : ''}${duplicateFamilies.has(entry.familyId) ? '<div class="issue-chip">跨檔重複，請看重整計畫</div>' : ''}<div class="row" style="margin-top:6px">${entry.url ? `<button data-global-open="${escapeHtml(entry.url)}">開啟 ${escapeHtml(entry.fileCode)} 的代表畫面</button>` : '<span class="hint">此 manifest 沒有 fileKey，請重新用新版匯出</span>'}</div></div>`).join('') || '<div class="hint">沒有符合條件的跨檔資產。</div>';
+  document.querySelectorAll('[data-global-open]').forEach((button) => button.onclick = () => post('open-external', { url: button.dataset.globalOpen }));
+}
+
+window.onmessage = ({ data }) => {
+  const msg = data.pluginMessage;
+  if (!msg) return;
+  handleSwapMessage(msg);
+  handleQaMessage(msg);
+  if (msg.type === 'context') {
+    state.fileName = msg.fileName || ''; state.fileKey = msg.fileKey || ''; state.fileProfile = msg.fileProfile || {};
+    $('context').textContent = `目前檔案：${state.fileProfile.fileCode || '未設定'} · Page：${msg.pageName} · 已選 ${msg.selectionCount} 個節點`;
+    $('file-profile-code').value = state.fileProfile.fileCode || '';
+    $('file-profile-role').value = state.fileProfile.fileRole || 'reference-screens';
+    $('file-profile-name').value = state.fileProfile.displayName || state.fileName;
+    $('file-profile-scope').value = state.fileProfile.scopeSummary || '';
+    $('rebalance-current-file').value = state.fileProfile.fileCode || 'unassigned';
+  }
+  if (msg.type === 'global-catalog-loaded') { state.globalCatalog = msg.entries || []; renderGlobalCatalog(); renderFileResponsibilities(); }
+  if (msg.type === 'rebalance-progress-loaded') { state.rebalanceCompleted = new Set(msg.keys || []); if (state.rebalanceAnalysis) renderRebalanceBatches(); }
+  if (msg.type === 'rebalance-progress-saved') setFooter(`已保存 ${msg.count} 個遷移完成記錄`);
+  if (msg.type === 'rebalance-analysis-progress') {
+    $('rebalance-status').innerHTML = `<div class="status">正在分析 ${escapeHtml(msg.pageName)}（${msg.done}/${msg.total}）…</div>`;
+    setFooter(`正在建立遷移批次 ${msg.done}/${msg.total}`);
+  }
+  if (msg.type === 'rebalance-analysis') {
+    state.rebalanceAnalysis = msg;
+    renderRebalanceBatches();
+    setFooter(msg.message || '遷移批次分析完成');
+  }
+  if (msg.type === 'rebalance-nodes-selected') {
+    setFooter(`已選取 ${msg.nodes} 個節點：${msg.pageName}`);
+  }
+  if (msg.type === 'rebalance-nodes-archived') {
+    const archived = new Set(msg.nodeIds || []);
+    for (const chunk of state.rebalanceCleanupChunks || []) for (const node of chunk.nodes || []) {
+      if (archived.has(node.nodeId)) state.rebalanceCompleted.add(rebalanceNodeProgressKey(state.rebalanceAnalysis && state.rebalanceAnalysis.fileCode, chunk.batch, node));
+    }
+    post('save-rebalance-progress', { keys: [...state.rebalanceCompleted] });
+    const dependencyNote = msg.externalInstances ? `；${msg.externalInstances} 個元件實例仍連到已封存 Master，請保留不要刪除` : '';
+    const skippedNote = (msg.skipped || []).length ? `；另有 ${(msg.skipped || []).length} 個因字型或節點狀態未移動` : '';
+    setFooter(`已移到 99_淘汰：${msg.nodes || 0} 個外框${dependencyNote}${skippedNote}`);
+    renderRebalanceBatches();
+  }
+  if (msg.type === 'global-catalog-saved') { $('global-catalog-summary').insertAdjacentHTML('afterbegin', `<div class="status ok">跨檔總索引已儲存，共 ${msg.count} 筆 family。</div>`); }
+  if (msg.type === 'file-profile-saved') {
+    state.fileProfile = msg.profile;
+    $('rebalance-current-file').value = msg.profile.fileCode || 'unassigned';
+    $('file-profile-status').innerHTML = `<div class="status ok">已儲存：${escapeHtml(msg.profile.fileCode)} · ${escapeHtml(msg.profile.scopeSummary || '尚未填寫收錄範圍')}</div>`;
+    setFooter('本檔索引身份已更新；下次匯出 manifest 會帶入');
+  }
+  if (msg.type === 'asset-scan-progress') {
+    const text = msg.complete ? '資產掃描完成' : `正在讀取 ${msg.done + 1}/${msg.total}：${msg.pageName}`;
+    $('file-directory-status').innerHTML = `<div class="status">${escapeHtml(text)}</div>`;
+    setFooter(text);
+  }
+  if (msg.type === 'progress') {
+    $('scan-progress').classList.remove('hidden'); $('progress-label').textContent = `${msg.label} ${msg.done}/${msg.total}`;
+    setFooter(`${msg.label} ${msg.done}/${msg.total}`);
+  }
+  if (msg.type === 'scan-result') renderScanResult(msg);
+  if (msg.type === 'review-validation') renderValidation(msg);
+  if (msg.type === 'pack-created') {
+    const fontSkipped = msg.fontSkipped || 0;
+    const fontSubstituted = msg.fontSubstituted || 0;
+    const notes = [];
+    if (fontSkipped) notes.push(`${fontSkipped} 個項目因字型未安裝而略過`);
+    if (fontSubstituted) notes.push(`${fontSubstituted} 個項目字型已自動代換`);
+    setFooter(`Migration Pack 建立完成：${msg.copied} 個節點${notes.length ? `（${notes.join('、')}）` : ''}`);
+    $('create-pack').disabled = false;
+    $('create-pack-auto').disabled = false;
+    $('scan-progress').classList.add('hidden');
+    state.packedNodeIds = new Set(msg.packedNodeIds || [...state.packedNodeIds]);
+    if (state.review) { renderReviewItems(); updatePackSizeWarning(); updateClearPackedButton(); }
+  }
+  if (msg.type === 'pack-batch-progress') {
+    $('progress-label').textContent = `正在建立 Migration Pack…第 ${msg.batch}/${msg.totalBatches} 批完成（本批 ${msg.copied} 個節點${msg.fontSkipped ? `，略過 ${msg.fontSkipped} 個` : ''}）`;
+  }
+  if (msg.type === 'pack-batches-created') {
+    $('create-pack').disabled = false;
+    $('create-pack-auto').disabled = false;
+    $('scan-progress').classList.add('hidden');
+    state.packedNodeIds = new Set(msg.packedNodeIds || [...state.packedNodeIds]);
+    if (!msg.batches.length) {
+      const already = msg.alreadyPacked || 0;
+      $('pack-batch-summary').innerHTML = already
+        ? `<div class="status">已勾選的項目全部先前都已建立過（${already} 個），已略過，沒有新建立任何 Migration Pack。</div>`
+        : '';
+      setFooter(already ? `沒有新項目可建立（${already} 個先前已建立過）` : '沒有勾選任何項目');
+    } else {
+      const lines = msg.batches.map((b) => `第 ${b.batch} 批：${b.copied} 個節點${b.fontSkipped ? `（略過 ${b.fontSkipped} 個缺字型）` : ''}`);
+      const alreadyNote = msg.alreadyPacked ? `，另略過 ${msg.alreadyPacked} 個先前已建立過的項目` : '';
+      $('pack-batch-summary').innerHTML = `<div class="status ok">已自動建立 ${msg.totalBatches} 個 Migration Pack，共複製 ${msg.totalCopied} 個節點${msg.totalFontSkipped ? `，略過 ${msg.totalFontSkipped} 個缺字型項目` : ''}${alreadyNote}：<br>${lines.join('<br>')}</div>`;
+      setFooter(`自動分批建立完成：共 ${msg.totalBatches} 批、${msg.totalCopied} 個節點`);
+    }
+    if (state.review) { renderReviewItems(); updatePackSizeWarning(); updateClearPackedButton(); }
+  }
+  if (msg.type === 'packed-reset') {
+    setFooter('已清除此功能的「已建立」記錄');
+  }
+  if (msg.type === 'hub-initialized') $('hub-init-status').innerHTML = `<div class="status ok">初始化完成，新增 ${msg.created} 個 Pages。</div>`;
+  if (msg.type === 'hub-relayouted') {
+    const pageErrors = msg.pageErrors || [];
+    const errorBlock = pageErrors.length ? `<div class="status error">${pageErrors.length} 個 Page 沒有完成，其餘 Page 已保留成果：<br>${pageErrors.map((item) => `${escapeHtml(item.page)} — ${escapeHtml(item.reason)}`).join('<br>')}</div>` : '';
+    $('relayout-status').innerHTML = `<div class="status ok">已重新排版 ${msg.pages} 個 Page、${msg.sections} 個功能區${msg.legacyRepaired ? `，並整理／清除 ${msg.legacyRepaired} 個舊版結構或空外框` : ''}。代表畫面使用固定 Theme × Device 矩陣；元件頁使用內容適配的緊湊分組。可用上方定位按鈕逐區查看。</div>${errorBlock}`;
+    setFooter(`重新排版完成：${msg.pages} 個 Page`);
+    $('scan-progress').classList.add('hidden');
+    $('relayout-current').disabled = false; $('relayout-all').disabled = false;
+  }
+  if (msg.type === 'hub-page-paginated') {
+    $('paginate-current-page').disabled = false;
+    const target = msg.targetPage ? `；新頁：${escapeHtml(msg.targetPage)}` : '';
+    const skipped = (msg.skipped || []).length ? `；${msg.skipped.length} 個因缺少字型、鎖定或節點狀態而保留原位` : '';
+    const note = msg.moved
+      ? `已搬移 ${msg.moved} 個頂層功能區${target}${skipped}；原 Page 剩 ${msg.remaining} 個。若仍高於 ${msg.maxPerPage}，可再按一次。`
+      : escapeHtml(msg.message || `目前 Page 共 ${msg.remaining} 個功能區，不需要分頁。`);
+    $('pagination-status').innerHTML = `<div class="status ${msg.moved ? 'ok' : ''}">${note}<br><small>分頁後請在原 Page 按「增量更新目前 Page」；切到新分頁後也各更新一次，功能地圖才會收錄最新位置。</small></div>`;
+    setFooter(msg.moved ? `安全分頁完成：原 Page 剩 ${msg.remaining} 個功能區` : '目前 Page 不需要再分頁');
+  }
+  if (msg.type === 'hub-navigated') {
+    $('hub-navigation-status').textContent = msg.direction === 'all' ? `目前顯示全部 ${msg.total} 個功能區` : `${msg.index}/${msg.total} · ${msg.name}`;
+  }
+  if (msg.type === 'intake-result') renderIntake(msg);
+  if (msg.type === 'organization-validation') {
+    if (Number(msg.requestId || 0) !== state.organizationValidationRequestId) return;
+    const errors = msg.errors || [];
+    state.organizationConflicts = msg.conflicts || [];
+    state.organizationValidationValid = Boolean(msg.valid);
+    $('apply-organization').disabled = !msg.valid;
+    if (msg.valid) {
+      $('organization-validation').innerHTML = '<div class="status ok">套用前驗證通過；State 與 family 組合沒有衝突。</div>';
+    } else {
+      const conflictCards = state.organizationConflicts.map((conflict) => `<div class="conflict-card"><b>重複組合</b><div class="node-meta">${escapeHtml(conflict.tuple)}</div>${(conflict.rows || []).map((row) => `<div class="conflict-row"><span>${escapeHtml(row.name)}<br><span class="node-meta">${escapeHtml(row.nodeId)}</span></span><span class="row-actions"><button data-org-locate="${escapeHtml(row.nodeId)}">定位</button><button data-org-exclude="${row.index}">排除</button>${row.safeDuplicate ? `<button class="danger" data-org-delete="${escapeHtml(row.nodeId)}">刪除副本</button>` : ''}</span></div>`).join('')}</div>`).join('');
+      $('organization-validation').innerHTML = `<div class="status error">套用前請先修正 ${errors.length} 個問題。可直接在下方依 node ID 定位、排除；只有已標記副本會出現刪除按鈕。</div>${conflictCards || `<div class="status error">${errors.map(escapeHtml).join('<br>')}</div>`}`;
+    }
+  }
+  if (msg.type === 'intake-nodes-deleted') {
+    const skipped = msg.skipped || [];
+    setFooter(`已刪除 ${msg.deleted.length} 個 Intake 副本${skipped.length ? `，略過 ${skipped.length} 個` : ''}；正在重新掃描…`);
+    if (skipped.length) $('intake-summary').innerHTML += `<div class="status warn">${skipped.map((item) => `${escapeHtml(item.name || item.nodeId)} — ${escapeHtml(item.reason)}`).join('<br>')}</div>`;
+    post('scan-intake', { scope: 'page' });
+  }
+  if (msg.type === 'organization-applied') {
+    const skipped = msg.skipped || [];
+    const substituted = msg.substituted || [];
+    const notes = [];
+    if (skipped.length) notes.push(`略過 ${skipped.length} 個`);
+    if (substituted.length) notes.push(`${substituted.length} 個字型已代換`);
+    if (msg.wrappersRemoved) notes.push(`清理 ${msg.wrappersRemoved} 個空 Pack 外框`);
+    if (msg.directory) notes.push('已更新本檔功能目錄');
+    if (msg.incremental) notes.push(`增量排版 ${msg.touchedFamilies || 0} 個 Family`);
+    if (msg.directoryDeferred) notes.push('功能地圖增量更新已延後');
+    if (msg.directoryWarning) notes.push('功能目錄需手動重試');
+    setFooter(`已整理 ${msg.moved} 個節點${notes.length ? `，${notes.join('、')}` : ''}`);
+    if (skipped.length) {
+      $('intake-summary').innerHTML += `<div class="status error">以下 ${skipped.length} 個項目未搬移，請重新「掃描 Intake」確認：<br>${skipped.map((s) => `${escapeHtml(s.name || s.nodeId)}（${escapeHtml(s.nodeId)}）— ${escapeHtml(s.reason)}`).join('<br>')}</div>`;
+    }
+    if (substituted.length) {
+      $('intake-summary').innerHTML += `<div class="status ok">以下 ${substituted.length} 個項目因原字型未安裝，已自動代換成系統字型（僅影響 Hub 內的副本，不會動到來源設計稿）：<br>${substituted.map((s) => `${escapeHtml(s.name || s.nodeId)}（${escapeHtml(s.nodeId)}）— 代換：${escapeHtml(s.fonts.map((f) => f).join('、'))}`).join('<br>')}</div>`;
+    }
+    if (msg.directoryDeferred) {
+      $('intake-summary').innerHTML += '<div class="status warn">為避免大型檔案再次卡住，本批未更新功能地圖。完成後切到受影響 Page，在「資產總覽」按「增量更新目前 Page」。</div>';
+    }
+    if (!skipped.length && !substituted.length) {
+      $('organization-card').classList.add('hidden');
+    }
+    $('apply-organization').disabled = !state.organizationValidationValid;
+    $('scan-progress').classList.add('hidden');
+  }
+  if (msg.type === 'md-export') {
+    $('export-md').disabled = false;
+    const offline = msg.sourceMode === 'offline-manifest';
+    state.mdFiles = msg.files; downloadFiles(msg.files, offline ? 'backoffice-design-hub-generated-indexes.zip' : 'backoffice-design-hub-md.zip');
+    const dup = msg.duplicateCanonicalIds || [];
+    const dupBlock = dup.length ? `<div class="status error">發現 ${dup.length} 個重複 canonicalId：${dup.map(escapeHtml).join('、')}，AI/MCP 將無法唯一定位，請回到整理預覽修正。</div>` : '';
+    const audit = msg.audit || { errors: [], warnings: [] };
+    const auditBlock = audit.errors.length || audit.warnings.length ? `<div class="status warn">自動稽核：${audit.errors.length} 個錯誤、${audit.warnings.length} 個警告。請先看 review-queue.md。</div>` : '';
+    const readiness = msg.readiness || {};
+    const libraryClass = readiness.fileKeyAvailable && readiness.keyedComponents === readiness.nativeComponents ? 'ok' : 'warn';
+    const libraryBlock = readiness.components == null ? '' : `<div class="status ${libraryClass}">安全匯出：${readiness.keyedComponents || 0}/${readiness.nativeComponents || 0} 個原生元件已取得 Library Key；fileKey ${readiness.fileKeyAvailable ? '已取得' : '缺失'}。本次未檢查發布狀態，不會要求你重複發布。${readiness.nonNativeComponents ? `另有 ${readiness.nonNativeComponents} 筆 component 索引不是原生 Component／Component Set。` : ''}</div>`;
+    const protectedNames = Array.isArray(msg.protectedFiles) ? msg.protectedFiles : [];
+    const offlineBlock = offline ? `<div class="status ok">零畫布讀取：已移除 ${msg.removedEvidenceKeys || 0} 個歷史 Evidence Key；未載入任何 Figma Page 或 Component。</div><div class="status ok">人工治理文件已保護，未放入 ZIP：${protectedNames.map(escapeHtml).join('、')}。</div>` : '';
+    $('md-status').innerHTML = `<div class="status ok">已輸出 ${Object.keys(msg.files).length} 份機器索引，共 ${msg.count} 筆資產。</div>${offlineBlock}${dupBlock}${auditBlock}${libraryBlock}`;
+    $('scan-progress').classList.add('hidden');
+    setFooter(offline ? '離線索引重建完成；人工治理文件保持原樣' : '安全匯出完成；發布狀態以 Figma Library 面板為準');
+  }
+  if (msg.type === 'hub-split-plan') {
+    state.splitPlanFiles = msg.files || null;
+    renderSplitPlan(msg.plan);
+    $('plan-hub-split').disabled = false;
+    setFooter(`分檔計畫完成：${msg.plan.shardCount} 個檔案`);
+  }
+  if (msg.type === 'hub-shard-validation') {
+    const result = msg.result || { valid: false, errors: ['沒有收到核對結果'] };
+    $('split-validation-status').innerHTML = result.valid
+      ? `<div class="status ok">核對通過：${escapeHtml(result.shardId)} 在 ${escapeHtml(msg.pageName)} 共 ${result.actual} 筆，與計畫完全一致。現在才可以回到原檔移除這一組。</div>`
+      : `<div class="status error">核對未通過：預期 ${result.expected || 0} 筆，目前 ${result.actual || 0} 筆。<br>${(result.errors || []).map(escapeHtml).join('<br>')}</div>`;
+    setFooter(result.valid ? '分檔核對通過' : '分檔核對未通過');
+  }
+  if (msg.type === 'hub-shard-selected') {
+    setFooter(`已選取 ${msg.shardId}：${msg.sections} 個 Section、${msg.assets} 筆畫面；可按 ⌘C 複製到新檔`);
+    $('split-plan-status').innerHTML += `<div class="status ok">已在 05 Page 選取 ${escapeHtml(msg.shardId)} 的 ${msg.sections} 個功能 Section（${msg.assets} 筆畫面）。現在按 ⌘C，切到新的 Figma 檔案貼上。</div>`;
+  }
+  if (msg.type === 'window-size') {
+    state.windowSize = { width: msg.width, height: msg.height };
+    $('window-size-label').textContent = `${msg.width} × ${msg.height}`;
+  }
+  if (msg.type === 'settings') applySettings(msg.settings);
+  if (msg.type === 'settings-saved') $('settings-status').innerHTML = '<div class="status ok">設定已儲存。</div>';
+  if (msg.type === 'asset-index') renderAssetIndex(msg);
+  if (msg.type === 'file-directory-updated') {
+    state.fileDirectoryMarkdown = msg.markdown || '';
+    $('copy-file-directory').disabled = !state.fileDirectoryMarkdown;
+    $('download-file-directory').disabled = !state.fileDirectoryMarkdown;
+    const governance = msg.governance || {};
+    const scanNotes = {
+      'memory-cache': '沿用本次插件工作階段的掃描結果，未重新讀取其他 Page。',
+      'page-cache': '沿用已保存的逐 Page 快取，未重新讀取其他大型 Page。',
+      'current-page': `只重新掃描目前 Page「${escapeHtml(msg.currentPageName || '')}」，再合併既有快取。`
+    };
+    const cachedPages = (msg.scannedPages || []).length;
+    $('file-directory-status').innerHTML = `<div class="status ok">已${msg.created ? '建立' : '更新'}精簡功能摘要：${msg.count} 筆資產、${msg.families} 個 family。${scanNotes[msg.scanMode] || '未執行全檔重掃。'}目前快取已收錄 ${cachedPages} 個 Page。${governance.affected ? `另有 ${governance.affected} 筆待處理，可切換上方「待處理佇列」查看。` : '目前沒有待處理資產。'}<br>Guide 畫布只保留 Page／模組摘要；完整 Family 明細請下載 Markdown 或在資產總覽搜尋。</div>`;
+    setFooter('本檔功能目錄已更新');
+  }
+  if (msg.type === 'function-summary-updated') {
+    const nativeNote = msg.nativeDescriptionPreserved ? '；已保留原本手寫的元件 Description' : msg.nativeDescriptionUpdated ? '；元件 Description 已同步' : '';
+    setFooter(`功能說明已儲存${msg.count > 1 ? `（同 family 共 ${msg.count} 筆）` : ''}${nativeNote}`);
+  }
+  if (msg.type === 'family-ai-usage-updated') {
+    const remaining = Number(msg.remainingAffected || 0);
+    setFooter(`已將 ${msg.familyCount || 1} 個 Family、共 ${msg.count} 筆資產標記為 ${msg.aiUsage}${remaining ? `；仍有 ${remaining} 筆存在其他待處理原因` : '；目前沒有待處理資產'}`);
+  }
+  if (msg.type === 'families-approved') {
+    const remaining = Number(msg.remainingAffected || 0);
+    setFooter(`已正式核准 ${msg.familyCount || 1} 個 Family、共 ${msg.count} 筆資產${remaining ? `；仍有 ${remaining} 筆存在其他治理問題` : '；目前沒有待處理資產'}`);
+  }
+  if (msg.type === 'variant-metadata-updated') {
+    const device = msg.viewportScope === 'multi-device' ? '複數裝置' : msg.viewportScope === 'device-agnostic' ? '與裝置無關' : msg.viewport;
+    setFooter(`已更新為 ${device}／${msg.theme}${msg.remainingAffected ? `；仍有 ${msg.remainingAffected} 筆存在其他治理問題` : '；目前沒有待處理資產'}`);
+  }
+  if (msg.type === 'reconciliation-result') renderReconciliation(msg);
+  if (msg.type === 'located') setFooter('已定位到 Figma 節點');
+  if (msg.type === 'library-index-export') handleLibraryIndexExport(msg);
+  if (msg.type === 'library-index-saved') { $('library-index-status').innerHTML = `<div class="status ok">已載入 ${msg.count} 筆元件，插件會記住這份清單。</div>`; setFooter(`已載入 ${msg.count} 筆共用元件`); }
+  if (msg.type === 'library-index') { if (msg.components && msg.components.length) { $('library-index-input').value = JSON.stringify(msg.components, null, 2); $('library-index-status').innerHTML = `<div class="status ok">已載入 ${msg.components.length} 筆先前儲存的元件清單。</div>`; } }
+  if (msg.type === 'audit-result') renderAuditResult(msg);
+  if (msg.type === 'error') {
+    $('export-md').disabled = !($('offline-manifest-file').files && $('offline-manifest-file').files[0]);
+    setFooter(`錯誤：${msg.message}`);
+    $('apply-organization').disabled = !state.organizationValidationValid;
+    $('create-pack').disabled = !state.valid;
+    $('create-pack-auto').disabled = !state.valid;
+    $('relayout-current').disabled = false;
+    $('relayout-all').disabled = false;
+    $('paginate-current-page').disabled = false;
+    $('plan-hub-split').disabled = false;
+    $('scan-progress').classList.add('hidden');
+    alert(msg.message);
+  }
+};
+
+function handleLibraryIndexExport(msg) {
+  const json = JSON.stringify(msg.components, null, 2);
+  $('library-index-input').value = json;
+  copyText(json);
+  downloadFile('library-components.json', json);
+  if (msg.markdown) downloadFile('shared-library-index.md', msg.markdown);
+  setFooter(`已匯出 ${msg.count} 個元件（${msg.fileName}）：library-components.json 已複製到剪貼簿並下載（貼到 Hub 稽核用）；shared-library-index.md 已下載（放到 GitHub 給人與 AI/MCP 讀）`);
+}
+
+function renderAuditResult(msg) {
+  $('audit-detail-card').classList.remove('hidden');
+  const catLabel = { 'hub-reuse': '重用自 Hub', 'library-reuse-confirmed': '確認來自共用元件庫', 'remote-unmatched': '外部 library，但不在清單中', 'local-untracked': '本地元件，未在 Hub 索引', unresolved: '無法解析 mainComponent' };
+  const s = msg.summary || {};
+  $('audit-summary').innerHTML = `<div class="status ${s['remote-unmatched'] || s['local-untracked'] || s.unresolved ? 'warn' : 'ok'}" style="margin-top:9px">共 ${msg.totalInstances} 個元件實例（已載入 ${msg.libraryIndexLoaded} 筆共用元件庫清單）<br>${Object.entries(s).map(([k, v]) => `${escapeHtml(catLabel[k] || k)}：${v}`).join('<br>')}</div>`;
+  $('audit-instances').innerHTML = (msg.instances || []).map((i) => `<div class="item"><div class="row" style="justify-content:space-between"><b>${escapeHtml(i.instanceName)}</b><span class="cat cat-${escapeHtml(i.category)}">${escapeHtml(catLabel[i.category] || i.category)}</span></div><small>${i.resolved ? `main: ${escapeHtml(i.mainComponentName)} · key: ${escapeHtml(i.mainComponentKey || '—')} · remote: ${i.remote}` : '找不到對應的 mainComponent（可能已刪除或 library 未載入）'}</small>${i.hubCanonicalId ? `<br><small>canonicalId: <code>${escapeHtml(i.hubCanonicalId)}</code>${i.hubFunctionSummary ? ` · ${escapeHtml(i.hubFunctionSummary)}` : ''}</small>` : ''}${i.matchedLibraryComponent ? `<br><small>對應共用元件：${escapeHtml(i.matchedLibraryComponent.name)}${i.matchedLibraryComponent.description ? ` · ${escapeHtml(i.matchedLibraryComponent.description)}` : ''}</small>` : ''}<div class="row" style="margin-top:6px"><button data-locate="${escapeHtml(i.instanceNodeId)}">定位</button></div></div>`).join('') || '<div class="hint">選取範圍內沒有找到任何元件實例。</div>';
+  $('audit-new-components').innerHTML = (msg.newComponents || []).map((c) => `<div class="item"><b>${escapeHtml(c.name)}</b> <span class="badge">${escapeHtml(c.type)}</span><br><small>${c.description ? escapeHtml(c.description) : '尚未有 Description'}</small><div class="row" style="margin-top:6px"><button data-locate="${escapeHtml(c.nodeId)}">定位</button></div></div>`).join('') || '<div class="hint">沒有找到未標記的新元件。</div>';
+  document.querySelectorAll('#audit [data-locate]').forEach((btn) => btn.onclick = () => post('locate-node', { nodeId: btn.dataset.locate }));
+  setFooter(`稽核完成：${msg.totalInstances} 個元件實例`);
+}
+
+function renderReconciliation(msg) {
+  const r = msg.result || { errors: [], warnings: [], issues: [], expected: { screens: 0, components: 0 } };
+  const issues = (r.issues || []).slice(0, 60).map((i) => `<div class="status ${i.severity === 'error' ? 'error' : 'warn'}"><b>${escapeHtml(i.rule)}</b><br>${escapeHtml(i.message)}</div>`).join('');
+  const ok = !r.errors.length && !r.warnings.length;
+  $('reconciliation-status').innerHTML = `<div class="status ${ok ? 'ok' : 'warn'}">預期 ${r.expected.screens} 個 screens、${r.expected.components} 個 components<br>${r.errors.length} 個錯誤、${r.warnings.length} 個警告</div>${issues}<button id="download-reconciliation" style="width:100%;margin-top:6px">下載完整對帳報告</button>`;
+  $('download-reconciliation').onclick = () => downloadFiles(msg.files, 'source-hub-reconciliation.zip');
+  setFooter(ok ? '來源與 Hub 對帳通過' : `對帳完成：${r.errors.length} 個錯誤、${r.warnings.length} 個警告`);
+}
+
+function renderAssetIndex(msg) {
+  state.assets = msg.records || [];
+  state.expandedFamilies = new Set();
+  $('assets-browser-card').classList.remove('hidden');
+  const pages = [...new Set(state.assets.map((r) => r.page))].sort();
+  const sources = [...new Set(state.assets.map((r) => r.sourceLayer || r.sourceLayerCandidate).filter(Boolean))].sort();
+  const statuses = [...new Set(state.assets.map((r) => r.status).filter(Boolean))].sort();
+  const viewports = [...new Set(state.assets.map((r) => r.viewport).filter(Boolean))].sort();
+  const themes = [...new Set(state.assets.map((r) => r.theme).filter(Boolean))].sort();
+  $('assets-filter-page').innerHTML = '<option value="">全部</option>' + options(pages, state.assetFilters.page);
+  $('assets-filter-source').innerHTML = '<option value="">全部</option>' + options(sources, state.assetFilters.source);
+  $('assets-filter-status').innerHTML = '<option value="">全部</option>' + options(statuses, state.assetFilters.status);
+  $('assets-filter-viewport').innerHTML = '<option value="">全部</option>' + options(viewports, state.assetFilters.viewport);
+  $('assets-filter-theme').innerHTML = '<option value="">全部</option>' + options(themes, state.assetFilters.theme);
+  const dup = msg.duplicateCanonicalIds || [];
+  state.duplicateCanonicalIds = dup;
+  state.editingCanonicalId = null;
+  state.editingFunctionSummary = null;
+  state.editingVariantMetadata = null;
+  const dupBlock = dup.length ? `<div class="status error">發現 ${dup.length} 個重複 canonicalId：${dup.map(escapeHtml).join('、')}。這通常代表兩個不同的資產剛好取到同一個 id，不代表其中一個要刪除——在下方列表找到其中一個，點「改 canonicalId」改成不同的值即可，兩個資產都會保留。</div>` : '';
+  const audit = msg.audit || { errors: [], warnings: [] };
+  const auditBlock = audit.errors.length || audit.warnings.length ? `<div class="status warn">完整 metadata 稽核：${audit.errors.length} 個錯誤、${audit.warnings.length} 個警告。匯出智庫後可在 review-queue.md 查看逐筆說明。</div>` : '<div class="status ok">canonical、family、裝置、Theme、State 組合驗證通過。</div>';
+  const pageLines = Object.entries(msg.pageCounts || {}).sort((a, b) => b[1] - a[1]).map(([p, c]) => `${escapeHtml(p)}：${c}`).join('<br>');
+  const governance = msg.governance || { healthy: state.assets.filter((record) => !(record.governanceIssues || []).length).length, affected: state.assets.filter((record) => (record.governanceIssues || []).length).length, errors: 0 };
+  $('assets-issue-count').textContent = governance.affected || 0;
+  const issueLabels = { 'missing-canonical-id':'缺 canonicalId', 'missing-family-id':'缺 family', 'missing-function-summary':'缺功能說明', 'missing-ai-usage':'AI 使用資格未標記', 'unknown-viewport':'裝置待確認', 'unknown-theme':'Theme 待確認', 'candidate-status':'仍是候選', 'needs-human-review':'需要人工確認', 'marked-duplicate':'已標記副本', 'still-in-intake':'仍在 Intake', 'duplicate-canonical-id':'canonicalId 重複', 'duplicate-variant-tuple':'Variant 組合重複' };
+  const issueBreakdown = Object.entries(governance.issueCounts || {}).filter(([, count]) => count > 0).sort((a,b) => b[1] - a[1]).map(([code,count]) => `${escapeHtml(issueLabels[code] || code)} ${count}`).join('、');
+  $('assets-summary').innerHTML = `<div class="status ok" style="margin-top:9px">共 ${msg.count} 筆資產<br>${pageLines}</div><div class="governance-metrics"><div class="metric"><b>${governance.healthy || 0}</b>資料完整</div><div class="metric"><b>${governance.affected || 0}</b>待處理（任一問題）</div><div class="metric"><b>${governance.errors || 0}</b>含結構錯誤</div></div>${issueBreakdown ? `<div class="status warn">待處理原因：${issueBreakdown}<br><small>標記 AI 使用資格只會消除「AI 使用資格未標記」；若同一資產仍是 candidate、缺功能說明或在 Intake，仍會留在待處理佇列。</small></div>` : ''}${dupBlock}${auditBlock}`;
+  renderAssetList();
+  setFooter(`已掃描 ${msg.count} 筆資產`);
+}
+
+function recordMatchesAssetFilters(r) {
+  const f = state.assetFilters;
+  const q = f.search.trim().toLowerCase();
+  if (f.page && r.page !== f.page) return false;
+  if (f.kind && r.kind !== f.kind) return false;
+  if (f.source && (r.sourceLayer || r.sourceLayerCandidate) !== f.source) return false;
+  if (f.status && r.status !== f.status) return false;
+  if (f.viewport && r.viewport !== f.viewport) return false;
+  if (f.theme && r.theme !== f.theme) return false;
+  if (f.aiUsage && (r.aiUsage || 'unassigned') !== f.aiUsage) return false;
+  if (state.assetViewMode === 'issues' && !(r.governanceIssues || []).length) return false;
+  if (!q) return true;
+  const haystack = [r.canonicalId, r.canonicalFamilyId, r.displayNameZh, r.displayNameEn, r.moduleZh, r.moduleEn, r.nodeName, r.functionSummary, r.nodeId, r.sourceRef && r.sourceRef.nodeId, ...(r.governanceIssues || []).map((issue) => `${issue.code} ${issue.label}`)].join(' ').toLowerCase();
+  return haystack.includes(q);
+}
+
+function assetViewportLabel(record) {
+  if (record.viewportScope === 'multi-device') return '複數裝置';
+  if (record.viewportScope === 'device-agnostic') return '與裝置無關';
+  return record.viewport || 'unknown';
+}
+
+function assetViewportChoice(record) {
+  if (record.viewportScope === 'multi-device') return 'multi-device';
+  if (record.viewportScope === 'device-agnostic') return 'device-agnostic';
+  return ['desktop', 'tablet', 'mobile'].includes(record.viewport) ? record.viewport : 'unknown';
+}
+
+function metadataOption(value, selected, label) {
+  return `<option value="${escapeHtml(value)}"${value === selected ? ' selected' : ''}>${escapeHtml(label || value)}</option>`;
+}
+
+function renderAssetList() {
+  const filtered = state.assets.filter(recordMatchesAssetFilters);
+  $('assets-count').textContent = `${state.assetViewMode === 'issues' ? '待處理佇列' : '功能地圖'}：符合 ${filtered.length} / ${state.assets.length} 筆`;
+
+  // Human-first hierarchy: module -> canonical family -> variants. The previous version
+  // grouped only by family, which still left hundreds of unrelated functions in one flat list.
+  const modules = new Map();
+  for (const r of filtered) {
+    const moduleZh = r.moduleZh || r.section || '未分類';
+    const moduleEn = r.moduleEn || 'Uncategorized';
+    const moduleKey = `${moduleZh}\u0000${moduleEn}`;
+    if (!modules.has(moduleKey)) modules.set(moduleKey, { moduleZh, moduleEn, families: new Map() });
+    const familyId = r.canonicalFamilyId || r.canonicalId || r.nodeId;
+    const families = modules.get(moduleKey).families;
+    if (!families.has(familyId)) families.set(familyId, []);
+    families.get(familyId).push(r);
+  }
+  const familyCard = (familyId, members) => {
+    const expanded = state.expandedFamilies.has(familyId);
+    const head = members.find((member) => member.functionSummary) || members[0];
+    const devices = [...new Set(members.map(assetViewportLabel))];
+    const themes = [...new Set(members.map((member) => member.theme || 'unknown'))];
+    const states = [...new Set(members.map((member) => member.state || 'default'))];
+    const pages = [...new Set(members.map((member) => member.page).filter(Boolean))];
+    const aiUsages = [...new Set(members.map((member) => member.aiUsage || 'unassigned'))];
+    const issues = [];
+    const issueKeys = new Set();
+    members.forEach((member) => (member.governanceIssues || []).forEach((issue) => { if (!issueKeys.has(issue.code)) { issueKeys.add(issue.code); issues.push(issue); } }));
+    const issueChips = issues.map((issue) => `<span class="issue-chip ${issue.severity === 'error' ? 'error' : ''}" title="${escapeHtml(issue.message || '')}">${escapeHtml(issue.label || issue.code)}</span>`).join('');
+    const summary = head.functionSummary ? `<div class="fn">${escapeHtml(head.functionSummary)}</div>` : '<div class="fn">⚠️ 尚未填寫功能說明</div>';
+    return `<div class="family"><div class="family-head"><div data-family-toggle="${escapeHtml(familyId)}" class="grow"><span class="name">${expanded ? '▾' : '▸'} ${escapeHtml(head.displayNameZh || head.nodeName)}${head.displayNameEn ? ` / ${escapeHtml(head.displayNameEn)}` : ''}<span class="badge">${members.length} variants</span></span><div class="family-summary"><span>${escapeHtml(devices.join('、'))}</span><span>· ${escapeHtml(themes.join('、'))}</span><span>· ${escapeHtml(states.join('、'))}</span><span>· ${escapeHtml(pages.join('、'))}</span><span>· AI ${escapeHtml(aiUsages.join('、'))}</span></div>${summary}${issueChips ? `<div>${issueChips}</div>` : ''}</div><div class="actions"><select data-family-ai-usage="${escapeHtml(familyId)}" title="批次套用到此 family 的全部 variants"><option value="">AI 使用資格…</option><option value="allowed">正式可用</option><option value="reference-only">只供參考</option><option value="blocked">禁止使用</option></select><button class="primary" data-family-approve="${escapeHtml(familyId)}">正式核准</button><button data-locate="${escapeHtml(head.nodeId)}">定位代表畫面</button></div></div>${expanded ? `<div class="variant-list">${members.map(variantRow).join('')}</div>` : ''}</div>`;
+  };
+  const moduleRows = [...modules.values()].sort((a, b) => a.moduleZh.localeCompare(b.moduleZh) || a.moduleEn.localeCompare(b.moduleEn));
+  $('assets-list').innerHTML = moduleRows.map((module) => {
+    const families = [...module.families.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+    const count = families.reduce((sum, entry) => sum + entry[1].length, 0);
+    return `<section class="module-group"><div class="module-head"><span>${escapeHtml(module.moduleZh)} / ${escapeHtml(module.moduleEn)}</span><span class="hint">${families.length} 個功能 · ${count} 筆資產</span></div><div class="module-body">${families.map(([familyId, members]) => familyCard(familyId, members)).join('')}</div></section>`;
+  }).join('') || `<div class="hint">${state.assetViewMode === 'issues' ? '目前沒有待處理項目。' : '沒有符合條件的資產。'}</div>`;
+
+  document.querySelectorAll('[data-family-toggle]').forEach((el) => el.onclick = () => {
+    const key = el.dataset.familyToggle;
+    if (state.expandedFamilies.has(key)) state.expandedFamilies.delete(key); else state.expandedFamilies.add(key);
+    renderAssetList();
+  });
+  document.querySelectorAll('[data-locate]').forEach((btn) => btn.onclick = (e) => { e.stopPropagation(); post('locate-node', { nodeId: btn.dataset.locate }); });
+  document.querySelectorAll('[data-family-ai-usage]').forEach((select) => select.onchange = (e) => {
+    e.stopPropagation();
+    if (!select.value) return;
+    setFooter(`正在批次標記 family ${select.dataset.familyAiUsage}…`);
+    post('set-family-ai-usage', { familyId: select.dataset.familyAiUsage, aiUsage: select.value });
+  });
+  document.querySelectorAll('[data-family-approve]').forEach((button) => button.onclick = (e) => {
+    e.stopPropagation();
+    const familyId = button.dataset.familyApprove;
+    if (!confirm(`要正式核准 Family「${familyId}」嗎？\n\nstatus 會改為 approved，並清除「需要人工確認」；AI 使用資格維持目前設定。`)) return;
+    setFooter(`正在正式核准 Family ${familyId}…`);
+    post('approve-families', { familyIds: [familyId] });
+  });
+  document.querySelectorAll('[data-copy-id]').forEach((btn) => btn.onclick = async (e) => { e.stopPropagation(); await copyText(btn.dataset.copyId); setFooter(`已複製 canonicalId：${btn.dataset.copyId}`); });
+  // 改 canonicalId：不搬移、不刪除任何資產，只是把其中一個重複的 id 換成不同的值——用來解決
+  // 「兩個功能不一樣、但 canonicalId 剛好撞名」的情況，兩邊都保留。
+  document.querySelectorAll('[data-rename-start]').forEach((btn) => btn.onclick = (e) => { e.stopPropagation(); state.editingCanonicalId = btn.dataset.renameStart; renderAssetList(); });
+  document.querySelectorAll('[data-rename-cancel]').forEach((btn) => btn.onclick = (e) => { e.stopPropagation(); state.editingCanonicalId = null; renderAssetList(); });
+  document.querySelectorAll('[data-rename-confirm]').forEach((btn) => btn.onclick = (e) => {
+    e.stopPropagation();
+    const nodeId = btn.dataset.renameConfirm;
+    const input = document.querySelector(`[data-rename-input="${CSS.escape(nodeId)}"]`);
+    const value = input ? input.value.trim() : '';
+    if (!value) { setFooter('請輸入新的 canonicalId'); return; }
+    setFooter('正在更新 canonicalId…');
+    post('rename-canonical-id', { nodeId, canonicalId: value });
+  });
+  document.querySelectorAll('[data-summary-start]').forEach((btn) => btn.onclick = (e) => { e.stopPropagation(); state.editingFunctionSummary = btn.dataset.summaryStart; renderAssetList(); });
+  document.querySelectorAll('[data-summary-cancel]').forEach((btn) => btn.onclick = (e) => { e.stopPropagation(); state.editingFunctionSummary = null; renderAssetList(); });
+  document.querySelectorAll('[data-summary-save]').forEach((btn) => btn.onclick = (e) => {
+    e.stopPropagation();
+    const nodeId = btn.dataset.summarySave;
+    const input = document.querySelector(`[data-summary-input="${CSS.escape(nodeId)}"]`);
+    const value = input ? input.value.trim() : '';
+    if (!value) { setFooter('功能說明不可留空'); return; }
+    setFooter('正在儲存功能說明…');
+    post('update-function-summary', { nodeId, functionSummary: value });
+  });
+  document.querySelectorAll('[data-summary-save-family]').forEach((btn) => btn.onclick = (e) => {
+    e.stopPropagation();
+    const nodeId = btn.dataset.summarySaveFamily;
+    const input = document.querySelector(`[data-summary-input="${CSS.escape(nodeId)}"]`);
+    const value = input ? input.value.trim() : '';
+    if (!value) { setFooter('功能說明不可留空'); return; }
+    setFooter('正在更新同一 family 的功能說明…');
+    post('update-family-function-summary', { nodeId, functionSummary: value });
+  });
+  document.querySelectorAll('[data-metadata-start]').forEach((btn) => btn.onclick = (e) => {
+    e.stopPropagation(); state.editingVariantMetadata = btn.dataset.metadataStart; renderAssetList();
+  });
+  document.querySelectorAll('[data-metadata-cancel]').forEach((btn) => btn.onclick = (e) => {
+    e.stopPropagation(); state.editingVariantMetadata = null; renderAssetList();
+  });
+  document.querySelectorAll('[data-metadata-save]').forEach((btn) => btn.onclick = (e) => {
+    e.stopPropagation();
+    const nodeId = btn.dataset.metadataSave;
+    const viewport = document.querySelector(`[data-metadata-viewport="${CSS.escape(nodeId)}"]`);
+    const theme = document.querySelector(`[data-metadata-theme="${CSS.escape(nodeId)}"]`);
+    if (!viewport || !theme) return;
+    setFooter('正在更新裝置與 Theme…');
+    post('update-variant-metadata', { nodeId, viewportChoice: viewport.value, theme: theme.value });
+  });
+}
+
+function variantRow(r) {
+  const fn = r.functionSummary ? escapeHtml(r.functionSummary) : '⚠️ 尚未填寫功能說明';
+  const isDup = (state.duplicateCanonicalIds || []).includes(r.canonicalId);
+  const editing = state.editingCanonicalId === r.nodeId;
+  const editingSummary = state.editingFunctionSummary === r.nodeId;
+  const editingMetadata = state.editingVariantMetadata === r.nodeId;
+  const familyId = r.canonicalFamilyId || r.canonicalId || r.nodeId;
+  const familyCount = state.assets.filter((asset) => (asset.canonicalFamilyId || asset.canonicalId || asset.nodeId) === familyId).length;
+  const idBlock = editing
+    ? `<span class="id">canonicalId：<input type="text" data-rename-input="${escapeHtml(r.nodeId)}" value="${escapeHtml(r.canonicalId || '')}" style="width:170px;display:inline-block;vertical-align:middle"> · ${escapeHtml(r.page)} · node ${escapeHtml(r.nodeId)}</span>`
+    : `<span class="id">${escapeHtml(r.canonicalId || '')}${isDup ? ' <span class="badge" style="background:#fee2e2;color:#dc2626">與其他資產重複</span>' : ''} · ${escapeHtml(r.page)} · node ${escapeHtml(r.nodeId)}</span>`;
+  const renameActions = editing
+    ? `<button data-rename-confirm="${escapeHtml(r.nodeId)}">套用</button><button data-rename-cancel="1">取消</button>`
+    : `<button data-rename-start="${escapeHtml(r.nodeId)}"${isDup ? ' class="danger"' : ''}>改 canonicalId</button>`;
+  const summaryBlock = editingSummary
+    ? `<div class="fn"><textarea data-summary-input="${escapeHtml(r.nodeId)}" style="min-height:72px">${escapeHtml(r.functionSummary || '')}</textarea><div class="row" style="margin-top:5px"><button class="primary" data-summary-save="${escapeHtml(r.nodeId)}">只存此筆</button>${familyCount > 1 ? `<button data-summary-save-family="${escapeHtml(r.nodeId)}">套用同 family（${familyCount}）</button>` : ''}<button data-summary-cancel="1">取消</button></div><small>建議寫法：誰使用＋做什麼＋出現在哪裡；不需要描述顏色或版面。</small></div>`
+    : `<div class="fn">${fn}</div>`;
+  const summaryAction = editingSummary ? '' : `<button data-summary-start="${escapeHtml(r.nodeId)}">${r.functionSummary ? '編輯說明' : '補功能說明'}</button>`;
+  const viewportChoice = assetViewportChoice(r);
+  const metadataBlock = editingMetadata
+    ? `<div class="settings" style="margin-top:6px"><label class="field">裝置<select data-metadata-viewport="${escapeHtml(r.nodeId)}">${metadataOption('desktop', viewportChoice, 'Desktop／電腦')}${metadataOption('tablet', viewportChoice, 'Tablet／平板')}${metadataOption('mobile', viewportChoice, 'Mobile／手機')}${metadataOption('multi-device', viewportChoice, '複數裝置（已確認）')}${metadataOption('device-agnostic', viewportChoice, '與裝置無關（已確認）')}${metadataOption('unknown', viewportChoice, '尚未確認')}</select></label><label class="field">Theme<select data-metadata-theme="${escapeHtml(r.nodeId)}">${metadataOption('light', r.theme || 'unknown', 'Light／淺色')}${metadataOption('dark', r.theme || 'unknown', 'Dark／深色')}${metadataOption('both', r.theme || 'unknown', 'Light + Dark 都包含')}${metadataOption('variables', r.theme || 'unknown', 'Variables／可切換主題')}${metadataOption('unknown', r.theme || 'unknown', '尚未確認')}</select></label></div><div class="row" style="margin-top:5px"><button class="primary" data-metadata-save="${escapeHtml(r.nodeId)}">儲存裝置／Theme</button><button data-metadata-cancel="1">取消</button></div><small>「複數裝置」會保留 schema 相容的 viewport=unknown，但標記為已人工確認，不再列為待處理。</small>`
+    : `<div class="node-meta">裝置：${escapeHtml(assetViewportLabel(r))} · Theme：${escapeHtml(r.theme || 'unknown')}</div>`;
+  const metadataAction = editingMetadata ? '' : `<button data-metadata-start="${escapeHtml(r.nodeId)}">編輯裝置／Theme</button>`;
+  const issueChips = (r.governanceIssues || []).map((issue) => `<span class="issue-chip ${issue.severity === 'error' ? 'error' : ''}" title="${escapeHtml(issue.message || '')}">${escapeHtml(issue.label || issue.code)}</span>`).join('');
+  return `<div class="variant-row"><div class="info"><div>${escapeHtml(r.displayNameZh || r.nodeName)} / ${escapeHtml(r.displayNameEn || '')} <span class="badge">${escapeHtml(r.kind || '')}</span><span class="badge">${escapeHtml(r.status || '')}</span><span class="badge">AI ${escapeHtml(r.aiUsage || 'unassigned')}</span></div><div>${idBlock}</div>${metadataBlock}${summaryBlock}${issueChips ? `<div>${issueChips}</div>` : ''}</div><div class="actions">${metadataAction}${summaryAction}${renameActions}<button data-locate="${escapeHtml(r.nodeId)}">定位</button><button data-copy-id="${escapeHtml(r.canonicalId || '')}">複製 ID</button></div></div>`;
+}
+
+function renderScanResult(msg) {
+  state.inventory = msg.inventory; state.exports = msg.exports;
+  $('scan-progress').classList.add('hidden'); $('export-card').classList.remove('hidden');
+  const s = msg.inventory.summary;
+  const dupItems = [...(msg.inventory.screens || []), ...(msg.inventory.components || [])].filter((x) => x.existingMatch);
+  const dupBlock = dupItems.length
+    ? `<div class="status warn">偵測到 ${dupItems.length} 個項目可能是先前掃描其他頁面時已整理過的畫面/元件，建議請 GPT 標記為 duplicate/skip 並沿用既有 canonicalId，避免 Hub 出現重複：<br>${dupItems.map((x) => `${escapeHtml(x.name)} → 疑似對應 <code>${escapeHtml(x.existingMatch.canonicalId)}</code>（${escapeHtml(x.existingMatch.page)}，信心：${escapeHtml(x.existingMatch.confidence)}）`).join('<br>')}</div>`
+    : '';
+  const previewFailureBlock = s.previewFailures ? `<div class="status warn">有 ${s.previewFailures} 個畫面無法產生縮圖。已成功匯出 ${s.previews || 0} 張；失敗項目仍完整保留在 MD/JSON。${(s.previewFailureSamples || []).map((x) => `<br>${escapeHtml(x.name || x.nodeId)}：${escapeHtml(x.reason)}`).join('')}</div>` : '';
+  const coverage = s.previewCoverage;
+  const coverageText = coverage ? `縮圖語意群組 ${coverage.semanticGroups.covered}/${coverage.semanticGroups.total}、結構狀態 ${coverage.compositionStates.covered}/${coverage.compositionStates.total}；另有 ${coverage.omitted} 張保留文字證據但未附縮圖。` : '';
+  $('scan-summary').innerHTML = `<div class="summary-grid" style="margin-top:9px"><div class="metric"><b>${s.screens}</b>AI 審查 Screens<small>原始 ${s.rawScreens ?? s.screens}</small></div><div class="metric"><b>${s.components}</b>AI 審查 Components<small>原始 ${s.rawComponents ?? s.components}</small></div><div class="metric"><b>${s.supportingArtifacts || 0}</b>流程／規格附件</div><div class="metric"><b>${s.containers || 0}</b>容器</div></div><div class="hint" style="margin-top:7px">產生器 v1.1.29；自動分成 ${s.aiReviewBatches || 0} 個可獨立貼回的 AI 審查批次（每批最多 ${s.aiReviewBatchSize || 30} 筆）；元件使用量：${escapeHtml(s.componentUsageDetection || 'name-fallback')}；折疊 ${s.collapsedComponentVariants || 0} 個 Component Set 子 Variant；附上 ${s.previews || 0} 張 AI 縮圖。${escapeHtml(coverageText)}完整資料仍保留在 JSON 的 raw。</div>${previewFailureBlock}${dupBlock}`;
+  const exportNames = Object.keys(msg.exports);
+  const visibleNames = exportNames.filter((name) => !name.startsWith('previews/') && !name.startsWith('review-batches/'));
+  const previewCount = exportNames.filter((name) => name.startsWith('previews/')).length;
+  const batchFolders = [...new Set(exportNames.filter((name) => name.startsWith('review-batches/')).map((name) => name.split('/').slice(0, 2).join('/')))];
+  const batchRows = batchFolders.length ? `<div class="notice"><b>AI 審查批次（大量掃描推薦）</b><br>${batchFolders.map((folder, index) => `<button data-download-review-batch="${escapeHtml(folder)}" style="margin:6px 5px 0 0">下載批次 ${index + 1}/${batchFolders.length}</button>`).join('')}</div>` : '';
+  $('export-files').innerHTML = visibleNames.map((name) => `<div class="file-row"><span>${escapeHtml(name)}</span><button data-download="${escapeHtml(name)}">下載</button></div>`).join('') + (previewCount ? `<div class="file-row"><span>previews/（${previewCount} 張縮圖，包含在完整 ZIP）</span></div>` : '') + batchRows;
+  document.querySelectorAll('[data-download]').forEach((b) => b.onclick = () => downloadFile(b.dataset.download, state.exports[b.dataset.download]));
+  document.querySelectorAll('[data-download-review-batch]').forEach((button) => button.onclick = () => {
+    const folder = button.dataset.downloadReviewBatch;
+    const prefix = `${folder}/`;
+    const files = {};
+    for (const [name, content] of Object.entries(state.exports || {})) if (name.startsWith(prefix)) files[name.slice(prefix.length)] = content;
+    downloadFiles(files, `${folder.split('/').pop()}.zip`);
+  });
+  setFooter('資訊化完成');
+}
+
+function renderValidation(msg) {
+  state.valid = msg.valid; state.validation = msg;
+  if (msg.partial) {
+    const warningBlock = msg.warnings && msg.warnings.length ? `<div class="status warn">${compactValidationMessages(msg.warnings).map(escapeHtml).join('\n')}</div>` : '';
+    $('extract-status').innerHTML = `<div class="status ok">已接收批次 ${escapeHtml(msg.batchId)}；目前完成 ${msg.completedBatches}/${msg.totalBatches} 批。<br>尚待：${(msg.remainingBatchIds || []).map(escapeHtml).join('、') || '無'}</div>${warningBlock}`;
+    $('review-card').classList.add('hidden');
+    $('create-pack').disabled = true;
+    $('create-pack-auto').disabled = true;
+    setFooter(`AI 審查批次 ${msg.completedBatches}/${msg.totalBatches} 已接收`);
+    return;
+  }
+  if (msg.review) state.review = msg.review;
+  const blocks = [];
+  if (msg.errors.length) blocks.push(`<div class="status error">${compactValidationMessages(msg.errors).map(escapeHtml).join('\n')}</div>`);
+  if (msg.warnings.length) blocks.push(`<div class="status warn">警告：${compactValidationMessages(msg.warnings).map(escapeHtml).join('\n')}</div>`);
+  if (msg.valid) blocks.push('<div class="status ok">Schema 與 nodeId 驗證通過。</div>');
+  $('extract-status').innerHTML = blocks.join('');
+  $('review-card').classList.toggle('hidden', !msg.valid);
+  $('create-pack').disabled = !msg.valid;
+  $('create-pack-auto').disabled = !msg.valid;
+  if (!msg.valid) return;
+  reviewFilter = 'all';
+  state.packedNodeIds = new Set(msg.packedNodeIds || []);
+  const s = msg.summary;
+  $('review-summary').innerHTML = `<div class="notice"><b>${escapeHtml(s.feature.nameZh)} / ${escapeHtml(s.feature.nameEn)}</b><br><code>${escapeHtml(s.feature.canonicalId)}</code></div><div class="summary-grid"><div class="metric"><b>${s.screens}</b>Screens</div><div class="metric"><b>${s.components}</b>Components</div></div><div>${actionPills(s.screenActions)} ${actionPills(s.componentActions)}</div>`;
+  renderReviewItems();
+  updatePackSizeWarning();
+  updateClearPackedButton();
+}
+
+function compactValidationMessages(messages) {
+  const groups = new Map();
+  for (const message of messages || []) {
+    const text = String(message);
+    const key = text.replace(/\b(screens|components)\[\d+\]/g, '$1[*]');
+    if (!groups.has(key)) groups.set(key, { template: key, examples: [], count: 0 });
+    const group = groups.get(key);
+    group.count += 1;
+    const index = text.match(/\b(?:screens|components)\[(\d+)\]/);
+    if (index && group.examples.length < 8) group.examples.push(index[1]);
+  }
+  const output = [];
+  for (const group of groups.values()) {
+    if (group.count < 3) {
+      const matching = (messages || []).filter((message) => String(message).replace(/\b(screens|components)\[\d+\]/g, '$1[*]') === group.template);
+      output.push(...matching.map(String));
+      continue;
+    }
+    const indices = group.examples.length ? `（索引 ${group.examples.join('、')}${group.count > group.examples.length ? '…' : ''}）` : '';
+    output.push(`${group.template.replace('[*]', '')}：共 ${group.count} 筆${indices}`);
+  }
+  return output;
+}
+
+function actionPills(counts) { return Object.entries(counts || {}).map(([k,v]) => `<span class="pill">${escapeHtml(k)} ${v}</span>`).join(''); }
+function updateClearPackedButton() {
+  $('clear-packed-record').classList.toggle('hidden', !state.packedNodeIds || state.packedNodeIds.size === 0);
+}
+function renderReviewItems() {
+  const rows = [
+    ...state.review.screens.map((x, index) => ({...x, kind:'screen', index, selected: !isPacked(x.nodeId) && !x.needsHumanReview && Number(x.confidence ?? .7) >= .7 && x.role === 'product-screen' && ['keep','variant'].includes(x.action)})),
+    ...state.review.components.map((x, index) => ({...x, kind:'component', index, selected: !isPacked(x.nodeId) && !x.needsHumanReview && Number(x.confidence ?? .7) >= .7 && x.action === 'migrate'}))
+  ];
+  $('review-items').innerHTML = rows.map((x) => {
+    const packed = isPacked(x.nodeId);
+    const needsReview = Boolean(x.needsHumanReview) || Number(x.confidence) < .7;
+    const meta = x.kind === 'screen' ? `${x.canonicalFamilyId || 'family 未填'} · ${x.viewport || 'unknown'} / ${x.theme || 'unknown'} / ${x.state || 'default'} · ${x.pageType || 'Other'} · confidence ${x.confidence ?? '—'}` : `confidence ${x.confidence ?? '—'}`;
+    const evidence = Array.isArray(x.evidence) && x.evidence.length ? `<br><small>證據：${escapeHtml(x.evidence.join('；'))}</small>` : '';
+    const reviewBadge = needsReview ? ' <span class="pill" style="background:#fef3c7;color:#b45309">需確認</span>' : '';
+    const arrayName = x.kind === 'screen' ? 'screens' : 'components';
+    return `<div class="item${packed ? ' packed' : ''}" data-review-row data-needs-review="${needsReview ? 'true' : 'false'}"><div class="item-grid"><input type="checkbox" data-review-kind="${x.kind}" data-index="${x.index}" value="${escapeHtml(x.nodeId)}" ${x.selected?'checked':''}><div><div class="item-title">${escapeHtml(x.nameZh || x.nameEn || x.nodeId)}${packed ? ' <span class="pill packed-badge">✅ 已建立過</span>' : ''}${reviewBadge}</div><small>${escapeHtml(`${arrayName}[${x.index}]`)} · nodeId ${escapeHtml(x.nodeId)} · ${escapeHtml(meta)}</small><br><small>遷移備註：${escapeHtml(x.reason || '')}</small><br><small>功能說明：${x.functionSummary ? escapeHtml(x.functionSummary) : '⚠️ 尚未填寫'}</small>${evidence}</div><div class="stack"><span class="pill">${escapeHtml(x.action)}</span><button type="button" data-review-locate="${escapeHtml(x.nodeId)}">定位原始節點</button></div></div></div>`;
+  }).join('');
+  applyReviewFilter();
+}
+
+function applyReviewFilter() {
+  const rows = [...document.querySelectorAll('[data-review-row]')];
+  let visible = 0;
+  let needsReview = 0;
+  rows.forEach((row) => {
+    const needs = row.dataset.needsReview === 'true';
+    if (needs) needsReview += 1;
+    const show = reviewFilter === 'all' || needs;
+    row.classList.toggle('hidden', !show);
+    if (show) visible += 1;
+  });
+  $('show-review-needed').disabled = reviewFilter === 'needs-review';
+  $('show-review-all').disabled = reviewFilter === 'all';
+  $('review-filter-summary').textContent = reviewFilter === 'needs-review'
+    ? `顯示 ${visible} 筆需確認項目；點「定位原始節點」後再決定是否勾選。`
+    : `全部 ${rows.length} 筆，其中 ${needsReview} 筆需確認。`;
+}
+
+function renderIntake(msg) {
+  state.intake = msg.items;
+  state.organizationConflicts = [];
+  $('organization-card').classList.remove('hidden');
+  const conflicts = msg.items.filter((x) => x.existingCanonicalConflict);
+  const conflictBlock = conflicts.length
+    ? `<div class="status warn">${conflicts.length} 筆項目的 canonicalId 已存在於 Hub 其他資產，套用前請確認是否為重複（例如來自不同來源頁的重複擷取）：<br>${conflicts.map((x) => `${escapeHtml(x.originalName)} → <code>${escapeHtml(x.canonicalId)}</code>（已存在於 ${escapeHtml(x.existingCanonicalConflict.page)}）`).join('<br>')}</div>`
+    : '';
+  $('intake-summary').innerHTML = `<div class="status ok">掃描完成：${msg.summary.total} 筆<br>${Object.entries(msg.summary.byDestination).map(([k,v])=>`${escapeHtml(k)}：${v}`).join('<br>')}</div>${conflictBlock}`;
+  const destinations = ['01_內部正式元件 / Internal Components','02_頁面模板 / Page Templates','03_共用模式 / Shared Patterns','04_功能元件 / Feature Components','05_代表畫面 / Reference Screens','07_候選 / Candidate','99_淘汰 / Deprecated'];
+  const sources = ['vendor-core','internal-core','shared-pattern','feature','candidate','local','deprecated'];
+  const statuses = ['approved','candidate','legacy','deprecated'];
+  const aiUsages = ['allowed','reference-only','blocked'];
+  const pageTypes = ['List','Create','Edit','Detail','Dashboard','Modal','Drawer','States','Flow','Other'];
+  const viewports = ['desktop','tablet','mobile','unknown'];
+  const themes = ['light','dark','both','variables','unknown'];
+  $('organization-items').innerHTML = msg.items.map((x,i) => {
+    const safeDuplicate = isSafeDuplicateRow(x);
+    const actionBadge = x.reviewAction ? `<span class="badge">action: ${escapeHtml(x.reviewAction)}</span>` : '';
+    return `<div class="item stack" id="org-row-${i}">${x.existingCanonicalConflict ? `<div class="status warn" style="margin-bottom:6px">⚠️ canonicalId 疑似重複，已存在於 ${escapeHtml(x.existingCanonicalConflict.page)}</div>` : ''}<div class="row"><label class="grow"><input id="org-selected-${i}" type="checkbox" ${x.selected?'checked':''}> ${escapeHtml(x.originalName)}</label><button data-org-locate="${escapeHtml(x.nodeId)}">定位</button><button data-org-exclude="${i}">排除</button>${safeDuplicate ? `<button class="danger" data-org-delete="${escapeHtml(x.nodeId)}">刪除副本</button>` : ''}</div><div class="node-meta">node ID: ${escapeHtml(x.nodeId)} ${actionBadge}${x.differenceType ? `<span class="badge">${escapeHtml(x.differenceType)}</span>` : ''}${safeDuplicate ? '<span class="badge" style="color:var(--danger)">可安全刪除</span>' : ''}</div><div class="settings"><label class="field">中文名<input id="org-zh-${i}" type="text" value="${escapeHtml(x.displayNameZh)}"></label><label class="field">English Name<input id="org-en-${i}" type="text" value="${escapeHtml(x.displayNameEn)}"></label></div><div class="settings"><label class="field">canonicalId<input id="org-id-${i}" type="text" value="${escapeHtml(x.canonicalId)}"></label><label class="field">canonicalFamilyId<input id="org-family-${i}" type="text" value="${escapeHtml(x.canonicalFamilyId)}"></label></div><label class="field">功能說明（這個畫面/元件實際做什麼、給誰用——寫給日後維護者與 AI 看）${x.functionSummary?'':' <span class="hint">⚠️ 尚未填寫</span>'}<textarea id="org-func-${i}" style="min-height:56px">${escapeHtml(x.functionSummary)}</textarea></label><div class="settings"><label class="field">裝置<select id="org-viewport-${i}">${options(viewports,x.viewport)}</select></label><label class="field">Theme<select id="org-theme-${i}">${options(themes,x.theme)}</select></label><label class="field">State<input id="org-state-${i}" type="text" list="organization-state-suggestions" value="${escapeHtml(x.state || 'default')}"></label><label class="field">Page Type<select id="org-page-${i}">${options(pageTypes,x.pageType)}</select></label><label class="field">sourceLayer<select id="org-source-${i}">${options(sources,x.sourceLayer)}</select></label><label class="field">status<select id="org-status-${i}">${options(statuses,x.status)}</select></label><label class="field">AI 使用資格<select id="org-ai-usage-${i}">${options(aiUsages,x.aiUsage || 'reference-only')}</select></label><label class="field">目的 Page<select id="org-dest-${i}">${options(destinations,x.destination)}</select></label></div><small>theme strategy/support：${escapeHtml(x.themeStrategy)}/${escapeHtml(x.themeSupport)} · review ${escapeHtml(x.reviewStatus || 'unknown')}</small></div>`;
+  }).join('');
+  filterOrganizationRows();
+  state.organizationValidationValid = false;
+  $('organization-validation').innerHTML = '<div class="status">正在檢查 family、裝置、Theme 與 State…</div>';
+  $('apply-organization').disabled = true;
+  requestOrganizationValidation();
+}
+function options(values, selected) { return values.map((v) => `<option ${v===selected?'selected':''}>${escapeHtml(v)}</option>`).join(''); }
+
+function applySettings(settings) {
+  if (!settings) return;
+  if (settings.screenGap != null) $('screen-gap').value = settings.screenGap;
+  if (settings.rowGap != null) $('row-gap').value = settings.rowGap;
+  if (settings.sectionGap != null) $('section-gap').value = settings.sectionGap;
+  if (settings.columnGap != null) $('column-gap').value = settings.columnGap;
+  if (['grid', 'vertical', 'horizontal', 'original'].includes(settings.layoutMode)) $('layout-mode').value = settings.layoutMode;
+  $('grid-max-per-row').value = settings.gridMaxPerRow != null ? settings.gridMaxPerRow : '';
+  $('grid-max-row-width').value = settings.gridMaxRowWidth != null ? settings.gridMaxRowWidth : '';
+  $('auto-substitute-fonts').checked = Boolean(settings.autoSubstituteMissingFonts);
+  $('auto-update-directory').checked = settings.autoUpdateDirectoryAfterApply === true;
+  $('include-ai-previews').checked = settings.includeAiPreviews !== false;
+  $('ai-preview-limit').value = settings.aiPreviewLimit != null ? settings.aiPreviewLimit : 36;
+  $('ai-review-batch-size').value = settings.aiReviewBatchSize != null ? settings.aiReviewBatchSize : 30;
+}
+function downloadFile(name, content) {
+  const binary = isBinaryContent(content);
+  const blob = new Blob([content], { type: binary ? (name.endsWith('.png') ? 'image/png' : 'application/octet-stream') : 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob); const a = document.createElement('a');
+  a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function isBinaryContent(content) {
+  return content instanceof ArrayBuffer || ArrayBuffer.isView(content) || Boolean(content && typeof content === 'object' && content.buffer instanceof ArrayBuffer && Number.isFinite(content.byteLength));
+}
+function toFileBytes(content, encoder) {
+  if (content instanceof ArrayBuffer) return new Uint8Array(content);
+  if (ArrayBuffer.isView(content)) return new Uint8Array(content.buffer, content.byteOffset, content.byteLength);
+  if (content && typeof content === 'object' && content.buffer instanceof ArrayBuffer && Number.isFinite(content.byteLength)) return new Uint8Array(content.buffer, content.byteOffset || 0, content.byteLength);
+  return encoder.encode(content == null ? '' : String(content));
+}
+// Triggering several a.click() downloads in a row (even from a direct button click) hits the
+// browser's "this site is trying to download multiple files" guard — only the first one goes
+// through and the rest are silently blocked, which is exactly why only the first MD file (or
+// none of the AI Review Package's 3 files) was showing up. Bundle everything into ONE zip and
+// trigger a single download instead, which sidesteps that restriction entirely. Falls back to
+// the old one-by-one behaviour only if zip building itself fails for some reason.
+function downloadFiles(files, zipName) {
+  if (!files) return;
+  const names = Object.keys(files);
+  if (names.length === 0) return;
+  if (names.length === 1) { downloadFile(names[0], files[names[0]]); return; }
+  try {
+    const blob = buildZipBlob(files);
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = zipName || 'backoffice-design-hub-export.zip'; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  } catch (err) {
+    Object.entries(files).forEach(([name, content], index) => setTimeout(() => downloadFile(name, content), index * 200));
+  }
+}
+
+// --- Minimal, dependency-free ZIP writer (STORE method, no compression) --------------------
+// Just enough to bundle a handful of small text files into one valid, standard .zip that any
+// OS or archive tool can open — no need to pull in a compression library for this.
+let __crc32Table = null;
+function crc32(bytes) {
+  if (!__crc32Table) {
+    __crc32Table = new Uint32Array(256);
+    for (let n = 0; n < 256; n += 1) {
+      let c = n;
+      for (let k = 0; k < 8; k += 1) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+      __crc32Table[n] = c >>> 0;
+    }
+  }
+  let crc = 0xFFFFFFFF;
+  for (let i = 0; i < bytes.length; i += 1) crc = (crc >>> 8) ^ __crc32Table[(crc ^ bytes[i]) & 0xFF];
+  return (crc ^ 0xFFFFFFFF) >>> 0;
+}
+function buildZipBlob(files) {
+  const encoder = new TextEncoder();
+  const localParts = [];
+  const centralParts = [];
+  let offset = 0;
+  for (const [name, content] of Object.entries(files)) {
+    const nameBytes = encoder.encode(name);
+    const dataBytes = toFileBytes(content, encoder);
+    const crc = crc32(dataBytes);
+    const size = dataBytes.length;
+
+    const local = new Uint8Array(30 + nameBytes.length);
+    const lv = new DataView(local.buffer);
+    lv.setUint32(0, 0x04034b50, true); lv.setUint16(4, 20, true); lv.setUint16(6, 0, true);
+    lv.setUint16(8, 0, true); lv.setUint16(10, 0, true); lv.setUint16(12, 0x21, true);
+    lv.setUint32(14, crc, true); lv.setUint32(18, size, true); lv.setUint32(22, size, true);
+    lv.setUint16(26, nameBytes.length, true); lv.setUint16(28, 0, true);
+    local.set(nameBytes, 30);
+    localParts.push(local, dataBytes);
+
+    const central = new Uint8Array(46 + nameBytes.length);
+    const cv = new DataView(central.buffer);
+    cv.setUint32(0, 0x02014b50, true); cv.setUint16(4, 20, true); cv.setUint16(6, 20, true);
+    cv.setUint16(8, 0, true); cv.setUint16(10, 0, true); cv.setUint16(12, 0, true); cv.setUint16(14, 0x21, true);
+    cv.setUint32(16, crc, true); cv.setUint32(20, size, true); cv.setUint32(24, size, true);
+    cv.setUint16(28, nameBytes.length, true); cv.setUint16(30, 0, true); cv.setUint16(32, 0, true);
+    cv.setUint16(34, 0, true); cv.setUint16(36, 0, true); cv.setUint32(38, 0, true);
+    cv.setUint32(42, offset, true);
+    central.set(nameBytes, 46);
+    centralParts.push(central);
+
+    offset += local.length + dataBytes.length;
+  }
+  const centralSize = centralParts.reduce((n, p) => n + p.length, 0);
+  const centralOffset = offset;
+  const end = new Uint8Array(22);
+  const ev = new DataView(end.buffer);
+  ev.setUint32(0, 0x06054b50, true); ev.setUint16(4, 0, true); ev.setUint16(6, 0, true);
+  ev.setUint16(8, centralParts.length, true); ev.setUint16(10, centralParts.length, true);
+  ev.setUint32(12, centralSize, true); ev.setUint32(16, centralOffset, true); ev.setUint16(20, 0, true);
+  return new Blob([...localParts, ...centralParts, end], { type: 'application/zip' });
+}
+async function copyText(value) {
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) return await navigator.clipboard.writeText(value);
+  } catch (_) {}
+  const area = document.createElement('textarea');
+  area.value = value; area.style.position = 'fixed'; area.style.opacity = '0';
+  document.body.appendChild(area); area.select(); document.execCommand('copy'); area.remove();
+}
+function setFooter(text) { $('footer-status').textContent = text; }
+// --- 換成 Hub ---------------------------------------------------------------------------
+function swapButtons(disabled) { ['build-hub-swap-index', 'build-swap-plan', 'build-swap-plan-restart', 'swap-plan-check', 'swap-plan-run'].forEach((id) => { $(id).disabled = disabled; }); }
+function readSwapPlanInput() {
+  const raw = $('swap-plan-input').value.trim();
+  if (!raw) { alert('請先產生或貼上替換計畫。'); return null; }
+  try { return JSON.parse(raw); } catch (_) { alert('替換計畫不是有效的 JSON，請檢查是否有多餘或缺少的逗號。'); return null; }
+}
+$('build-hub-swap-index').onclick = () => { swapButtons(true); $('hub-swap-index-status').innerHTML = '<div class="status">建立中…大型 Hub 需要一點時間。</div>'; post('build-hub-swap-index', { scope: $('hub-swap-all-pages').checked ? 'all' : 'page' }); };
+$('build-swap-plan').onclick = () => { swapButtons(true); $('swap-plan-summary').innerHTML = '<div class="status">掃描本地元件中…（進度會自動保存，中斷後再按一次即可接續）</div>'; post('build-swap-plan', { activePagePattern: $('swap-active-pages').value.trim() }); };
+$('build-swap-plan-restart').onclick = () => { if (!confirm('要捨棄這組 Page 的掃描進度，從頭開始嗎？')) return; swapButtons(true); $('swap-plan-summary').innerHTML = '<div class="status">從頭掃描本地元件中…</div>'; post('build-swap-plan', { activePagePattern: $('swap-active-pages').value.trim(), restart: true }); };
+function checkSwapBuildStatus() { post('swap-build-status', { activePagePattern: $('swap-active-pages').value.trim() || 'Key Screens|Handoff' }); }
+$('swap-active-pages').addEventListener('change', checkSwapBuildStatus);
+function withBatchSize(plan) { const n = Number($('swap-batch-size').value); if (n >= 10) plan.batchSize = Math.min(500, Math.round(n)); return plan; }
+const swapConfirmed = new Set();
+$('swap-plan-check').onclick = () => { const plan = readSwapPlanInput(); if (!plan) return; swapButtons(true); $('swap-plan-output').innerHTML = '<div class="status">試算中…</div>'; post('swap-plan-check', { plan: withBatchSize(plan) }); };
+let swapPaused = false;
+let swapAutoTimer = null;
+$('swap-pause').onclick = () => { swapPaused = true; if (swapAutoTimer) { clearTimeout(swapAutoTimer); swapAutoTimer = null; swapButtons(false); } $('swap-pause').disabled = true; setFooter('已暫停：這一批跑完就停，之後按「執行替換」可繼續'); };
+$('swap-plan-run').onclick = () => {
+  swapPaused = false;
+  const plan = readSwapPlanInput(); if (!plan) return;
+  if (!swapConfirmed.has(plan.createdAt)) {
+    const n = (plan.sets || []).filter((x) => !x.skip).length;
+    if (!confirm(`要把 ${n} 組本地元件的實例換成 Hub 元件嗎？\n第一批執行前插件會先存一個版本紀錄；不一致的實例會自動換回本地。`)) return;
+    swapConfirmed.add(plan.createdAt);
+  }
+  swapButtons(true); if ($('swap-auto').checked) $('swap-pause').disabled = false; $('swap-plan-output').innerHTML = '<div class="status">替換中…請不要切換檔案或關閉插件。</div>'; post('swap-plan-run', { plan: withBatchSize(plan) });
+};
+function swapTime(iso) { try { return new Date(iso).toLocaleString(); } catch (_) { return iso || ''; } }
+function renderSwapPlanBuilt(msg) {
+  swapButtons(false);
+  $('swap-plan-input').value = JSON.stringify(msg.plan, null, 2);
+  const p = msg.plan;
+  const row = (x) => `<div class="file-row"><span><b>${escapeHtml(x.localName)}</b> → <code>${escapeHtml(x.canonicalId || x.reason || '—')}</code>${x.alsoMatches ? `<br><small>也吻合：${x.alsoMatches.map(escapeHtml).join('、')}</small>` : ''}</span><span class="hint">${x.matchedVariants ? `${escapeHtml(x.matchedVariants)} · ` : ''}${x.activeInstances} 個實例</span></div>`;
+  $('swap-plan-summary').innerHTML = `<div class="status ${msg.review || msg.unmatched ? 'warn' : 'ok'}">完全吻合 ${msg.matched} 組（有效 Page 上 ${msg.activeInstances} 個實例）· 待確認 ${msg.review} 組 · 找不到 ${msg.unmatched} 組</div>`
+    + (p.sets.length ? `<details open><summary>會執行（sets）</summary>${p.sets.map(row).join('')}</details>` : '')
+    + (p.review.length ? `<details><summary>部分吻合，需確認（review）</summary>${p.review.map(row).join('')}</details>` : '')
+    + (p.unmatched.length ? `<details><summary>Hub 裡找不到（unmatched）</summary>${p.unmatched.map(row).join('')}</details>` : '');
+  setFooter(`替換計畫：${msg.matched} 組可執行`);
+}
+function renderSwapPlanChecked(msg) {
+  swapButtons(false);
+  $('swap-plan-output').innerHTML = `<div class="status ${msg.rows.some((r) => r.error) ? 'warn' : 'ok'}">還要處理 ${msg.total} 個實例，每批 ${msg.batchSize} 個，約 ${msg.batches} 批${msg.previouslyKept ? `（另有 ${msg.previouslyKept} 個先前比對不一致、已保留本地，不再重試）` : ''}</div>` + msg.rows.map((r) => `<div class="item"><div class="row" style="justify-content:space-between"><b>${escapeHtml(r.localName || r.local)}</b><span class="hint">${r.instances} 個實例</span></div><small>→ ${escapeHtml(r.hub)}</small>${r.error ? `<div class="status error">${escapeHtml(r.error)}</div>` : `<br><small>${r.variants.map(escapeHtml).join('<br>')}</small>`}</div>`).join('');
+  setFooter(`試算完成：${msg.total} 個實例`);
+}
+function renderSwapPlanResult(msg) {
+  swapButtons(false);
+  $('scan-progress').classList.add('hidden');
+  const kept = msg.kept || [];
+  const head = msg.remaining
+    ? `<div class="status warn">本批：換成 Hub ${msg.batch.swapped} 個、保留本地 ${msg.batch.kept} 個。<b>還剩 ${msg.remaining} 個</b>，請再按一次「執行替換（一批）」。</div>`
+    : `<div class="status ${kept.length ? 'warn' : 'ok'}">全部完成（共 ${msg.batches} 批）</div>`;
+  $('swap-plan-output').innerHTML = head
+    + `<div class="status">累計：換成 Hub ${msg.swapped} 個（其中 ${msg.hidden} 個位於隱藏圖層，未逐一比對${msg.reflowed ? `；${msg.reflowed} 個只有字型重排造成的尺寸差，已確認換回本地也一樣，照樣換成 Hub` : ''}）· 保留本地 ${kept.length} 個${msg.fontFail ? ` · ${msg.fontFail} 段文字因字型無法載入未還原` : ''}${msg.versionSaved ? '<br>執行前版本紀錄：' + escapeHtml(msg.versionSaved) : ''}</div>`
+    + (msg.perSet.length ? `<details><summary>本批各組結果</summary>${msg.perSet.map((x) => `<div class="file-row"><span>${escapeHtml(x.name || x.local)}</span><span class="hint">換 ${x.swapped} · 保留 ${x.kept}</span></div>`).join('')}</details>` : '')
+    + (kept.length ? `<details ${msg.remaining ? '' : 'open'}><summary>保留本地的實例（自動換回）${kept.length}</summary>${kept.slice(0, 200).map((k) => `<div class="item"><b>${escapeHtml(k.set)}</b> <small>${escapeHtml(k.page)}</small><br><small>${escapeHtml(k.reason)}</small><div class="row" style="margin-top:6px"><button data-swap-locate="${escapeHtml(k.nodeId)}">定位</button></div></div>`).join('')}${kept.length > 200 ? `<div class="hint">另有 ${kept.length - 200} 個，請看複製出的結果 JSON。</div>` : ''}</details>` : '')
+    + ((msg.emptiedOnActivePages || []).length ? `<details><summary>有效 Page 上已不再使用的本地元件（${msg.emptiedOnActivePages.length}）</summary><div class="hint">歷史 Page 可能仍在使用，所以插件不自動封存。</div>${msg.emptiedOnActivePages.map((a) => `<div class="hint">${escapeHtml(a)}</div>`).join('')}</details>` : '')
+    + (msg.archived.length ? `<details><summary>已加上 _封存/ 的本地元件（${msg.archived.length}）</summary>${msg.archived.map((a) => `<div class="hint">${escapeHtml(a)}</div>`).join('')}</details>` : '')
+    + '<div class="row" style="margin-top:8px"><button id="copy-swap-result">複製結果 JSON</button></div>';
+  document.querySelectorAll('[data-swap-locate]').forEach((btn) => btn.onclick = () => post('locate-node', { nodeId: btn.dataset.swapLocate }));
+  $('copy-swap-result').onclick = () => { const ta = document.createElement('textarea'); ta.value = JSON.stringify(msg, null, 2); document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); setFooter('已複製替換結果'); };
+  setFooter(msg.remaining ? `本批完成，還剩 ${msg.remaining} 個` : `替換完成：${msg.swapped} 個換成 Hub，${kept.length} 個保留本地`);
+  if (msg.remaining && $('swap-auto').checked && !swapPaused) {
+    const plan = readSwapPlanInput();
+    if (plan) {
+      swapButtons(true); $('swap-pause').disabled = false;
+      $('swap-plan-output').insertAdjacentHTML('afterbegin', `<div class="status">自動連續執行中：已累計換成 Hub ${msg.swapped} 個，還剩 ${msg.remaining} 個…</div>`);
+      swapAutoTimer = setTimeout(() => { swapAutoTimer = null; if (swapPaused) { swapButtons(false); return; } post('swap-plan-run', { plan: withBatchSize(plan) }); }, 600);
+      return;
+    }
+  }
+  $('swap-pause').disabled = true;
+}
+// ── Page 勾選（換成 Hub／設計 QA 共用）──
+const pagePick = { pages: [], currentPageId: '' };
+function escapeRegex(v) { return String(v).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+function renderPagePicker(listId, checkedIds, onChange) {
+  const box = $(listId);
+  box.innerHTML = pagePick.pages.map((p) => {
+    const isSep = /^[-—\s]+$/.test(p.name) || /^—/.test(p.name.trim());
+    return `<label class="${isSep ? 'sep' : ''}"><input type="checkbox" data-page-id="${escapeHtml(p.id)}" ${checkedIds.has(p.id) ? 'checked' : ''} ${/^[-\s]+$/.test(p.name) ? 'disabled' : ''}>${escapeHtml(p.name.trim() || '(未命名)')}${p.id === pagePick.currentPageId ? ' <small class="hint">（目前）</small>' : ''}</label>`;
+  }).join('') || '<div class="hint">沒有 Page。</div>';
+  box.querySelectorAll('input[data-page-id]').forEach((cb) => cb.onchange = (e) => onChange(e));
+}
+function enforceSingle(listId, toggleId, changed) {
+  if ($(toggleId).checked || !changed || !changed.checked) return;
+  $(listId).querySelectorAll('input[data-page-id]:checked').forEach((cb) => { if (cb !== changed) cb.checked = false; });
+}
+function pickedIds(listId) { return [...$(listId).querySelectorAll('input[data-page-id]:checked')].map((cb) => cb.dataset.pageId); }
+function swapPagesToPattern() {
+  const ids = new Set(pickedIds('swap-page-list'));
+  const names = pagePick.pages.filter((p) => ids.has(p.id)).map((p) => escapeRegex(p.name));
+  $('swap-active-pages').value = names.length ? `^(${names.join('|')})$` : '';
+  checkSwapBuildStatus();
+}
+function renderSwapPagePicker(mode) {
+  let pattern = null;
+  try { pattern = new RegExp($('swap-active-pages').value || 'Key Screens|Handoff'); } catch (_) {}
+  const ids = new Set(mode === 'none' ? [] : pagePick.pages.filter((p) => (mode === 'default' ? /Key Screens|Handoff/ : pattern || /$^/).test(p.name)).map((p) => p.id));
+  if (!$('swap-multi').checked && ids.size > 1) { const first = pagePick.pages.find((p) => ids.has(p.id)); ids.clear(); if (first) ids.add(first.id); }
+  renderPagePicker('swap-page-list', ids, (e) => { enforceSingle('swap-page-list', 'swap-multi', e && e.target); swapPagesToPattern(); });
+  if (mode) swapPagesToPattern();
+}
+function renderQaPagePicker(mode) {
+  const prev = new Set(pickedIds('qa-page-list'));
+  const ids = mode === 'none' ? new Set() : (mode === 'current' || !prev.size) ? new Set([pagePick.currentPageId]) : prev;
+  renderPagePicker('qa-page-list', ids, (e) => enforceSingle('qa-page-list', 'qa-multi', e && e.target));
+}
+$('swap-pages-refresh').onclick = () => post('list-pages');
+$('qa-pages-refresh').onclick = () => post('list-pages');
+$('swap-pages-default').onclick = () => renderSwapPagePicker('default');
+$('swap-pages-none').onclick = () => renderSwapPagePicker('none');
+$('qa-pages-current').onclick = () => renderQaPagePicker('current');
+$('qa-pages-none').onclick = () => renderQaPagePicker('none');
+$('swap-active-pages').addEventListener('change', () => renderSwapPagePicker(''));
+
+// ── 設計 QA ──
+function qaButtons(disabled) { ['qa-run-pages', 'qa-run-selection'].forEach((id) => { $(id).disabled = disabled; }); }
+$('qa-run-pages').onclick = () => { const pageIds = pickedIds('qa-page-list'); if (!pageIds.length) { setFooter('請至少勾選一個 Page'); return; } qaButtons(true); $('qa-output').innerHTML = '<div class="status">檢查中…</div>'; post('qa-run', { scope: 'pages', pageIds }); };
+$('qa-run-selection').onclick = () => { qaButtons(true); $('qa-output').innerHTML = '<div class="status">檢查中…</div>'; post('qa-run', { scope: 'selection' }); };
+$('qa-rules-save').onclick = () => post('qa-save-rules', { text: $('qa-rules-input').value });
+$('qa-rules-show').onclick = () => post('qa-load-rules');
+let qaCombined = null;
+$('qa-clear').onclick = () => { qaCombined = null; post('qa-save-report', { report: null }); $('qa-output').innerHTML = '<div class="hint">還沒檢查。</div>'; setFooter('已清空 QA 報告'); };
+function mergeQaReport(report) {
+  if (!$('qa-accumulate').checked || !qaCombined || qaCombined.fileKey !== report.fileKey || report.scope !== 'pages' || qaCombined.scope !== 'pages') { qaCombined = report; return report; }
+  const done = new Set(report.pages.map((p) => p.id));
+  const keep = qaCombined.issues.filter((i) => !report.pages.some((p) => p.name === i.page.trim()));
+  const pages = qaCombined.pages.filter((p) => !done.has(p.id)).concat(report.pages);
+  const issues = keep.concat(report.issues);
+  const byRule = {}; for (const i of issues) byRule[i.rule] = (byRule[i.rule] || 0) + 1;
+  qaCombined = { ...report, pages, issues, summary: { errors: issues.filter((i) => i.severity === 'error').length, warnings: issues.filter((i) => i.severity === 'warn').length, byRule, visited: (qaCombined.summary.visited || 0) + report.summary.visited, truncated: (qaCombined.summary.truncated || []).concat(report.summary.truncated || []) } };
+  return qaCombined;
+}
+function renderQaResult(raw, restored) {
+  const report = restored ? (qaCombined = raw) : mergeQaReport(raw);
+  if (!restored) post('qa-save-report', { report });
+  qaButtons(false);
+  $('scan-progress').classList.add('hidden');
+  const s = report.summary;
+  const groups = new Map();
+  for (const i of report.issues) { if (!groups.has(i.rule)) groups.set(i.rule, []); groups.get(i.rule).push(i); }
+  const head = `<div class="status ${s.errors ? 'error' : s.warnings ? 'warn' : 'ok'}">${s.errors || s.warnings ? `錯誤 ${s.errors} · 提醒 ${s.warnings}` : '全部通過'}（掃描 ${s.visited} 個節點；已檢查 ${report.pages.length} 頁：${report.pages.map((p) => escapeHtml(p.name)).join('、')}）</div>`;
+  const body = [...groups.entries()].map(([rule, list]) => {
+    const total = s.byRule[rule] || list.length;
+    return `<details ${list.some((i) => i.severity === 'error') ? 'open' : ''}><summary>${escapeHtml(list[0].label)}（${total}${total > list.length ? `，只列前 ${list.length}` : ''}）</summary>${list.slice(0, 100).map((i) => `<div class="qa-issue ${i.severity}"><div>${escapeHtml(i.message)}</div><small class="hint">${escapeHtml([i.page, i.path, i.name].filter(Boolean).join(' / '))}</small>${i.nodeId ? `<div class="row" style="margin-top:4px"><button data-qa-locate="${escapeHtml(i.nodeId)}">定位</button></div>` : ''}</div>`).join('')}${list.length > 100 ? `<div class="hint">其餘請看報告 JSON。</div>` : ''}</details>`;
+  }).join('');
+  $('qa-output').innerHTML = head + body + '<div class="row" style="margin-top:8px"><button id="qa-copy">複製報告 JSON（貼給 Claude）</button></div>';
+  document.querySelectorAll('[data-qa-locate]').forEach((btn) => btn.onclick = () => post('locate-node', { nodeId: btn.dataset.qaLocate }));
+  $('qa-copy').onclick = () => { const ta = document.createElement('textarea'); ta.value = JSON.stringify(report, null, 2); document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); setFooter('已複製 QA 報告'); };
+  setFooter(`設計 QA：錯誤 ${s.errors}、提醒 ${s.warnings}`);
+}
+function handleQaMessage(msg) {
+  if (msg.type === 'page-list') { pagePick.pages = msg.pages || []; pagePick.currentPageId = msg.currentPageId || ''; renderSwapPagePicker(''); renderQaPagePicker(''); }
+  if (msg.type === 'qa-result') renderQaResult(msg.report);
+  if (msg.type === 'qa-saved-report' && msg.report) { renderQaResult(msg.report, true); $('qa-output').insertAdjacentHTML('afterbegin', '<div class="status ok">已還原上次的 QA 報告，可以繼續檢查下一頁。</div>'); }
+  if (msg.type === 'qa-rules') { $('qa-rules-status').innerHTML = `<div class="status ${msg.custom ? 'warn' : 'ok'}">${msg.custom ? '使用自訂規則' : '使用預設規則'}（version ${escapeHtml(String(msg.rules.version))}）</div>`; $('qa-rules-input').value = JSON.stringify(msg.rules, null, 2); }
+  if (msg.type === 'error') qaButtons(false);
+}
+function handleSwapMessage(msg) {
+  if (!msg) return;
+  if (msg.type === 'hub-swap-index-built') { swapButtons(false); $('scan-progress').classList.add('hidden'); $('hub-swap-index-status').innerHTML = `<div class="status ok">本次加入 ${msg.added} 個元件（${msg.scannedPages.map(escapeHtml).join('、')}）</div>${hubSwapIndexHtml(msg)}`; setFooter(`Hub 指紋索引：共 ${msg.count} 個元件`); }
+  if (msg.type === 'hub-swap-index-info') $('hub-swap-index-status').innerHTML = msg.count ? hubSwapIndexHtml(msg) : '<div class="status warn">尚未建立 Hub 指紋索引。</div>';
+  if (msg.type === 'swap-plan-built') { $('scan-progress').classList.add('hidden'); renderSwapPlanBuilt(msg); $('swap-resume-status').innerHTML = msg.resumedPages || msg.resumedOffset ? `<div class="status ok">這次是接續上次的進度完成的（先前已完成 ${msg.resumedPages} 頁${msg.resumedOffset ? `，中斷頁已掃 ${msg.resumedOffset} 個實例` : ''}）。計畫已自動保存，關掉插件或換版本後會自動還原。</div>` : '<div class="hint">計畫已自動保存，關掉插件或換版本後會自動還原。</div>'; }
+  if (msg.type === 'swap-build-status') $('swap-resume-status').innerHTML = msg.resumable ? `<div class="status warn">這組 Page 有未完成的掃描進度（已完成 ${msg.pagesDone}／${msg.pagesTotal || '?'} 頁${msg.offset ? `，中斷頁已掃 ${msg.offset} 個實例` : ''}，${escapeHtml(swapTime(msg.updatedAt))}）。按「產生替換計畫」會從中斷處接續。</div>` : '';
+  if (msg.type === 'swap-state' && msg.plan) {
+    if (!$('swap-plan-input').value.trim()) $('swap-plan-input').value = JSON.stringify(msg.plan, null, 2);
+    const pr = msg.progress, t = msg.targets;
+    $('swap-plan-summary').innerHTML = `<div class="status ok">已還原上次的替換計畫（${escapeHtml(swapTime(msg.plan.createdAt))} 建立，${msg.plan.sets.length} 組）。</div>`
+      + (pr ? `<div class="status">已執行 ${pr.batches} 批：換成 Hub ${pr.swapped} 個、保留本地 ${(pr.kept || []).length} 個。按「執行替換」會從剩下的繼續。</div>` : '')
+      + (t ? `<div class="status ${t.complete ? 'ok' : 'warn'}">${t.complete ? `試算清單已完成，還有 ${t.items} 個待處理實例。` : `試算清單未完成（${t.pagesDone}／${t.pagesTotal || '?'} 頁），按「試算」會從中斷處接續。`}</div>` : '');
+  }
+  if (msg.type === 'swap-plan-checked') renderSwapPlanChecked(msg);
+  if (msg.type === 'swap-plan-result') renderSwapPlanResult(msg);
+  if (msg.type === 'sb-progress') $('sb-status').textContent = msg.text || '';
+  if (msg.type === 'sb-check-result') { sbBusy(false); $('sb-status').textContent = ''; const r = msg.result || {}; const failed = r.failed || [], missing = r.tableMissing || []; const bad = failed.length + missing.length;
+    $('sb-report').innerHTML = (bad ? `<div class="status warn"><b>${bad} 個項目無法使用</b>（共檢查 ${r.checked || 0} 項）</div>` : `<div class="status ok">${r.checked || 0} 個元件、Variables、文字樣式都可以使用</div>`) + sbList('hint', failed) + (missing.length ? `<div class="status warn">這個檔案沒有 DataTable 元件：${escapeHtml(missing.join('、'))}（目前只在 AI Sandbox 檔）</div>` : '') + (r.headerOutdated ? '<div class="status warn">檔案裡的 Core header 是舊版，請先接受 Library 更新。</div>' : ''); }
+  if (msg.type === 'sb-result') { sbBusy(false); $('sb-status').textContent = ''; const r = msg.report || { errors: [], warnings: [] };
+    $('sb-report').innerHTML = (msg.ok ? `<div class="status ok">建立完成${(r.frameIds || []).length ? `：${r.frameIds.length} 個畫面` : ''}${r.warnings.length ? `，${r.warnings.length} 個警告` : ''}</div>` : `<div class="status warn"><b>${r.errors.length} 個錯誤</b></div>`) + sbList('hint', r.errors) + (r.warnings.length ? `<details ${msg.ok ? '' : 'open'}><summary>警告（${r.warnings.length}）</summary>${sbList('hint', r.warnings)}</details>` : ''); }
+  if (msg.type === 'archive-unused-progress') {
+    archiveState.session = (archiveState.session || 0) + 1;
+    const rest = archiveState.auto && !archiveState.paused && archiveState.session % 3 === 0;
+    $('archive-output').innerHTML = `<div class="status warn">已掃描 ${msg.pagesDone}／${msg.pagesTotal} 頁（剛完成：${escapeHtml(msg.page)}）。${rest ? '已連續掃 3 頁，先暫停避免記憶體不足：請<b>關閉這個檔案的分頁再重新開啟</b>（只關插件不會釋放記憶體），再按「掃描未使用元件」從下一頁接續。' : (archiveState.auto && !archiveState.paused ? '自動接下一頁…' : '按「掃描未使用元件（一頁）」繼續。')}</div>`;
+    if (archiveState.auto && !archiveState.paused && !rest) setTimeout(() => archiveScan(false), 400); else archiveStop();
+  }
+  if (msg.type === 'archive-unused-list') { archiveStop(); setFooter('就緒'); try { $('scan-progress').classList.add('hidden'); } catch (_) {} }
+  if (msg.type === 'error') archiveStop();
+  if (msg.type === 'archive-unused-list') renderArchiveList(msg.candidates, `有效 Page ${msg.activePages} 頁、使用中的本地元件 ${msg.used} 組`);
+  if (msg.type === 'archive-unused-status') { if (msg.candidates) renderArchiveList(msg.candidates, `上次掃描結果（${escapeHtml(swapTime(msg.updatedAt))}）`); else if (msg.exists) $('archive-output').innerHTML = `<div class="status warn">有未完成的掃描進度（已掃 ${msg.pagesDone}／${msg.pagesTotal} 頁），按「掃描未使用元件」會接續。</div>`; else $('archive-output').innerHTML = ''; }
+  if (msg.type === 'archive-unused-result') { $('archive-output').innerHTML = `<div class="status ok">已封存 ${msg.archived.length} 個本地元件${msg.skipped.length ? `，略過 ${msg.skipped.length} 個` : ''}。</div>` + (msg.archived.length ? `<details><summary>封存清單</summary>${msg.archived.map((a) => `<div class="hint">${escapeHtml(a)}</div>`).join('')}</details>` : ''); }
+  if (msg.type === 'error') { swapButtons(false); swapPaused = true; if (swapAutoTimer) { clearTimeout(swapAutoTimer); swapAutoTimer = null; } $('swap-pause').disabled = true; }
+}
+post('ready'); post('load-settings'); post('load-library-index'); post('load-hub-swap-index'); post('list-pages'); post('qa-load-rules'); post('load-swap-state'); post('qa-load-report');
+
+function archivePattern() { return String($('swap-active-pages').value || '').trim() || 'Key Screens|Handoff'; }
+function renderArchiveList(cands, head) {
+  const out = $('archive-output');
+  if (!cands || !cands.length) { out.innerHTML = `<div class="status ok">${head}：沒有未使用的本地元件。</div>`; return; }
+  const byPage = {};
+  cands.forEach((c, i) => { (byPage[c.page] = byPage[c.page] || []).push([c, i]); });
+  out.innerHTML = `<div class="status warn">${head}：找到 ${cands.length} 個未使用的本地元件。取消勾選要保留的，再按「封存勾選的元件」。</div>`
+    + `<div class="row" style="margin:6px 0"><button id="archive-all">全選</button><button id="archive-none">全部取消</button></div>`
+    + Object.entries(byPage).map(([page, list]) => `<details open><summary>${escapeHtml(page)}（${list.length}）</summary>${list.map(([c, i]) => `<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" class="archive-pick" data-id="${escapeHtml(c.id)}" checked><span class="hint">${escapeHtml(c.name)}${c.variants > 1 ? `（${c.variants} 變體）` : ''}</span></label>`).join('')}</details>`).join('')
+    + `<div class="row" style="margin-top:8px"><button class="primary" id="archive-apply">封存勾選的元件</button></div>`;
+  $('archive-all').onclick = () => document.querySelectorAll('.archive-pick').forEach((c) => { c.checked = true; });
+  $('archive-none').onclick = () => document.querySelectorAll('.archive-pick').forEach((c) => { c.checked = false; });
+  $('archive-apply').onclick = () => { const ids = [...document.querySelectorAll('.archive-pick')].filter((c) => c.checked).map((c) => c.dataset.id); if (!ids.length) return; post('archive-unused-apply', { activePagePattern: archivePattern(), ids }); };
+}
+const archiveState = { auto: true, paused: false };
+function archiveStop() { archiveState.paused = false; $('archive-pause').disabled = true; $('archive-scan').disabled = false; }
+function archiveScan(restart) { archiveState.auto = $('archive-auto').checked; $('archive-pause').disabled = !archiveState.auto; $('archive-scan').disabled = true; post('archive-unused-scan', { activePagePattern: archivePattern(), restart }); }
+$('archive-scan').onclick = () => { archiveState.paused = false; $('archive-output').innerHTML = '<div class="hint">掃描中…</div>'; archiveScan(false); };
+$('archive-pause').onclick = () => { archiveState.paused = true; $('archive-pause').disabled = true; };
+$('archive-rescan').onclick = () => { archiveState.paused = false; $('archive-output').innerHTML = '<div class="hint">重新掃描中…</div>'; archiveScan(true); };
+setTimeout(() => post('archive-unused-status', { activePagePattern: archivePattern() }), 300);
+
+const SB_EXAMPLES = {"事件主類別管理": {"name": "事件主類別管理（Screen Builder）", "page": "database.main-categories", "devices": ["pc", "tablet", "mobile"], "shell": {"type": "system-backend"}, "children": [{"type": "card", "direction": "column", "back": true, "actions": [{"use": "button.primary", "label": "新增事件主類別", "icon": "add_circle"}], "children": [{"type": "filterbar", "children": [{"type": "search", "label": "事件主類別搜尋", "placeholder": "請輸入事件主類別名稱", "icon": "search"}, {"type": "select", "label": "介面篩選", "value": "顯示全部"}, {"type": "select", "label": "狀態篩選", "value": "顯示全部狀態"}]}, {"type": "table", "actions": true, "columns": [{"key": "id", "title": "ID", "kind": "text", "width": 100}, {"key": "name", "title": "事件主類別名稱", "kind": "text"}, {"key": "subs", "title": "已掛載次類別數", "kind": "number", "sortable": true, "width": 130}, {"key": "ui", "title": "已發佈介面", "kind": "badge", "sortable": true, "width": 140}, {"key": "status", "title": "啟用狀態", "kind": "status", "sortable": true, "width": 110}], "rows": [{"id": "001", "name": "足球", "subs": "12", "ui": {"text": "iframe", "color": "Primary Soft"}, "status": {"text": "已啟用", "tone": "success"}}, {"id": "002", "name": "籃球", "subs": "8", "ui": {"text": "Widget", "color": "Purple Soft"}, "status": {"text": "已啟用", "tone": "success"}}, {"id": "003", "name": "電競", "subs": "0", "ui": "-", "status": {"text": "已停用", "tone": "danger"}}]}]}, {"type": "pagination", "summary": "顯示第 1 – 3 筆，共 3 筆"}]}, "彈窗：確認危險操作（先選取畫面）": {"name": "平台帳號管理列表 — 停用帳號", "dialog": {"title": "停用帳號", "content": [{"type": "field", "label": "帳號", "value": "admin_01"}, {"type": "radio", "items": ["立即停用", "排程停用"], "selected": 0}, {"type": "input", "label": "停用原因", "placeholder": "請輸入停用原因"}], "buttons": [{"label": "取消"}, {"label": "停用", "tone": "warning"}]}}, "彈窗：選項清單（先選取畫面）": {"name": "平台帳號管理列表 — 其他操作", "dialog": {"title": "其他操作", "content": [{"type": "options", "items": ["重設密碼", "停用帳號", "變更角色", {"label": "刪除帳號", "danger": true}], "selected": 3}], "buttons": [{"label": "取消"}, {"label": "確認", "tone": "active"}]}}, "彈窗：複選＋提示（先選取畫面）": {"name": "事件管理列表 — 事件發佈商戶", "dialog": {"title": "事件發佈商戶", "content": [{"type": "hint", "text": "勾選要開放此事件的合作商戶。"}, {"type": "title", "text": "事件名稱"}, {"type": "checkboxes", "label": "目標商戶（可複選）", "items": ["TH1", "Hitomarket", "商戶3"]}], "buttons": [{"label": "取消"}, {"label": "下一步", "tone": "active"}]}}, "彈窗：結果提示（先選取畫面）": {"name": "平台帳號管理列表 — 儲存結果", "dialog": {"title": "儲存結果", "content": [{"type": "outcome", "result": "儲存成功"}], "buttons": [{"label": "關閉", "tone": "active"}]}}, "事件管理列表：已上架（卡片表格）": {"name": "事件管理列表（已上架）", "page": "event.list", "devices": ["pc", "tablet", "mobile"], "shell": {"type": "system-backend"}, "children": [{"type": "card", "actions": [{"use": "button.secondary", "label": "結算事件說明", "icon": "info"}, {"use": "button.primary", "label": "新增事件", "icon": "add_circle"}], "children": [{"type": "panel", "children": [{"type": "search", "placeholder": "請輸入事件名稱", "icon": "search"}, {"type": "group", "title": "事件篩選", "children": [{"type": "select", "label": "事件主要類別", "value": "全部類別"}, {"type": "select", "label": "事件類型", "value": "全部類型"}, {"type": "select", "label": "來源類型", "value": "全部來源"}]}]}, {"type": "main", "children": [{"type": "toolbar", "children": [{"type": "tabs", "items": [{"label": "已上架事件", "count": 24}, {"label": "未上架事件", "count": 8}, {"label": "待結算事件", "count": 3}], "selected": 0}]}, {"type": "stats", "items": [{"label": "投分中事件數", "value": 1, "tone": "success"}, {"label": "等待投分事件數", "value": 1, "tone": "warning"}, {"label": "結算中事件數", "value": 1, "tone": "info"}, {"label": "結束投分事件數", "value": 1, "tone": "neutral"}]}, {"type": "cardtable", "actions": true, "columns": [{"key": "status", "title": "投分狀態", "kind": "status", "width": 120, "sortable": true}, {"key": "pic", "title": "", "kind": "image"}, {"key": "name", "title": "事件名稱", "kind": "strong"}, {"key": "vol", "title": "投分量(VoL.)", "kind": "number", "width": 110, "sortable": true}, {"key": "stock", "title": "庫存量", "kind": "text", "width": 190}, {"key": "created", "title": "事件創建時間", "kind": "datetime", "width": 110, "sortable": true}], "rows": [{"status": {"text": "投分中", "tone": "success"}, "name": "2026 世界盃冠軍", "vol": {"text": "60,000", "sub": "⚠ 上架中"}, "stock": {"text": "Yes: 1,000 | No: 1,000", "tone": "success"}, "created": "2026-05-01 00:00:00"}, {"name": "BTC 月底價格", "vol": {"text": "100,000", "sub": "⚠ 上架中"}, "stock": "合計 Yes: 5,000 | No: 5,000", "created": "2026-05-01 00:00:00", "expanded": true, "children": {"label": "5 個時間軸", "columns": [{"key": "status", "title": "投分狀態", "kind": "status", "width": 120, "sortable": true}, {"key": "name", "title": "選項事件名稱", "kind": "strong"}, {"key": "vol", "title": "投分量(VoL.)", "kind": "number", "width": 110, "sortable": true}, {"key": "stock", "title": "庫存狀態", "kind": "text", "width": 190}, {"key": "created", "title": "事件創建時間", "kind": "datetime", "width": 110, "sortable": true}, {"key": "days", "title": "剩餘天數", "kind": "number", "width": 110, "sortable": true}], "rows": [{"status": {"text": "已結算", "tone": "neutral"}, "name": "2026 年 7 月", "vol": "25,000", "stock": "Yes: 已售罄 | No: 已售罄", "created": "2026-05-01 00:00:00", "days": "已結束"}, {"status": {"text": "結算中", "tone": "info"}, "name": "2026 年 8 月", "vol": "25,000", "stock": "Yes: 已售罄 | No: 已售罄", "created": "2026-05-01 00:00:00", "days": "已結束"}, {"status": {"text": "投分中", "tone": "success"}, "name": "2026 年 9 月", "vol": "25,000", "stock": "Yes: 2,500 | No: 2,500", "created": "2026-05-01 00:00:00", "days": {"text": "4 天", "tone": "danger"}}, {"status": {"text": "投分中", "tone": "success"}, "name": "2026 年 10 月", "vol": "25,000", "stock": "Yes: 2,500 | No: 2,500", "created": "2026-05-01 00:00:00", "days": "35 天"}, {"status": {"text": "等待投分", "tone": "warning"}, "name": "2026 年 11 月", "vol": "25,000", "stock": "Yes: 0 | No: 0", "created": "2026-05-01 00:00:00", "days": "65 天"}]}}, {"name": "ETH 季度價格", "vol": {"text": "100,000", "sub": "⚠ 上架中"}, "stock": "合計 Yes: 5,000 | No: 5,000", "created": "2026-05-01 00:00:00", "children": {"label": "5 個選項", "rows": []}}, {"status": {"text": "已結算", "tone": "neutral"}, "name": "英超第 9 輪", "vol": "700,000", "stock": "Yes: 已售罄 | No: 已售罄", "created": "2026-05-01 00:00:00"}]}]}], "back": true}, {"type": "pagination", "summary": "顯示第 1 – 10 筆，共 128 筆"}]}, "事件管理列表：未上架（卡片表格）": {"name": "事件管理列表（未上架）", "page": "event.list", "devices": ["pc", "tablet", "mobile"], "shell": {"type": "system-backend"}, "children": [{"type": "card", "actions": [{"use": "button.secondary", "label": "結算事件說明", "icon": "info"}, {"use": "button.primary", "label": "新增事件", "icon": "add_circle"}], "children": [{"type": "panel", "children": [{"type": "search", "placeholder": "請輸入事件名稱", "icon": "search"}, {"type": "group", "title": "事件篩選", "children": [{"type": "select", "label": "事件主要類別", "value": "全部類別"}, {"type": "select", "label": "事件類型", "value": "全部類型"}, {"type": "select", "label": "來源類型", "value": "全部來源"}]}]}, {"type": "main", "children": [{"type": "toolbar", "children": [{"type": "tabs", "items": [{"label": "已上架事件", "count": 24}, {"label": "未上架事件", "count": 8}, {"label": "待結算事件", "count": 3}], "selected": 1}]}, {"type": "stats", "items": [{"label": "投分中事件數", "value": 0, "tone": "success"}, {"label": "等待投分事件數", "value": 0, "tone": "warning"}, {"label": "結算中事件數", "value": 0, "tone": "info"}, {"label": "結束投分事件數", "value": 0, "tone": "neutral"}]}, {"type": "cardtable", "select": true, "actions": true, "columns": [{"key": "pic", "title": "", "kind": "image"}, {"key": "name", "title": "事件名稱", "kind": "strong"}, {"key": "created", "title": "事件創建時間", "kind": "datetime", "width": 110, "sortable": true}, {"key": "start", "title": "投分開始時間", "kind": "datetime", "width": 110, "sortable": true}], "rows": [{"name": "事件名稱", "created": "2026-05-01 00:00:00", "start": {"text": "2026-06-01", "sub": "00:00:00", "tone": "primary"}, "children": {"label": "顯示 3 個時間軸", "rows": []}}, {"name": "事件名稱（全部過期）", "created": "2026-05-01 00:00:00", "start": {"text": "YYYY-MM-DD", "sub": "00:00:00 已過期", "tone": "danger"}, "expanded": true, "children": {"label": "顯示 3 個時間軸", "columns": [{"key": "name", "title": "選項事件名稱", "kind": "strong"}, {"key": "created", "title": "事件創建時間", "kind": "datetime", "width": 110, "sortable": true}, {"key": "start", "title": "投分開始時間", "kind": "datetime", "width": 110, "sortable": true}], "rows": [{"name": "2026 年 7 月", "created": "YYYY-MM-DD 00:00:00", "start": {"text": "YYYY-MM-DD", "sub": "00:00:00 已過期", "tone": "danger"}, "expired": true}, {"name": "2026 年 8 月", "created": "YYYY-MM-DD 00:00:00", "start": {"text": "YYYY-MM-DD", "sub": "00:00:00 已過期", "tone": "danger"}, "expired": true}, {"name": "2026 年 9 月", "created": "YYYY-MM-DD 00:00:00", "start": {"text": "YYYY-MM-DD", "sub": "00:00:00 已過期", "tone": "danger"}, "expired": true}]}}, {"name": "事件名稱（部分過期）", "created": "2026-05-01 00:00:00", "start": {"text": "2026-07-01", "sub": "00:00:00", "tone": "primary"}, "expanded": true, "children": {"label": "顯示 3 個選項", "columns": [{"key": "name", "title": "選項事件名稱", "kind": "strong"}, {"key": "created", "title": "事件創建時間", "kind": "datetime", "width": 110, "sortable": true}, {"key": "start", "title": "投分開始時間", "kind": "datetime", "width": 110, "sortable": true}], "rows": [{"name": "選項名稱", "created": "YYYY-MM-DD 00:00:00", "start": {"text": "YYYY-MM-DD", "sub": "00:00:00 已過期", "tone": "danger"}, "expired": true, "checked": true}, {"name": "選項名稱", "created": "YYYY-MM-DD 00:00:00", "start": {"text": "YYYY-MM-DD", "sub": "00:00:00", "tone": "primary"}, "checked": true}, {"name": "選項名稱", "created": "YYYY-MM-DD 00:00:00", "start": {"text": "YYYY-MM-DD", "sub": "00:00:00", "tone": "primary"}}]}}]}]}], "back": true}, {"type": "pagination", "summary": "顯示第 1 – 10 筆，共 128 筆"}]}, "事件參數管理：批次更新（分頁籤）": {"name": "事件參數管理（批次更新）", "page": "event.params", "devices": ["pc", "tablet", "mobile"], "shell": {"type": "system-backend"}, "children": [{"type": "card", "back": true, "direction": "column", "actions": [{"use": "button.primary", "label": "參數批次更新", "icon": "edit"}], "children": [{"type": "toolbar", "children": [{"type": "tabs", "items": ["參數批次更新", "參數預設值維護"], "selected": 0}]}, {"type": "table", "select": true, "actions": true, "columns": [{"key": "status", "title": "投分狀態", "kind": "status", "width": 110}, {"key": "name", "title": "事件名稱 / 事件編號", "kind": "text"}, {"key": "time", "title": "比賽開始時間", "kind": "datetime", "sortable": true, "width": 160}, {"key": "theme", "title": "事件主題 / 主分類 / 次分類", "kind": "text", "width": 200}, {"key": "updated", "title": "參數最後異動時間", "kind": "datetime", "sortable": true, "width": 160}], "rows": [{"checked": true, "status": {"text": "投分中", "tone": "success"}, "name": "事件名稱 1001", "time": "2026-06-29 00:00:00", "theme": "運動事件 / Soccer / MLS", "updated": "2026-06-29 00:00:00"}, {"checked": true, "status": {"text": "等待投分", "tone": "warning"}, "name": "事件名稱 1002", "time": "-", "theme": "議題事件 / Culture / Game", "updated": "-"}, {"status": {"text": "投分中", "tone": "success"}, "name": "事件名稱 1003", "time": "-", "theme": "議題事件 / Culture / Game", "updated": "-"}]}]}, {"type": "pagination", "summary": "顯示第 1 – 10 筆，共 128 筆"}]}, "平台帳號管理列表": {"name": "平台帳號管理列表（Screen Builder 還原）", "page": "platform-account.list", "devices": ["pc", "tablet", "mobile"], "shell": {"type": "system-backend", "width": 1600, "appTitle": "系統後台", "user": {"name": "name", "mail": "mail", "role": "帳號類別"}, "footer": "© 2025 XXX Ltd."}, "children": [{"type": "card", "actions": [{"use": "button.primary", "label": "新增帳號", "icon": "add"}], "children": [{"type": "panel", "children": [{"type": "search", "placeholder": "請輸入使用者名稱或帳號"}, {"type": "group", "title": "帳號狀態篩選", "children": [{"type": "select", "label": "雙重驗證啟用狀態", "value": "全部啟用狀態"}, {"type": "select", "label": "帳號啟用狀態", "value": "全部啟用狀態"}, {"type": "select", "label": "選擇角色", "value": "顯示全部角色"}]}]}, {"type": "main", "children": [{"type": "table", "actions": true, "columns": [{"key": "account", "title": "帳號", "kind": "text", "width": 120}, {"key": "name", "title": "使用者名稱", "kind": "text", "width": 140}, {"key": "source", "title": "帳號建立來源", "kind": "badge", "sortable": true, "width": 130}, {"key": "role", "title": "角色", "kind": "text"}, {"key": "status", "title": "帳號啟用狀態", "kind": "status", "sortable": true, "width": 110}, {"key": "mfa", "title": "雙重驗證啟用", "kind": "status", "sortable": true, "width": 110}, {"key": "created", "title": "帳號創建時間", "kind": "datetime", "sortable": true, "width": 160}], "rows": [{"account": "admin_01", "name": "使用者01", "source": {"text": "TH1", "color": "Orange Soft"}, "role": "客服人員", "status": {"text": "已啟用", "tone": "success"}, "mfa": {"text": "已啟用", "tone": "success"}, "created": "2026-06-29 00:00:00"}, {"account": "support_01", "name": "使用者02", "source": {"text": "TH1", "color": "Orange Soft"}, "role": "營運主管", "status": {"text": "已停用", "tone": "danger"}, "mfa": {"text": "已啟用", "tone": "success"}, "created": "2026-06-29 00:00:00"}, {"account": "support_02", "name": "使用者03", "source": {"text": "Hitomarket", "color": "Sky Soft"}, "role": "最高管理員", "status": {"text": "已啟用", "tone": "success"}, "mfa": {"text": "未啟用", "tone": "danger"}, "created": "2026-06-29 00:00:00"}]}]}]}, {"type": "pagination", "summary": "顯示第 1 – 10 筆，共 128 筆"}]}};
+for (const name of Object.keys(SB_EXAMPLES)) { const o = document.createElement('option'); o.value = name; o.textContent = name; $('sb-example').appendChild(o); }
+$('sb-load').onclick = () => { $('sb-json').value = JSON.stringify(SB_EXAMPLES[$('sb-example').value], null, 2); };
+function sbBusy(on, which) { $('sb-build').disabled = on; $('sb-check').disabled = on; $('sb-build').textContent = on && which === 'build' ? '建立中…' : '建立畫面'; $('sb-check').textContent = on && which === 'check' ? '檢查中…' : '檢查元件'; }
+$('sb-build').onclick = () => { sbBusy(true, 'build'); $('sb-report').innerHTML = ''; post('sb-build', { json: $('sb-json').value }); };
+$('sb-check').onclick = () => { sbBusy(true, 'check'); $('sb-report').innerHTML = ''; post('sb-check', {}); };
+function sbList(cls, arr) { return arr.length ? `<ul class="${cls}">${arr.map((x) => `<li>${escapeHtml(x)}</li>`).join('')}</ul>` : ''; }
+</script>
+</body>
+</html>

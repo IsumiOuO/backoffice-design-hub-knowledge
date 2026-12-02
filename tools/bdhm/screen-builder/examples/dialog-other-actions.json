@@ -1,0 +1,31 @@
+{
+  "_label": "彈窗：選項清單（先選取畫面）",
+  "name": "平台帳號管理列表 — 其他操作",
+  "dialog": {
+    "title": "其他操作",
+    "content": [
+      {
+        "type": "options",
+        "items": [
+          "重設密碼",
+          "停用帳號",
+          "變更角色",
+          {
+            "label": "刪除帳號",
+            "danger": true
+          }
+        ],
+        "selected": 3
+      }
+    ],
+    "buttons": [
+      {
+        "label": "取消"
+      },
+      {
+        "label": "確認",
+        "tone": "active"
+      }
+    ]
+  }
+}

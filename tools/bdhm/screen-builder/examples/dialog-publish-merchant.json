@@ -1,0 +1,35 @@
+{
+  "_label": "彈窗：複選＋提示（先選取畫面）",
+  "name": "事件管理列表 — 事件發佈商戶",
+  "dialog": {
+    "title": "事件發佈商戶",
+    "content": [
+      {
+        "type": "hint",
+        "text": "勾選要開放此事件的合作商戶。"
+      },
+      {
+        "type": "title",
+        "text": "事件名稱"
+      },
+      {
+        "type": "checkboxes",
+        "label": "目標商戶（可複選）",
+        "items": [
+          "TH1",
+          "Hitomarket",
+          "商戶3"
+        ]
+      }
+    ],
+    "buttons": [
+      {
+        "label": "取消"
+      },
+      {
+        "label": "下一步",
+        "tone": "active"
+      }
+    ]
+  }
+}

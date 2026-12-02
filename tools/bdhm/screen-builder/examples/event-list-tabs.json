@@ -1,0 +1,319 @@
+{
+  "name": "事件管理列表（已上架）",
+  "page": "event.list",
+  "devices": [
+    "pc",
+    "tablet",
+    "mobile"
+  ],
+  "shell": {
+    "type": "system-backend"
+  },
+  "children": [
+    {
+      "type": "card",
+      "actions": [
+        {
+          "use": "button.secondary",
+          "label": "結算事件說明",
+          "icon": "info"
+        },
+        {
+          "use": "button.primary",
+          "label": "新增事件",
+          "icon": "add_circle"
+        }
+      ],
+      "children": [
+        {
+          "type": "panel",
+          "children": [
+            {
+              "type": "search",
+              "placeholder": "請輸入事件名稱",
+              "icon": "search"
+            },
+            {
+              "type": "group",
+              "title": "事件篩選",
+              "children": [
+                {
+                  "type": "select",
+                  "label": "事件主要類別",
+                  "value": "全部類別"
+                },
+                {
+                  "type": "select",
+                  "label": "事件類型",
+                  "value": "全部類型"
+                },
+                {
+                  "type": "select",
+                  "label": "來源類型",
+                  "value": "全部來源"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "main",
+          "children": [
+            {
+              "type": "toolbar",
+              "children": [
+                {
+                  "type": "tabs",
+                  "items": [
+                    {
+                      "label": "已上架事件",
+                      "count": 24
+                    },
+                    {
+                      "label": "未上架事件",
+                      "count": 8
+                    },
+                    {
+                      "label": "待結算事件",
+                      "count": 3
+                    }
+                  ],
+                  "selected": 0
+                }
+              ]
+            },
+            {
+              "type": "stats",
+              "items": [
+                {
+                  "label": "投分中事件數",
+                  "value": 1,
+                  "tone": "success"
+                },
+                {
+                  "label": "等待投分事件數",
+                  "value": 1,
+                  "tone": "warning"
+                },
+                {
+                  "label": "結算中事件數",
+                  "value": 1,
+                  "tone": "info"
+                },
+                {
+                  "label": "結束投分事件數",
+                  "value": 1,
+                  "tone": "neutral"
+                }
+              ]
+            },
+            {
+              "type": "cardtable",
+              "actions": true,
+              "columns": [
+                {
+                  "key": "status",
+                  "title": "投分狀態",
+                  "kind": "status",
+                  "width": 120,
+                  "sortable": true
+                },
+                {
+                  "key": "pic",
+                  "title": "",
+                  "kind": "image"
+                },
+                {
+                  "key": "name",
+                  "title": "事件名稱",
+                  "kind": "strong"
+                },
+                {
+                  "key": "vol",
+                  "title": "投分量(VoL.)",
+                  "kind": "number",
+                  "width": 110,
+                  "sortable": true
+                },
+                {
+                  "key": "stock",
+                  "title": "庫存量",
+                  "kind": "text",
+                  "width": 190
+                },
+                {
+                  "key": "created",
+                  "title": "事件創建時間",
+                  "kind": "datetime",
+                  "width": 110,
+                  "sortable": true
+                }
+              ],
+              "rows": [
+                {
+                  "status": {
+                    "text": "投分中",
+                    "tone": "success"
+                  },
+                  "name": "2026 世界盃冠軍",
+                  "vol": {
+                    "text": "60,000",
+                    "sub": "⚠ 上架中"
+                  },
+                  "stock": {
+                    "text": "Yes: 1,000 | No: 1,000",
+                    "tone": "success"
+                  },
+                  "created": "2026-05-01 00:00:00"
+                },
+                {
+                  "name": "BTC 月底價格",
+                  "vol": {
+                    "text": "100,000",
+                    "sub": "⚠ 上架中"
+                  },
+                  "stock": "合計 Yes: 5,000 | No: 5,000",
+                  "created": "2026-05-01 00:00:00",
+                  "expanded": true,
+                  "children": {
+                    "label": "5 個時間軸",
+                    "columns": [
+                      {
+                        "key": "status",
+                        "title": "投分狀態",
+                        "kind": "status",
+                        "width": 120,
+                        "sortable": true
+                      },
+                      {
+                        "key": "name",
+                        "title": "選項事件名稱",
+                        "kind": "strong"
+                      },
+                      {
+                        "key": "vol",
+                        "title": "投分量(VoL.)",
+                        "kind": "number",
+                        "width": 110,
+                        "sortable": true
+                      },
+                      {
+                        "key": "stock",
+                        "title": "庫存狀態",
+                        "kind": "text",
+                        "width": 190
+                      },
+                      {
+                        "key": "created",
+                        "title": "事件創建時間",
+                        "kind": "datetime",
+                        "width": 110,
+                        "sortable": true
+                      },
+                      {
+                        "key": "days",
+                        "title": "剩餘天數",
+                        "kind": "number",
+                        "width": 110,
+                        "sortable": true
+                      }
+                    ],
+                    "rows": [
+                      {
+                        "status": {
+                          "text": "已結算",
+                          "tone": "neutral"
+                        },
+                        "name": "2026 年 7 月",
+                        "vol": "25,000",
+                        "stock": "Yes: 已售罄 | No: 已售罄",
+                        "created": "2026-05-01 00:00:00",
+                        "days": "已結束"
+                      },
+                      {
+                        "status": {
+                          "text": "結算中",
+                          "tone": "info"
+                        },
+                        "name": "2026 年 8 月",
+                        "vol": "25,000",
+                        "stock": "Yes: 已售罄 | No: 已售罄",
+                        "created": "2026-05-01 00:00:00",
+                        "days": "已結束"
+                      },
+                      {
+                        "status": {
+                          "text": "投分中",
+                          "tone": "success"
+                        },
+                        "name": "2026 年 9 月",
+                        "vol": "25,000",
+                        "stock": "Yes: 2,500 | No: 2,500",
+                        "created": "2026-05-01 00:00:00",
+                        "days": {
+                          "text": "4 天",
+                          "tone": "danger"
+                        }
+                      },
+                      {
+                        "status": {
+                          "text": "投分中",
+                          "tone": "success"
+                        },
+                        "name": "2026 年 10 月",
+                        "vol": "25,000",
+                        "stock": "Yes: 2,500 | No: 2,500",
+                        "created": "2026-05-01 00:00:00",
+                        "days": "35 天"
+                      },
+                      {
+                        "status": {
+                          "text": "等待投分",
+                          "tone": "warning"
+                        },
+                        "name": "2026 年 11 月",
+                        "vol": "25,000",
+                        "stock": "Yes: 0 | No: 0",
+                        "created": "2026-05-01 00:00:00",
+                        "days": "65 天"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "name": "ETH 季度價格",
+                  "vol": {
+                    "text": "100,000",
+                    "sub": "⚠ 上架中"
+                  },
+                  "stock": "合計 Yes: 5,000 | No: 5,000",
+                  "created": "2026-05-01 00:00:00",
+                  "children": {
+                    "label": "5 個選項",
+                    "rows": []
+                  }
+                },
+                {
+                  "status": {
+                    "text": "已結算",
+                    "tone": "neutral"
+                  },
+                  "name": "英超第 9 輪",
+                  "vol": "700,000",
+                  "stock": "Yes: 已售罄 | No: 已售罄",
+                  "created": "2026-05-01 00:00:00"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "back": true
+    },
+    {
+      "type": "pagination",
+      "summary": "顯示第 1 – 10 筆，共 128 筆"
+    }
+  ],
+  "_label": "事件管理列表：已上架（卡片表格）"
+}
