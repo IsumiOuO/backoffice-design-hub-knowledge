@@ -1,6 +1,6 @@
 # Backoffice Design Hub — AI／MCP 生成規則
 
-版本：v1.0.2（2026-12-02：生成位置改為依設計師指定的交付稿與 Page 直接寫入）
+版本：v1.0.3（2026-12-02：畫布排版改依 canvas-layout-guidelines.md；生成位置依設計師指定的交付稿與 Page 直接寫入）
 
 ## 目的
 
@@ -215,6 +215,11 @@ Shell Registry 是 Constructor X Foundation Library 的補充索引，不代表�
 
 `HM_<後台>-<功能>--<YYYY/MM/DD> 修正`、`User Flows/Story-<功能>`、`元件`、`畫面內容組件`、`📌 userstory <後台> - <功能>`、auto layout 快捷導覽，缺一不可。快捷導覽的連結要指向實際存在的 Section。
 
+### 畫布排版
+
+- 設計稿在畫布上的排列（Section 間距與內距、裝置 Section 排列、Light／Dark、Frame 排列、標題、元件展示、User Flow、避免畫布過長、列表「操作」欄定位）一律依 `policies/v1.0/canvas-layout-guidelines.md`。本文件與技能、插件規格中的排版數值以該文件為準；衝突時以該文件為準。
+- 該文件管畫布排列，不管產品 UI 內部的排版。
+
 ### 版面細則
 
 - Mobile 彈窗按鈕一律滿版（`layoutSizingHorizontal=FILL`，兩顆時平分），會比 PC／平板寬，屬 Daigu 規範。
@@ -237,7 +242,7 @@ Shell Registry 是 Constructor X Foundation Library 的補充索引，不代表�
 
 - 彈窗、Tooltip、「操作」浮動欄一律絕對定位，不能留在排版流裡（Footer 後面不可有自動排列的彈窗）。
 - 遮罩（overlay）等於畫面大小、位置 0,0；彈窗置中。彈窗比畫面高時，畫面改固定高度（彈窗高 + 80），Content 設 FILL，再置中。
-- 「操作」浮動欄的頂端對齊表頭，高度等於可見列的總高。
+- 「操作」浮動欄的頂端對齊表頭，高度等於可見列的總高；X 位置與約束依 canvas-layout-guidelines §13（距表格右側 16、距捲軸 5.5、Right／Bottom MAX）。
 - Tooltip 放在對應 ⓘ 圖示正下方 8 px、左緣對齊圖示；被捲出畫面的欄位，Tooltip 靠右放在表頭下方。
 - 例外：遮罩刻意從導覽列下方開始的畫面（例：事件設置「參數說明」）保留原樣。
 
