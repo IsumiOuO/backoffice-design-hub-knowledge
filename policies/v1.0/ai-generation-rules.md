@@ -222,6 +222,7 @@ Shell Registry 是 Constructor X Foundation Library 的補充索引，不代表�
 
 ### 版面細則
 
+- PC 畫面最小 1600×900：內容不足時畫面固定 900、主內容區 FILL 讓卡片延伸到 Footer 上方，空狀態等提示在內容區水平垂直置中；超過 900 照實際高度並在回報中標出（Daigu 2026-12-02）。Tablet／Mobile 照內容高度。
 - Mobile 彈窗按鈕一律滿版（`layoutSizingHorizontal=FILL`，兩顆時平分），會比 PC／平板寬，屬 Daigu 規範。
 - Mobile 頁首用 Core header `裝置=Mobile` 內建的列（例：`Show 審核人--Mobile`），不在實例外另外加框。
 - 畫面內容組件除了彈窗，也要展示下拉選單的各狀態（有選項、選項帶狀態標籤、沒有選項）。

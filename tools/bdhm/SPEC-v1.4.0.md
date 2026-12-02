@@ -103,7 +103,7 @@
    - Dark：clone Light Section，依檔案中既有 Dark Section 的 `explicitVariableModes` 逐一 `setExplicitVariableModeForCollection`。
 2. `User Flows/Story-<功能>`：子 Section「User Flows」，step 卡片（標題文字＋觸發按鈕＋向下箭頭＋結果彈窗 PC&Tablet、Mobile）；結構照同檔既有 User Flow 的 step 複製。
 3. `元件--<功能>--Light`（＋`--Dark`）：攤開畫面實際使用的 Hub／Core 實例與候選元件。
-4. `畫面內容組件`：每個彈窗／下拉一個子 Section `<名稱>--Light`／`--Dark`，內含一個虛線框（dash 10/5、圓角 5、內距 20、間距 24），框名寫用到的元件。
+4. `畫面內容組件`：每個彈窗／下拉一個子 Section `<名稱>--Light`／`--Dark`，內含一個虛線框（dash 10/5、圓角 5、內距 20、間距 36，依畫布排版指南 §9；Daigu 2026-12-02 確認），框名寫用到的元件。
 5. `📌 userstory <後台> - <功能>`：JSON 提供文字段落（H／P），套 Core 文字樣式（Bold 700/12、Medium 500/12）。
 6. 快捷導覽：auto layout，用 Core「快捷導覽」元件；每項文字 `hyperlink={type:'NODE', value:<本頁 Section id>}`；放在所有 Section 上方。
 7. `archive`：舊 Section 移入 `_封存--<說明>`，放到頁面最右側。
@@ -131,6 +131,7 @@
 | 項目 | 規則 |
 |---|---|
 | 畫面寬 | PC 1600、Tablet 768、Mobile 360（常用值，不強制改既有 Frame） |
+| PC 畫面高 | 最小 900：不足時畫面固定 900、Content FILL 讓卡片撐到 Footer 上方，空狀態等提示在內容區水平垂直置中；超過 900 照實際高度並在報告標出（Daigu 2026-12-02）。Tablet／Mobile 照內容高度 |
 | 情境標籤長度 | Tablet 約 12 字、Mobile 約 6 字內（`labelShort`），避免撐寬 |
 | 彈窗 | overlay 等於畫面大小、位置 0,0；彈窗水平置中，垂直置中於 `min(畫面高, 1000)`（Mobile 800）；彈窗比畫面高時畫面改固定高（彈窗高＋80） |
 | Mobile 彈窗按鈕 | 一律滿版，兩顆平分 |
@@ -154,12 +155,42 @@
 - Section 重疊、快捷導覽連結指向不存在或 `_封存` 的節點
 - 每個結果彈窗是否成功／失敗成對、每個列表是否有空狀態
 
+## 5-1. 對照基底稿（自動偵錯「和基底稿不一致」）
+
+2026-12-02 發現的錯誤（取消按鈕多了圖示、Mobile 按鈕沒滿版、資料列沒有白灰交錯、操作浮動欄沒有陰影）都是「沒有逐一比對基底稿的屬性」造成，固定規則抓不到（例：一般列表要交錯，但對帳、賠付報表刻意全白），所以要拿基底稿當答案比對。
+
+### 流程
+1. **匯出基底指紋**（在基底稿所在檔案）：選取基底畫面（可多選三裝置、多個狀態），插件輸出 `base-fingerprint.json`。
+2. **比對**（在目標檔案）：貼上指紋 JSON，選取要檢查的畫面（或整個 HM Section），插件依「狀態名稱＋裝置」配對基底畫面後逐項比對，輸出差異報告。
+3. 從模板生成（§2）完成後自動跑一次；Claude 用 MCP 只針對報告列出的差異截圖確認。
+
+### 指紋內容（每張畫面）
+- 結構路徑上每個實例：main component 的元件組名稱與 variant（key 不同檔可能不同，用元件組名稱＋variant 名稱比對；同一個 Library 元件則比 key）
+- 公開屬性：VARIANT、BOOLEAN（含巢狀實例的 Show Left Icon 等）、INSTANCE_SWAP
+- 版面：layoutMode、layoutSizingHorizontal／Vertical、layoutPositioning、itemSpacing、padding、寬度（相對父層比例）
+- 外觀：effects（陰影）、fills 是否綁變數、clipsContent
+- 模式：同一容器內重複實例的 variant 序列（例：資料列背景 白底→黑底→白底…）
+
+### 差異報告分級
+| 等級 | 例子 | 處理 |
+|---|---|---|
+| 錯誤 | 元件組不同、BOOLEAN 不同（多了圖示）、layoutSizing 不同（Mobile 按鈕不滿版）、effects 缺少（沒有陰影）、重複序列不同（沒有交錯） | 必修 |
+| 預期差異 | 文字內容、資料列數、規格要求的新欄位／新狀態 | 列出，由 JSON 的 `expectDiff` 宣告後忽略 |
+| 提醒 | 寬度差 2px 以上但不影響排版 | 列出 |
+
+`from-template` 的 ops 會自動產生 `expectDiff`（例：`texts` 宣告的文字差異、`rows` 的列數差異），報告裡只剩「沒預期到的差異」。
+
+### 另外加進 QA 報告的通用檢查
+- 文字超出所在按鈕／儲存格寬度（裁切）
+- Mobile 頁首按鈕組：兩顆時寬度相等、合計等於容器寬
+- PC 畫面高度不足 900，或空狀態沒有在內容區置中
+
 ## 6. 驗收測試
 
 用系統帳號檔（`Jr9k7HAjqWyydr5UQTzO10`）重做「系統角色管理列表」，和 MCP 手動做的版本比對：
 - 模板：平台角色管理列表畫面（Daigu 從平台帳號檔 `FnuZ1PKedbDbMEVK3L02X6` page `12305:94118` 複製貼進系統帳號檔的測試 Page）。
 - 對照組：角色頁 `10663:89360` 的 `HM_系統後台-系統帳號-角色管理列表--2026/12/02 修正`（`10678:35465`）：預設、操作選單、操作→顯示權限概況、尚無角色、搜尋查無結果，Light／Dark × 三裝置。
-- 通過條件：結構、命名、元件 key、文字與對照組一致；排版符合畫布排版指南（對照組本身的 128／400 間距不符指南，以指南為準）；QA 報告 0 錯誤；Dark 截圖正確。
+- 通過條件：§5-1 對照基底稿報告 0 個錯誤；結構、命名、元件 key、文字與對照組一致；排版符合畫布排版指南（對照組本身的 128／400 間距不符指南，以指南為準）；QA 報告 0 錯誤；Dark 截圖正確。
 
 ## 7. 交付
 
