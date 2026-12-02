@@ -24906,7 +24906,8 @@
               "confidence": 0.85,
               "evidence": [
                 "intake=2026-11-17; section=帳號管理",
-                "approved=2026-11-18（Daigu 確認升級；由 07_候選 移至 04_功能元件 / Feature Components · 分頁 6）"
+                "approved=2026-11-18（Daigu 確認升級；由 07_候選 移至 04_功能元件 / Feature Components · 分頁 6）",
+                "2026-12-02：新增 輸入狀態=必填不可為空／唯讀 × 裝置 PC／Tablet／Mobile（RQ-2026-12-02-02，Hub 已發布）"
               ],
               "sourceRef": {
                 "fileName": "Core Components Hub",
@@ -24945,7 +24946,9 @@
                   "variantOptions": [
                     "無",
                     "尚未輸入",
-                    "已輸入"
+                    "已輸入",
+                    "必填不可為空",
+                    "唯讀"
                   ]
                 },
                 "選單狀態": {
@@ -24984,7 +24987,9 @@
                   "variantOptions": [
                     "無",
                     "尚未輸入",
-                    "已輸入"
+                    "已輸入",
+                    "必填不可為空",
+                    "唯讀"
                   ]
                 },
                 {
@@ -114642,7 +114647,8 @@
       "confidence": 0.85,
       "evidence": [
         "intake=2026-11-17; section=帳號管理",
-        "approved=2026-11-18（Daigu 確認升級；由 07_候選 移至 04_功能元件 / Feature Components · 分頁 6）"
+        "approved=2026-11-18（Daigu 確認升級；由 07_候選 移至 04_功能元件 / Feature Components · 分頁 6）",
+        "2026-12-02：新增 輸入狀態=必填不可為空／唯讀 × 裝置 PC／Tablet／Mobile（RQ-2026-12-02-02，Hub 已發布）"
       ],
       "needsHumanReview": false,
       "reviewStatus": "reviewed",
@@ -114678,7 +114684,9 @@
           "variantOptions": [
             "無",
             "尚未輸入",
-            "已輸入"
+            "已輸入",
+            "必填不可為空",
+            "唯讀"
           ]
         },
         "選單狀態": {
@@ -114717,7 +114725,9 @@
           "variantOptions": [
             "無",
             "尚未輸入",
-            "已輸入"
+            "已輸入",
+            "必填不可為空",
+            "唯讀"
           ]
         },
         {

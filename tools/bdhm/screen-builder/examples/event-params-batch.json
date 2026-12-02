@@ -1,0 +1,118 @@
+{
+  "name": "事件參數管理（批次更新）",
+  "page": "event.params",
+  "devices": [
+    "pc",
+    "tablet",
+    "mobile"
+  ],
+  "shell": {
+    "type": "system-backend"
+  },
+  "children": [
+    {
+      "type": "card",
+      "back": true,
+      "direction": "column",
+      "actions": [
+        {
+          "use": "button.primary",
+          "label": "參數批次更新",
+          "icon": "edit"
+        }
+      ],
+      "children": [
+        {
+          "type": "toolbar",
+          "children": [
+            {
+              "type": "tabs",
+              "items": [
+                "參數批次更新",
+                "參數預設值維護"
+              ],
+              "selected": 0
+            }
+          ]
+        },
+        {
+          "type": "table",
+          "select": true,
+          "actions": true,
+          "columns": [
+            {
+              "key": "status",
+              "title": "投分狀態",
+              "kind": "status",
+              "width": 110
+            },
+            {
+              "key": "name",
+              "title": "事件名稱 / 事件編號",
+              "kind": "text"
+            },
+            {
+              "key": "time",
+              "title": "比賽開始時間",
+              "kind": "datetime",
+              "sortable": true,
+              "width": 160
+            },
+            {
+              "key": "theme",
+              "title": "事件主題 / 主分類 / 次分類",
+              "kind": "text",
+              "width": 200
+            },
+            {
+              "key": "updated",
+              "title": "參數最後異動時間",
+              "kind": "datetime",
+              "sortable": true,
+              "width": 160
+            }
+          ],
+          "rows": [
+            {
+              "checked": true,
+              "status": {
+                "text": "投分中",
+                "tone": "success"
+              },
+              "name": "事件名稱 1001",
+              "time": "2026-06-29 00:00:00",
+              "theme": "運動事件 / Soccer / MLS",
+              "updated": "2026-06-29 00:00:00"
+            },
+            {
+              "checked": true,
+              "status": {
+                "text": "等待投分",
+                "tone": "warning"
+              },
+              "name": "事件名稱 1002",
+              "time": "-",
+              "theme": "議題事件 / Culture / Game",
+              "updated": "-"
+            },
+            {
+              "status": {
+                "text": "投分中",
+                "tone": "success"
+              },
+              "name": "事件名稱 1003",
+              "time": "-",
+              "theme": "議題事件 / Culture / Game",
+              "updated": "-"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "pagination",
+      "summary": "顯示第 1 – 10 筆，共 128 筆"
+    }
+  ],
+  "_label": "事件參數管理：批次更新（分頁籤）"
+}

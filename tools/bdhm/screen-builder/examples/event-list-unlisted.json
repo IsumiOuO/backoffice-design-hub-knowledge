@@ -1,0 +1,299 @@
+{
+  "name": "事件管理列表（未上架）",
+  "page": "event.list",
+  "devices": [
+    "pc",
+    "tablet",
+    "mobile"
+  ],
+  "shell": {
+    "type": "system-backend"
+  },
+  "children": [
+    {
+      "type": "card",
+      "actions": [
+        {
+          "use": "button.secondary",
+          "label": "結算事件說明",
+          "icon": "info"
+        },
+        {
+          "use": "button.primary",
+          "label": "新增事件",
+          "icon": "add_circle"
+        }
+      ],
+      "children": [
+        {
+          "type": "panel",
+          "children": [
+            {
+              "type": "search",
+              "placeholder": "請輸入事件名稱",
+              "icon": "search"
+            },
+            {
+              "type": "group",
+              "title": "事件篩選",
+              "children": [
+                {
+                  "type": "select",
+                  "label": "事件主要類別",
+                  "value": "全部類別"
+                },
+                {
+                  "type": "select",
+                  "label": "事件類型",
+                  "value": "全部類型"
+                },
+                {
+                  "type": "select",
+                  "label": "來源類型",
+                  "value": "全部來源"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "main",
+          "children": [
+            {
+              "type": "toolbar",
+              "children": [
+                {
+                  "type": "tabs",
+                  "items": [
+                    {
+                      "label": "已上架事件",
+                      "count": 24
+                    },
+                    {
+                      "label": "未上架事件",
+                      "count": 8
+                    },
+                    {
+                      "label": "待結算事件",
+                      "count": 3
+                    }
+                  ],
+                  "selected": 1
+                }
+              ]
+            },
+            {
+              "type": "stats",
+              "items": [
+                {
+                  "label": "投分中事件數",
+                  "value": 0,
+                  "tone": "success"
+                },
+                {
+                  "label": "等待投分事件數",
+                  "value": 0,
+                  "tone": "warning"
+                },
+                {
+                  "label": "結算中事件數",
+                  "value": 0,
+                  "tone": "info"
+                },
+                {
+                  "label": "結束投分事件數",
+                  "value": 0,
+                  "tone": "neutral"
+                }
+              ]
+            },
+            {
+              "type": "cardtable",
+              "select": true,
+              "actions": true,
+              "columns": [
+                {
+                  "key": "pic",
+                  "title": "",
+                  "kind": "image"
+                },
+                {
+                  "key": "name",
+                  "title": "事件名稱",
+                  "kind": "strong"
+                },
+                {
+                  "key": "created",
+                  "title": "事件創建時間",
+                  "kind": "datetime",
+                  "width": 110,
+                  "sortable": true
+                },
+                {
+                  "key": "start",
+                  "title": "投分開始時間",
+                  "kind": "datetime",
+                  "width": 110,
+                  "sortable": true
+                }
+              ],
+              "rows": [
+                {
+                  "name": "事件名稱",
+                  "created": "2026-05-01 00:00:00",
+                  "start": {
+                    "text": "2026-06-01",
+                    "sub": "00:00:00",
+                    "tone": "primary"
+                  },
+                  "children": {
+                    "label": "顯示 3 個時間軸",
+                    "rows": []
+                  }
+                },
+                {
+                  "name": "事件名稱（全部過期）",
+                  "created": "2026-05-01 00:00:00",
+                  "start": {
+                    "text": "YYYY-MM-DD",
+                    "sub": "00:00:00 已過期",
+                    "tone": "danger"
+                  },
+                  "expanded": true,
+                  "children": {
+                    "label": "顯示 3 個時間軸",
+                    "columns": [
+                      {
+                        "key": "name",
+                        "title": "選項事件名稱",
+                        "kind": "strong"
+                      },
+                      {
+                        "key": "created",
+                        "title": "事件創建時間",
+                        "kind": "datetime",
+                        "width": 110,
+                        "sortable": true
+                      },
+                      {
+                        "key": "start",
+                        "title": "投分開始時間",
+                        "kind": "datetime",
+                        "width": 110,
+                        "sortable": true
+                      }
+                    ],
+                    "rows": [
+                      {
+                        "name": "2026 年 7 月",
+                        "created": "YYYY-MM-DD 00:00:00",
+                        "start": {
+                          "text": "YYYY-MM-DD",
+                          "sub": "00:00:00 已過期",
+                          "tone": "danger"
+                        },
+                        "expired": true
+                      },
+                      {
+                        "name": "2026 年 8 月",
+                        "created": "YYYY-MM-DD 00:00:00",
+                        "start": {
+                          "text": "YYYY-MM-DD",
+                          "sub": "00:00:00 已過期",
+                          "tone": "danger"
+                        },
+                        "expired": true
+                      },
+                      {
+                        "name": "2026 年 9 月",
+                        "created": "YYYY-MM-DD 00:00:00",
+                        "start": {
+                          "text": "YYYY-MM-DD",
+                          "sub": "00:00:00 已過期",
+                          "tone": "danger"
+                        },
+                        "expired": true
+                      }
+                    ]
+                  }
+                },
+                {
+                  "name": "事件名稱（部分過期）",
+                  "created": "2026-05-01 00:00:00",
+                  "start": {
+                    "text": "2026-07-01",
+                    "sub": "00:00:00",
+                    "tone": "primary"
+                  },
+                  "expanded": true,
+                  "children": {
+                    "label": "顯示 3 個選項",
+                    "columns": [
+                      {
+                        "key": "name",
+                        "title": "選項事件名稱",
+                        "kind": "strong"
+                      },
+                      {
+                        "key": "created",
+                        "title": "事件創建時間",
+                        "kind": "datetime",
+                        "width": 110,
+                        "sortable": true
+                      },
+                      {
+                        "key": "start",
+                        "title": "投分開始時間",
+                        "kind": "datetime",
+                        "width": 110,
+                        "sortable": true
+                      }
+                    ],
+                    "rows": [
+                      {
+                        "name": "選項名稱",
+                        "created": "YYYY-MM-DD 00:00:00",
+                        "start": {
+                          "text": "YYYY-MM-DD",
+                          "sub": "00:00:00 已過期",
+                          "tone": "danger"
+                        },
+                        "expired": true,
+                        "checked": true
+                      },
+                      {
+                        "name": "選項名稱",
+                        "created": "YYYY-MM-DD 00:00:00",
+                        "start": {
+                          "text": "YYYY-MM-DD",
+                          "sub": "00:00:00",
+                          "tone": "primary"
+                        },
+                        "checked": true
+                      },
+                      {
+                        "name": "選項名稱",
+                        "created": "YYYY-MM-DD 00:00:00",
+                        "start": {
+                          "text": "YYYY-MM-DD",
+                          "sub": "00:00:00",
+                          "tone": "primary"
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "back": true
+    },
+    {
+      "type": "pagination",
+      "summary": "顯示第 1 – 10 筆，共 128 筆"
+    }
+  ],
+  "_label": "事件管理列表：未上架（卡片表格）"
+}
