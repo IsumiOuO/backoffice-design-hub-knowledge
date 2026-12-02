@@ -2,7 +2,7 @@
 
 | 資料夾 | 內容 |
 |---|---|
-| bdhm | Figma 插件 Backoffice Design Hub Manager 原始碼（目前 v1.3.2）。版本紀錄見 `bdhm/CHANGELOG.md`。 |
+| bdhm | Figma 插件 Backoffice Design Hub Manager 原始碼（目前 v1.3.3）。版本紀錄見 `bdhm/CHANGELOG.md`。 |
 
 ## BDHM 更新流程
 

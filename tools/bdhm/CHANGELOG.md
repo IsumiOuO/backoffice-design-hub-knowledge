@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.3.3（2026-12-02）
+
+- 生成畫面：系統後台「其他設定」新增子頁 `settings.futures-rate`（Futures 匯率紀錄）。需要 Constructor X - Core 已發布 2026-12-02 的「其他設定」子頁清單新增 variant；未發布時會回報「沒有子頁」錯誤。
+
 ## v1.3.2（2026-12-02）
 
 - 生成畫面：系統後台選單新增 `system-account.roles`（系統帳號 > 角色管理列表）與 `system.profile`（個人設定，不在選單內，側欄群組全部收合，入口為使用者資訊卡）。

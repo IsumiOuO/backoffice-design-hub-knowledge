@@ -4,7 +4,7 @@
 figma.showUI(__html__, { width: 460, height: 720, themeColors: true });
 
 const PLUGIN_NS = 'bdhm';
-const PLUGIN_VERSION = '1.3.2';
+const PLUGIN_VERSION = '1.3.3';
 const WINDOW_SIZE_KEY = 'bdhm-window-size';
 const SPLIT_PLAN_KEY = 'bdhm-last-split-plan';
 const GLOBAL_CATALOG_KEY = 'bdhm-global-family-catalog-v1';
@@ -6981,7 +6981,8 @@ const REG = {
       { id: 'event.history', label: '事件異動歷史' } ] },
     { group: '其他設定', variant: '其他設定', child: '其他設定', icon: '929891f4becdb17bd234e591670d6ccfb90c46ab', pages: [
       { id: 'settings.notifications', label: '系統通知' },
-      { id: 'settings.sports', label: '運動設定' } ] },
+      { id: 'settings.sports', label: '運動設定' },
+      { id: 'settings.futures-rate', label: 'Futures 匯率紀錄' } ] },
     { group: '資料庫管理', variant: '資料庫管理', child: '資料庫管理', icon: '1b03f85aff3ab420474fadf973ad8baa6241874b', pages: [
       { id: 'database.params', label: '事件參數管理' },
       { id: 'database.param-categories', label: '參數類別管理' },
