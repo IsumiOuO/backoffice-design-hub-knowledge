@@ -12,9 +12,9 @@
     "scopeSummary": "正式核心元件與跨功能共用 Component Family；目前主責 539 個 Family。"
   },
   "summary": {
-    "assets": 739,
+    "assets": 744,
     "modules": 14,
-    "families": 682,
+    "families": 687,
     "errors": 0,
     "warnings": 0
   },
@@ -22,9 +22,9 @@
     "mode": "safe-key-index",
     "publishStatusChecked": false,
     "fileKeyAvailable": true,
-    "components": 730,
-    "nativeComponents": 730,
-    "keyedComponents": 730,
+    "components": 735,
+    "nativeComponents": 735,
+    "keyedComponents": 735,
     "publishedComponents": null,
     "callableComponents": null,
     "nonNativeComponents": 0,
@@ -28515,6 +28515,455 @@
                   "variantOptions": [
                     "PC&Tablet",
                     "Mobile"
+                  ]
+                }
+              ]
+            }
+          ],
+          "aiUsage": "allowed"
+        },
+        {
+          "canonicalFamilyId": "system-personal-permission-overview",
+          "functionId": "system-personal-permission-overview",
+          "displayNameZh": "系統個人權限概況",
+          "displayNameEn": "System Personal Permission Overview",
+          "functionSummary": "系統後台個人設定頁唯讀顯示目前帳號所屬角色的權限：16 個功能頁、58 項權限，可篩選全部／已全部啟用／部分啟用／尚未啟用。",
+          "variants": [
+            {
+              "page": "04_功能元件 / Feature Components",
+              "section": "Theme Unknown · Device Unknown",
+              "nodeId": "",
+              "nodeName": "[system-personal-permission-overview] 系統個人權限概況 / System Personal Permission Overview",
+              "schemaVersion": 2,
+              "kind": "component",
+              "role": "component",
+              "canonicalId": "system-personal-permission-overview",
+              "canonicalFamilyId": "system-personal-permission-overview",
+              "functionId": "system-personal-permission-overview",
+              "variantKey": "unknown|unknown|default",
+              "displayNameZh": "系統個人權限概況",
+              "displayNameEn": "System Personal Permission Overview",
+              "moduleZh": "系統帳號",
+              "moduleEn": "System Accounts",
+              "pageType": "Detail",
+              "viewport": "responsive",
+              "theme": "unknown",
+              "state": "default",
+              "reviewAction": "migrate",
+              "sourceLayerCandidate": "feature",
+              "sourceLayer": "feature",
+              "status": "approved",
+              "aiUsage": "allowed",
+              "legacySource": "Hub 07_候選 / 帳號管理 Key Screens 貼入 / 298:42649",
+              "sourceRef": {
+                "fileName": "系統帳號",
+                "pageName": "Handoff--角色管理列表 Key Screens",
+                "nodeId": ""
+              },
+              "aliases": [],
+              "functionSummary": "系統後台個人設定頁唯讀顯示目前帳號所屬角色的權限：16 個功能頁、58 項權限，可篩選全部／已全部啟用／部分啟用／尚未啟用。",
+              "aiReviewReason": "系統角色權限管理（2026-12-02）收錄；系統後台專用，平台後台版另有元件。",
+              "themeStrategy": "manual",
+              "themeSupport": "unknown",
+              "confidence": 0.85,
+              "evidence": [
+                "intake=2026-12-02；來源：系統帳號 Jr9k7HAjqWyydr5UQTzO10 角色管理頁、個人設定頁",
+                "approved=2026-12-02（Daigu 於資產總覽核准；RQ-2026-12-02-03）",
+                "manifest 手動補入，nodeId 待 BDHM 匯出 Hub 智庫時補上"
+              ],
+              "needsHumanReview": false,
+              "reviewStatus": "reviewed",
+              "figmaType": "COMPONENT_SET",
+              "componentKey": "",
+              "componentSetKey": "9a11a086b9bc37ef691c7a8e6644566015eb5315",
+              "publishStatus": "NOT_CHECKED",
+              "componentSetPublishStatus": "NOT_CHECKED",
+              "publishStatusChecked": false,
+              "published": null,
+              "figmaUrl": "https://www.figma.com/design/UX9EY190SGnpNiowHlwiUB",
+              "componentProperties": {
+                "裝置": {
+                  "type": "VARIANT",
+                  "defaultValue": "PC",
+                  "variantOptions": [
+                    "PC",
+                    "Tablet",
+                    "Mobile-選擇功能頁",
+                    "Mobile-權限概況"
+                  ]
+                }
+              },
+              "variantOptions": [
+                {
+                  "name": "裝置",
+                  "type": "VARIANT",
+                  "defaultValue": "PC",
+                  "variantOptions": [
+                    "PC",
+                    "Tablet",
+                    "Mobile-選擇功能頁",
+                    "Mobile-權限概況"
+                  ]
+                }
+              ]
+            }
+          ],
+          "aiUsage": "allowed"
+        },
+        {
+          "canonicalFamilyId": "system-role-permission-settings",
+          "functionId": "system-role-permission-settings",
+          "displayNameZh": "系統角色權限設定",
+          "displayNameEn": "System Role Permission Settings",
+          "functionSummary": "系統後台新增／修改角色時勾選功能權限：左側 7 個母選單 16 個功能頁，右側權限卡片逐項勾選（勾選操作連動「查看」），上方顯示總數與儲存狀態。",
+          "variants": [
+            {
+              "page": "04_功能元件 / Feature Components",
+              "section": "Theme Unknown · Device Unknown",
+              "nodeId": "",
+              "nodeName": "[system-role-permission-settings] 系統角色權限設定 / System Role Permission Settings",
+              "schemaVersion": 2,
+              "kind": "component",
+              "role": "component",
+              "canonicalId": "system-role-permission-settings",
+              "canonicalFamilyId": "system-role-permission-settings",
+              "functionId": "system-role-permission-settings",
+              "variantKey": "unknown|unknown|default",
+              "displayNameZh": "系統角色權限設定",
+              "displayNameEn": "System Role Permission Settings",
+              "moduleZh": "系統帳號",
+              "moduleEn": "System Accounts",
+              "pageType": "Detail",
+              "viewport": "responsive",
+              "theme": "unknown",
+              "state": "default",
+              "reviewAction": "migrate",
+              "sourceLayerCandidate": "feature",
+              "sourceLayer": "feature",
+              "status": "approved",
+              "aiUsage": "allowed",
+              "legacySource": "Hub 07_候選 / 帳號管理 Key Screens 貼入 / 298:42649",
+              "sourceRef": {
+                "fileName": "系統帳號",
+                "pageName": "Handoff--角色管理列表 Key Screens",
+                "nodeId": ""
+              },
+              "aliases": [],
+              "functionSummary": "系統後台新增／修改角色時勾選功能權限：左側 7 個母選單 16 個功能頁，右側權限卡片逐項勾選（勾選操作連動「查看」），上方顯示總數與儲存狀態。",
+              "aiReviewReason": "系統角色權限管理（2026-12-02）收錄；系統後台專用，平台後台版另有元件。",
+              "themeStrategy": "manual",
+              "themeSupport": "unknown",
+              "confidence": 0.85,
+              "evidence": [
+                "intake=2026-12-02；來源：系統帳號 Jr9k7HAjqWyydr5UQTzO10 角色管理頁、個人設定頁",
+                "approved=2026-12-02（Daigu 於資產總覽核准；RQ-2026-12-02-03）",
+                "manifest 手動補入，nodeId 待 BDHM 匯出 Hub 智庫時補上"
+              ],
+              "needsHumanReview": false,
+              "reviewStatus": "reviewed",
+              "figmaType": "COMPONENT_SET",
+              "componentKey": "",
+              "componentSetKey": "ca680619eaada658786f21bece33ceac4f6751d2",
+              "publishStatus": "NOT_CHECKED",
+              "componentSetPublishStatus": "NOT_CHECKED",
+              "publishStatusChecked": false,
+              "published": null,
+              "figmaUrl": "https://www.figma.com/design/UX9EY190SGnpNiowHlwiUB",
+              "componentProperties": {
+                "裝置": {
+                  "type": "VARIANT",
+                  "defaultValue": "PC",
+                  "variantOptions": [
+                    "PC",
+                    "Tablet",
+                    "Mobile-選擇功能頁",
+                    "Mobile-設定權限"
+                  ]
+                }
+              },
+              "variantOptions": [
+                {
+                  "name": "裝置",
+                  "type": "VARIANT",
+                  "defaultValue": "PC",
+                  "variantOptions": [
+                    "PC",
+                    "Tablet",
+                    "Mobile-選擇功能頁",
+                    "Mobile-設定權限"
+                  ]
+                }
+              ]
+            }
+          ],
+          "aiUsage": "allowed"
+        },
+        {
+          "canonicalFamilyId": "role-permission-change-confirm",
+          "functionId": "role-permission-change-confirm",
+          "displayNameZh": "權限變更確認",
+          "displayNameEn": "Role Permission Change Confirm",
+          "functionSummary": "修改共用角色儲存前的確認彈窗：受影響帳號數與會失去編輯或指派能力的管理者；按鈕返回編輯／確認儲存。",
+          "variants": [
+            {
+              "page": "04_功能元件 / Feature Components",
+              "section": "Theme Unknown · Device Unknown",
+              "nodeId": "",
+              "nodeName": "[role-permission-change-confirm] 權限變更確認 / Role Permission Change Confirm",
+              "schemaVersion": 2,
+              "kind": "component",
+              "role": "component",
+              "canonicalId": "role-permission-change-confirm",
+              "canonicalFamilyId": "role-permission-change-confirm",
+              "functionId": "role-permission-change-confirm",
+              "variantKey": "unknown|unknown|default",
+              "displayNameZh": "權限變更確認",
+              "displayNameEn": "Role Permission Change Confirm",
+              "moduleZh": "系統帳號",
+              "moduleEn": "System Accounts",
+              "pageType": "Detail",
+              "viewport": "responsive",
+              "theme": "unknown",
+              "state": "default",
+              "reviewAction": "migrate",
+              "sourceLayerCandidate": "feature",
+              "sourceLayer": "feature",
+              "status": "approved",
+              "aiUsage": "allowed",
+              "legacySource": "Hub 07_候選 / 帳號管理 Key Screens 貼入 / 298:42649",
+              "sourceRef": {
+                "fileName": "系統帳號",
+                "pageName": "Handoff--角色管理列表 Key Screens",
+                "nodeId": ""
+              },
+              "aliases": [],
+              "functionSummary": "修改共用角色儲存前的確認彈窗：受影響帳號數與會失去編輯或指派能力的管理者；按鈕返回編輯／確認儲存。",
+              "aiReviewReason": "系統角色權限管理（2026-12-02）收錄；系統後台專用，平台後台版另有元件。",
+              "themeStrategy": "manual",
+              "themeSupport": "unknown",
+              "confidence": 0.85,
+              "evidence": [
+                "intake=2026-12-02；來源：系統帳號 Jr9k7HAjqWyydr5UQTzO10 角色管理頁、個人設定頁",
+                "approved=2026-12-02（Daigu 於資產總覽核准；RQ-2026-12-02-03）",
+                "manifest 手動補入，nodeId 待 BDHM 匯出 Hub 智庫時補上"
+              ],
+              "needsHumanReview": false,
+              "reviewStatus": "reviewed",
+              "figmaType": "COMPONENT_SET",
+              "componentKey": "",
+              "componentSetKey": "ba7a14fa4e692cd18de1ce8d614bdea67ca4954e",
+              "publishStatus": "NOT_CHECKED",
+              "componentSetPublishStatus": "NOT_CHECKED",
+              "publishStatusChecked": false,
+              "published": null,
+              "figmaUrl": "https://www.figma.com/design/UX9EY190SGnpNiowHlwiUB",
+              "componentProperties": {
+                "裝置": {
+                  "type": "VARIANT",
+                  "defaultValue": "PC&Tablet",
+                  "variantOptions": [
+                    "PC&Tablet",
+                    "Mobile"
+                  ]
+                },
+                "影響": {
+                  "type": "VARIANT",
+                  "defaultValue": "有管理者失去能力",
+                  "variantOptions": [
+                    "有管理者失去能力",
+                    "沒有管理者失去能力"
+                  ]
+                }
+              },
+              "variantOptions": [
+                {
+                  "name": "裝置",
+                  "type": "VARIANT",
+                  "defaultValue": "PC&Tablet",
+                  "variantOptions": [
+                    "PC&Tablet",
+                    "Mobile"
+                  ]
+                },
+                {
+                  "name": "影響",
+                  "type": "VARIANT",
+                  "defaultValue": "有管理者失去能力",
+                  "variantOptions": [
+                    "有管理者失去能力",
+                    "沒有管理者失去能力"
+                  ]
+                }
+              ]
+            }
+          ],
+          "aiUsage": "allowed"
+        },
+        {
+          "canonicalFamilyId": "role-delete-confirm",
+          "functionId": "role-delete-confirm",
+          "displayNameZh": "刪除角色確認",
+          "displayNameEn": "Role Delete Confirm",
+          "functionSummary": "刪除沒有帳號使用的角色前的再次確認：「確定要刪除角色「<名稱>」？」「刪除後無法復原，角色名稱可再次使用。」；按鈕取消／確認刪除。",
+          "variants": [
+            {
+              "page": "04_功能元件 / Feature Components",
+              "section": "Theme Unknown · Device Unknown",
+              "nodeId": "",
+              "nodeName": "[role-delete-confirm] 刪除角色確認 / Role Delete Confirm",
+              "schemaVersion": 2,
+              "kind": "component",
+              "role": "component",
+              "canonicalId": "role-delete-confirm",
+              "canonicalFamilyId": "role-delete-confirm",
+              "functionId": "role-delete-confirm",
+              "variantKey": "unknown|unknown|default",
+              "displayNameZh": "刪除角色確認",
+              "displayNameEn": "Role Delete Confirm",
+              "moduleZh": "系統帳號",
+              "moduleEn": "System Accounts",
+              "pageType": "Detail",
+              "viewport": "responsive",
+              "theme": "unknown",
+              "state": "default",
+              "reviewAction": "migrate",
+              "sourceLayerCandidate": "feature",
+              "sourceLayer": "feature",
+              "status": "approved",
+              "aiUsage": "allowed",
+              "legacySource": "Hub 07_候選 / 帳號管理 Key Screens 貼入 / 298:42649",
+              "sourceRef": {
+                "fileName": "系統帳號",
+                "pageName": "Handoff--角色管理列表 Key Screens",
+                "nodeId": ""
+              },
+              "aliases": [],
+              "functionSummary": "刪除沒有帳號使用的角色前的再次確認：「確定要刪除角色「<名稱>」？」「刪除後無法復原，角色名稱可再次使用。」；按鈕取消／確認刪除。",
+              "aiReviewReason": "系統角色權限管理（2026-12-02）收錄；系統後台專用，平台後台版另有元件。",
+              "themeStrategy": "manual",
+              "themeSupport": "unknown",
+              "confidence": 0.85,
+              "evidence": [
+                "intake=2026-12-02；來源：系統帳號 Jr9k7HAjqWyydr5UQTzO10 角色管理頁、個人設定頁",
+                "approved=2026-12-02（Daigu 於資產總覽核准；RQ-2026-12-02-03）",
+                "manifest 手動補入，nodeId 待 BDHM 匯出 Hub 智庫時補上"
+              ],
+              "needsHumanReview": false,
+              "reviewStatus": "reviewed",
+              "figmaType": "COMPONENT_SET",
+              "componentKey": "",
+              "componentSetKey": "fefdf9019a43af0044b3f7def29f5467f5e91e5a",
+              "publishStatus": "NOT_CHECKED",
+              "componentSetPublishStatus": "NOT_CHECKED",
+              "publishStatusChecked": false,
+              "published": null,
+              "figmaUrl": "https://www.figma.com/design/UX9EY190SGnpNiowHlwiUB",
+              "componentProperties": {
+                "裝置": {
+                  "type": "VARIANT",
+                  "defaultValue": "PC&Tablet",
+                  "variantOptions": [
+                    "PC&Tablet",
+                    "Mobile"
+                  ]
+                }
+              },
+              "variantOptions": [
+                {
+                  "name": "裝置",
+                  "type": "VARIANT",
+                  "defaultValue": "PC&Tablet",
+                  "variantOptions": [
+                    "PC&Tablet",
+                    "Mobile"
+                  ]
+                }
+              ]
+            }
+          ],
+          "aiUsage": "allowed"
+        },
+        {
+          "canonicalFamilyId": "system-role-permission-overview",
+          "functionId": "system-role-permission-overview",
+          "displayNameZh": "系統角色權限概況",
+          "displayNameEn": "System Role Permission Overview",
+          "functionSummary": "系統後台角色管理列表「顯示權限概況」時唯讀顯示該角色權限：16 個功能頁、58 項權限，可依啟用狀態篩選。",
+          "variants": [
+            {
+              "page": "04_功能元件 / Feature Components",
+              "section": "Theme Unknown · Device Unknown",
+              "nodeId": "",
+              "nodeName": "[system-role-permission-overview] 系統角色權限概況 / System Role Permission Overview",
+              "schemaVersion": 2,
+              "kind": "component",
+              "role": "component",
+              "canonicalId": "system-role-permission-overview",
+              "canonicalFamilyId": "system-role-permission-overview",
+              "functionId": "system-role-permission-overview",
+              "variantKey": "unknown|unknown|default",
+              "displayNameZh": "系統角色權限概況",
+              "displayNameEn": "System Role Permission Overview",
+              "moduleZh": "系統帳號",
+              "moduleEn": "System Accounts",
+              "pageType": "Detail",
+              "viewport": "responsive",
+              "theme": "unknown",
+              "state": "default",
+              "reviewAction": "migrate",
+              "sourceLayerCandidate": "feature",
+              "sourceLayer": "feature",
+              "status": "approved",
+              "aiUsage": "allowed",
+              "legacySource": "Hub 07_候選 / 帳號管理 Key Screens 貼入 / 298:42649",
+              "sourceRef": {
+                "fileName": "系統帳號",
+                "pageName": "Handoff--角色管理列表 Key Screens",
+                "nodeId": ""
+              },
+              "aliases": [],
+              "functionSummary": "系統後台角色管理列表「顯示權限概況」時唯讀顯示該角色權限：16 個功能頁、58 項權限，可依啟用狀態篩選。",
+              "aiReviewReason": "系統角色權限管理（2026-12-02）收錄；系統後台專用，平台後台版另有元件。",
+              "themeStrategy": "manual",
+              "themeSupport": "unknown",
+              "confidence": 0.85,
+              "evidence": [
+                "intake=2026-12-02；來源：系統帳號 Jr9k7HAjqWyydr5UQTzO10 角色管理頁、個人設定頁",
+                "approved=2026-12-02（Daigu 於資產總覽核准；RQ-2026-12-02-03）",
+                "manifest 手動補入，nodeId 待 BDHM 匯出 Hub 智庫時補上"
+              ],
+              "needsHumanReview": false,
+              "reviewStatus": "reviewed",
+              "figmaType": "COMPONENT_SET",
+              "componentKey": "",
+              "componentSetKey": "42912f8ce40439ba013acafa86e41f383b9f7046",
+              "publishStatus": "NOT_CHECKED",
+              "componentSetPublishStatus": "NOT_CHECKED",
+              "publishStatusChecked": false,
+              "published": null,
+              "figmaUrl": "https://www.figma.com/design/UX9EY190SGnpNiowHlwiUB",
+              "componentProperties": {
+                "裝置": {
+                  "type": "VARIANT",
+                  "defaultValue": "PC",
+                  "variantOptions": [
+                    "PC",
+                    "Tablet",
+                    "Mobile-選擇功能頁",
+                    "Mobile-權限概況"
+                  ]
+                }
+              },
+              "variantOptions": [
+                {
+                  "name": "裝置",
+                  "type": "VARIANT",
+                  "defaultValue": "PC",
+                  "variantOptions": [
+                    "PC",
+                    "Tablet",
+                    "Mobile-選擇功能頁",
+                    "Mobile-權限概況"
                   ]
                 }
               ]
@@ -127698,6 +128147,405 @@
           "variantOptions": [
             "default",
             "filled"
+          ]
+        }
+      ]
+    },
+    {
+      "page": "04_功能元件 / Feature Components",
+      "section": "Theme Unknown · Device Unknown",
+      "nodeId": "",
+      "nodeName": "[system-personal-permission-overview] 系統個人權限概況 / System Personal Permission Overview",
+      "schemaVersion": 2,
+      "kind": "component",
+      "role": "component",
+      "canonicalId": "system-personal-permission-overview",
+      "canonicalFamilyId": "system-personal-permission-overview",
+      "functionId": "system-personal-permission-overview",
+      "variantKey": "unknown|unknown|default",
+      "displayNameZh": "系統個人權限概況",
+      "displayNameEn": "System Personal Permission Overview",
+      "moduleZh": "系統帳號",
+      "moduleEn": "System Accounts",
+      "pageType": "Detail",
+      "viewport": "responsive",
+      "theme": "unknown",
+      "state": "default",
+      "reviewAction": "migrate",
+      "sourceLayerCandidate": "feature",
+      "sourceLayer": "feature",
+      "status": "approved",
+      "aiUsage": "allowed",
+      "legacySource": "Hub 07_候選 / 帳號管理 Key Screens 貼入 / 298:42649",
+      "sourceRef": {
+        "fileName": "系統帳號",
+        "pageName": "Handoff--角色管理列表 Key Screens",
+        "nodeId": ""
+      },
+      "aliases": [],
+      "functionSummary": "系統後台個人設定頁唯讀顯示目前帳號所屬角色的權限：16 個功能頁、58 項權限，可篩選全部／已全部啟用／部分啟用／尚未啟用。",
+      "aiReviewReason": "系統角色權限管理（2026-12-02）收錄；系統後台專用，平台後台版另有元件。",
+      "themeStrategy": "manual",
+      "themeSupport": "unknown",
+      "confidence": 0.85,
+      "evidence": [
+        "intake=2026-12-02；來源：系統帳號 Jr9k7HAjqWyydr5UQTzO10 角色管理頁、個人設定頁",
+        "approved=2026-12-02（Daigu 於資產總覽核准；RQ-2026-12-02-03）",
+        "manifest 手動補入，nodeId 待 BDHM 匯出 Hub 智庫時補上"
+      ],
+      "needsHumanReview": false,
+      "reviewStatus": "reviewed",
+      "figmaType": "COMPONENT_SET",
+      "componentKey": "",
+      "componentSetKey": "9a11a086b9bc37ef691c7a8e6644566015eb5315",
+      "publishStatus": "NOT_CHECKED",
+      "componentSetPublishStatus": "NOT_CHECKED",
+      "publishStatusChecked": false,
+      "published": null,
+      "figmaUrl": "https://www.figma.com/design/UX9EY190SGnpNiowHlwiUB",
+      "componentProperties": {
+        "裝置": {
+          "type": "VARIANT",
+          "defaultValue": "PC",
+          "variantOptions": [
+            "PC",
+            "Tablet",
+            "Mobile-選擇功能頁",
+            "Mobile-權限概況"
+          ]
+        }
+      },
+      "variantOptions": [
+        {
+          "name": "裝置",
+          "type": "VARIANT",
+          "defaultValue": "PC",
+          "variantOptions": [
+            "PC",
+            "Tablet",
+            "Mobile-選擇功能頁",
+            "Mobile-權限概況"
+          ]
+        }
+      ]
+    },
+    {
+      "page": "04_功能元件 / Feature Components",
+      "section": "Theme Unknown · Device Unknown",
+      "nodeId": "",
+      "nodeName": "[system-role-permission-settings] 系統角色權限設定 / System Role Permission Settings",
+      "schemaVersion": 2,
+      "kind": "component",
+      "role": "component",
+      "canonicalId": "system-role-permission-settings",
+      "canonicalFamilyId": "system-role-permission-settings",
+      "functionId": "system-role-permission-settings",
+      "variantKey": "unknown|unknown|default",
+      "displayNameZh": "系統角色權限設定",
+      "displayNameEn": "System Role Permission Settings",
+      "moduleZh": "系統帳號",
+      "moduleEn": "System Accounts",
+      "pageType": "Detail",
+      "viewport": "responsive",
+      "theme": "unknown",
+      "state": "default",
+      "reviewAction": "migrate",
+      "sourceLayerCandidate": "feature",
+      "sourceLayer": "feature",
+      "status": "approved",
+      "aiUsage": "allowed",
+      "legacySource": "Hub 07_候選 / 帳號管理 Key Screens 貼入 / 298:42649",
+      "sourceRef": {
+        "fileName": "系統帳號",
+        "pageName": "Handoff--角色管理列表 Key Screens",
+        "nodeId": ""
+      },
+      "aliases": [],
+      "functionSummary": "系統後台新增／修改角色時勾選功能權限：左側 7 個母選單 16 個功能頁，右側權限卡片逐項勾選（勾選操作連動「查看」），上方顯示總數與儲存狀態。",
+      "aiReviewReason": "系統角色權限管理（2026-12-02）收錄；系統後台專用，平台後台版另有元件。",
+      "themeStrategy": "manual",
+      "themeSupport": "unknown",
+      "confidence": 0.85,
+      "evidence": [
+        "intake=2026-12-02；來源：系統帳號 Jr9k7HAjqWyydr5UQTzO10 角色管理頁、個人設定頁",
+        "approved=2026-12-02（Daigu 於資產總覽核准；RQ-2026-12-02-03）",
+        "manifest 手動補入，nodeId 待 BDHM 匯出 Hub 智庫時補上"
+      ],
+      "needsHumanReview": false,
+      "reviewStatus": "reviewed",
+      "figmaType": "COMPONENT_SET",
+      "componentKey": "",
+      "componentSetKey": "ca680619eaada658786f21bece33ceac4f6751d2",
+      "publishStatus": "NOT_CHECKED",
+      "componentSetPublishStatus": "NOT_CHECKED",
+      "publishStatusChecked": false,
+      "published": null,
+      "figmaUrl": "https://www.figma.com/design/UX9EY190SGnpNiowHlwiUB",
+      "componentProperties": {
+        "裝置": {
+          "type": "VARIANT",
+          "defaultValue": "PC",
+          "variantOptions": [
+            "PC",
+            "Tablet",
+            "Mobile-選擇功能頁",
+            "Mobile-設定權限"
+          ]
+        }
+      },
+      "variantOptions": [
+        {
+          "name": "裝置",
+          "type": "VARIANT",
+          "defaultValue": "PC",
+          "variantOptions": [
+            "PC",
+            "Tablet",
+            "Mobile-選擇功能頁",
+            "Mobile-設定權限"
+          ]
+        }
+      ]
+    },
+    {
+      "page": "04_功能元件 / Feature Components",
+      "section": "Theme Unknown · Device Unknown",
+      "nodeId": "",
+      "nodeName": "[role-permission-change-confirm] 權限變更確認 / Role Permission Change Confirm",
+      "schemaVersion": 2,
+      "kind": "component",
+      "role": "component",
+      "canonicalId": "role-permission-change-confirm",
+      "canonicalFamilyId": "role-permission-change-confirm",
+      "functionId": "role-permission-change-confirm",
+      "variantKey": "unknown|unknown|default",
+      "displayNameZh": "權限變更確認",
+      "displayNameEn": "Role Permission Change Confirm",
+      "moduleZh": "系統帳號",
+      "moduleEn": "System Accounts",
+      "pageType": "Detail",
+      "viewport": "responsive",
+      "theme": "unknown",
+      "state": "default",
+      "reviewAction": "migrate",
+      "sourceLayerCandidate": "feature",
+      "sourceLayer": "feature",
+      "status": "approved",
+      "aiUsage": "allowed",
+      "legacySource": "Hub 07_候選 / 帳號管理 Key Screens 貼入 / 298:42649",
+      "sourceRef": {
+        "fileName": "系統帳號",
+        "pageName": "Handoff--角色管理列表 Key Screens",
+        "nodeId": ""
+      },
+      "aliases": [],
+      "functionSummary": "修改共用角色儲存前的確認彈窗：受影響帳號數與會失去編輯或指派能力的管理者；按鈕返回編輯／確認儲存。",
+      "aiReviewReason": "系統角色權限管理（2026-12-02）收錄；系統後台專用，平台後台版另有元件。",
+      "themeStrategy": "manual",
+      "themeSupport": "unknown",
+      "confidence": 0.85,
+      "evidence": [
+        "intake=2026-12-02；來源：系統帳號 Jr9k7HAjqWyydr5UQTzO10 角色管理頁、個人設定頁",
+        "approved=2026-12-02（Daigu 於資產總覽核准；RQ-2026-12-02-03）",
+        "manifest 手動補入，nodeId 待 BDHM 匯出 Hub 智庫時補上"
+      ],
+      "needsHumanReview": false,
+      "reviewStatus": "reviewed",
+      "figmaType": "COMPONENT_SET",
+      "componentKey": "",
+      "componentSetKey": "ba7a14fa4e692cd18de1ce8d614bdea67ca4954e",
+      "publishStatus": "NOT_CHECKED",
+      "componentSetPublishStatus": "NOT_CHECKED",
+      "publishStatusChecked": false,
+      "published": null,
+      "figmaUrl": "https://www.figma.com/design/UX9EY190SGnpNiowHlwiUB",
+      "componentProperties": {
+        "裝置": {
+          "type": "VARIANT",
+          "defaultValue": "PC&Tablet",
+          "variantOptions": [
+            "PC&Tablet",
+            "Mobile"
+          ]
+        },
+        "影響": {
+          "type": "VARIANT",
+          "defaultValue": "有管理者失去能力",
+          "variantOptions": [
+            "有管理者失去能力",
+            "沒有管理者失去能力"
+          ]
+        }
+      },
+      "variantOptions": [
+        {
+          "name": "裝置",
+          "type": "VARIANT",
+          "defaultValue": "PC&Tablet",
+          "variantOptions": [
+            "PC&Tablet",
+            "Mobile"
+          ]
+        },
+        {
+          "name": "影響",
+          "type": "VARIANT",
+          "defaultValue": "有管理者失去能力",
+          "variantOptions": [
+            "有管理者失去能力",
+            "沒有管理者失去能力"
+          ]
+        }
+      ]
+    },
+    {
+      "page": "04_功能元件 / Feature Components",
+      "section": "Theme Unknown · Device Unknown",
+      "nodeId": "",
+      "nodeName": "[role-delete-confirm] 刪除角色確認 / Role Delete Confirm",
+      "schemaVersion": 2,
+      "kind": "component",
+      "role": "component",
+      "canonicalId": "role-delete-confirm",
+      "canonicalFamilyId": "role-delete-confirm",
+      "functionId": "role-delete-confirm",
+      "variantKey": "unknown|unknown|default",
+      "displayNameZh": "刪除角色確認",
+      "displayNameEn": "Role Delete Confirm",
+      "moduleZh": "系統帳號",
+      "moduleEn": "System Accounts",
+      "pageType": "Detail",
+      "viewport": "responsive",
+      "theme": "unknown",
+      "state": "default",
+      "reviewAction": "migrate",
+      "sourceLayerCandidate": "feature",
+      "sourceLayer": "feature",
+      "status": "approved",
+      "aiUsage": "allowed",
+      "legacySource": "Hub 07_候選 / 帳號管理 Key Screens 貼入 / 298:42649",
+      "sourceRef": {
+        "fileName": "系統帳號",
+        "pageName": "Handoff--角色管理列表 Key Screens",
+        "nodeId": ""
+      },
+      "aliases": [],
+      "functionSummary": "刪除沒有帳號使用的角色前的再次確認：「確定要刪除角色「<名稱>」？」「刪除後無法復原，角色名稱可再次使用。」；按鈕取消／確認刪除。",
+      "aiReviewReason": "系統角色權限管理（2026-12-02）收錄；系統後台專用，平台後台版另有元件。",
+      "themeStrategy": "manual",
+      "themeSupport": "unknown",
+      "confidence": 0.85,
+      "evidence": [
+        "intake=2026-12-02；來源：系統帳號 Jr9k7HAjqWyydr5UQTzO10 角色管理頁、個人設定頁",
+        "approved=2026-12-02（Daigu 於資產總覽核准；RQ-2026-12-02-03）",
+        "manifest 手動補入，nodeId 待 BDHM 匯出 Hub 智庫時補上"
+      ],
+      "needsHumanReview": false,
+      "reviewStatus": "reviewed",
+      "figmaType": "COMPONENT_SET",
+      "componentKey": "",
+      "componentSetKey": "fefdf9019a43af0044b3f7def29f5467f5e91e5a",
+      "publishStatus": "NOT_CHECKED",
+      "componentSetPublishStatus": "NOT_CHECKED",
+      "publishStatusChecked": false,
+      "published": null,
+      "figmaUrl": "https://www.figma.com/design/UX9EY190SGnpNiowHlwiUB",
+      "componentProperties": {
+        "裝置": {
+          "type": "VARIANT",
+          "defaultValue": "PC&Tablet",
+          "variantOptions": [
+            "PC&Tablet",
+            "Mobile"
+          ]
+        }
+      },
+      "variantOptions": [
+        {
+          "name": "裝置",
+          "type": "VARIANT",
+          "defaultValue": "PC&Tablet",
+          "variantOptions": [
+            "PC&Tablet",
+            "Mobile"
+          ]
+        }
+      ]
+    },
+    {
+      "page": "04_功能元件 / Feature Components",
+      "section": "Theme Unknown · Device Unknown",
+      "nodeId": "",
+      "nodeName": "[system-role-permission-overview] 系統角色權限概況 / System Role Permission Overview",
+      "schemaVersion": 2,
+      "kind": "component",
+      "role": "component",
+      "canonicalId": "system-role-permission-overview",
+      "canonicalFamilyId": "system-role-permission-overview",
+      "functionId": "system-role-permission-overview",
+      "variantKey": "unknown|unknown|default",
+      "displayNameZh": "系統角色權限概況",
+      "displayNameEn": "System Role Permission Overview",
+      "moduleZh": "系統帳號",
+      "moduleEn": "System Accounts",
+      "pageType": "Detail",
+      "viewport": "responsive",
+      "theme": "unknown",
+      "state": "default",
+      "reviewAction": "migrate",
+      "sourceLayerCandidate": "feature",
+      "sourceLayer": "feature",
+      "status": "approved",
+      "aiUsage": "allowed",
+      "legacySource": "Hub 07_候選 / 帳號管理 Key Screens 貼入 / 298:42649",
+      "sourceRef": {
+        "fileName": "系統帳號",
+        "pageName": "Handoff--角色管理列表 Key Screens",
+        "nodeId": ""
+      },
+      "aliases": [],
+      "functionSummary": "系統後台角色管理列表「顯示權限概況」時唯讀顯示該角色權限：16 個功能頁、58 項權限，可依啟用狀態篩選。",
+      "aiReviewReason": "系統角色權限管理（2026-12-02）收錄；系統後台專用，平台後台版另有元件。",
+      "themeStrategy": "manual",
+      "themeSupport": "unknown",
+      "confidence": 0.85,
+      "evidence": [
+        "intake=2026-12-02；來源：系統帳號 Jr9k7HAjqWyydr5UQTzO10 角色管理頁、個人設定頁",
+        "approved=2026-12-02（Daigu 於資產總覽核准；RQ-2026-12-02-03）",
+        "manifest 手動補入，nodeId 待 BDHM 匯出 Hub 智庫時補上"
+      ],
+      "needsHumanReview": false,
+      "reviewStatus": "reviewed",
+      "figmaType": "COMPONENT_SET",
+      "componentKey": "",
+      "componentSetKey": "42912f8ce40439ba013acafa86e41f383b9f7046",
+      "publishStatus": "NOT_CHECKED",
+      "componentSetPublishStatus": "NOT_CHECKED",
+      "publishStatusChecked": false,
+      "published": null,
+      "figmaUrl": "https://www.figma.com/design/UX9EY190SGnpNiowHlwiUB",
+      "componentProperties": {
+        "裝置": {
+          "type": "VARIANT",
+          "defaultValue": "PC",
+          "variantOptions": [
+            "PC",
+            "Tablet",
+            "Mobile-選擇功能頁",
+            "Mobile-權限概況"
+          ]
+        }
+      },
+      "variantOptions": [
+        {
+          "name": "裝置",
+          "type": "VARIANT",
+          "defaultValue": "PC",
+          "variantOptions": [
+            "PC",
+            "Tablet",
+            "Mobile-選擇功能頁",
+            "Mobile-權限概況"
           ]
         }
       ]
