@@ -1,6 +1,6 @@
 # Backoffice Design Hub — AI／MCP 生成規則
 
-版本：v1.0.1
+版本：v1.0.2（2026-12-02：生成位置改為依設計師指定的交付稿與 Page 直接寫入）
 
 ## 目的
 
@@ -121,7 +121,7 @@ Shell Registry 是 Constructor X Foundation Library 的補充索引，不代表�
 - 建議放入 Core、Foundation，或只保留為畫面內區域元件。
 - 需要的 Variant、State、Device 與 Theme。
 
-新元件一律先放在 AI Sandbox 的 `90_新元件候選`，不得直接發布到正式 Library。
+新元件放在目標交付稿該頁的「元件--<功能>」Section，名稱加「（候選）」（未指定交付稿時放 AI Sandbox 的 `90_新元件候選`），不得直接發布到正式 Library；🔖 定版後走 Hub 收錄流程。
 
 ## 共用層（shared-pattern）canonicalId 治理
 
@@ -167,9 +167,12 @@ Shell Registry 是 Constructor X Foundation Library 的補充索引，不代表�
 
 ## 生成位置與修改限制
 
-- AI 只可寫入專用的 AI Sandbox 測試檔。
-- 不得直接修改 Core Library 或 Foundation Library 的 Main Component。
-- 不得直接寫入正式產品設計稿。
+- 設計師在任務中明確指定目標交付稿與 Page 時，AI 可直接寫入該交付稿：
+  - 只動指定的 Page；被取代的舊內容移到「_封存--<說明>」Section，不刪除。
+  - 插件（例如「換成 Hub」）正在處理同一份檔案時，不同時用 MCP 寫入。
+- 沒有指定交付稿與 Page 時，一律先寫入 AI Sandbox（`uiARlATOCfJ7mEiQHLZC9o`）。
+- 不得直接修改 Foundation Library（Constructor X - Core）的 Main Component；需要新增或修改 Variant 時先問設計師。
+- Backoffice Core Hub 的元件只在設計師要求時修改（見 backoffice-hub-maintenance 技能），改前截圖、改後比對；發布由設計師手動執行。
 - 不得刪除、搬移、重新命名既有 Library 元件。
 - 正式收錄、發布或替換元件必須由設計師人工確認。
 
@@ -180,7 +183,7 @@ Shell Registry 是 Constructor X Foundation Library 的補充索引，不代表�
 3. 若需求包含完整畫面框架，讀取 `shell-component-registry.json`，依 `assetId`、用途、`componentKey`／`componentSetKey` 與實際 Variant Options 建立 Shell 候選清單。
 4. Core 與 Shell 無法滿足最低單位元件需求時，讀取 Foundation 索引，建立 Button、Badge、Icon、Form 等候選清單。
 5. 生成前先提出「預計重用元件對照表」，至少列出來源層、識別碼、預計使用的 Variant，以及是否屬於共用層代用。
-6. 在 AI Sandbox 建立畫面，不得直接修改已發布 Library 的主元件。
+6. 在設計師指定的交付稿與 Page 建立畫面（未指定時用 AI Sandbox），不得直接修改已發布 Library 的主元件。
 7. 完成後檢查所有應重用項目是否為真正的 Library Instance，並確認沒有被 Detach、沒有自行重畫已有元件。
 8. 若 Core 元件存在 metadata 或結構問題，記錄到 `core/v1.0/review-queue.md`；若 Shell 元件缺少具名 Variant、公開 Property 或 Property 綁定異常，記錄到 `registry/v1.0/shell-review-queue.md`。只有 Core、Shell Registry 與 Foundation 全部查找失敗後，才能列為新元件候選。
 9. 輸出重用報告、共用層代用報告與新元件候選報告。

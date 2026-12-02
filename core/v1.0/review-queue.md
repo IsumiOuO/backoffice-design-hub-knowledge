@@ -58,6 +58,22 @@
   5. ✅ 82 個元件升級為 approved（2026-11-18，Daigu 確認）：8 個共用模式移到 `03_共用模式`，74 個功能元件移到 `04_功能元件 · 分頁 6`，依 Hub 版型放在各自的 `[canonicalId]` 分區內；`07_候選` 原分區 297:2 已移除。
 - 詳細對照表：Claude 專案文件 `claude/hub-intake-account-2026-11-17.md`。
 
+### RQ-2026-12-02-02：角色設置必填／唯讀 variant、本人角色唯讀畫面、Core 側欄子頁改名
+
+- 嚴重度：Medium
+- 狀態：Hub 已發布；Core 待發布；hub-manifest 待重新匯出
+- Hub：`account-role-selection-section`（298:42649）新增 6 個 variant：`輸入狀態=必填不可為空／唯讀` × 裝置 PC／Tablet／Mobile。
+- 交付稿（系統帳號 `Jr9k7HAjqWyydr5UQTzO10`，WF-6）：輸入欄位警示改用「必填不可為空」；新增「本人角色唯讀」畫面（Light／Dark × PC／Tablet／Mobile）。
+- Core 側欄：系統帳號子頁「身份組列表」改名「角色管理列表」；平台服務子頁改名「平台事件顯示管理列表」。`registry/v1.0/shell-component-registry.json`、`sidebar-navigation.md` 已同步。
+- 插件 v1.3.2：生成畫面新增 `system-account.roles`、`system.profile`，平台服務子頁改名（需 Core 發布後才能生效）。
+- 待辦：Daigu 發布 Core；用插件離線匯出重建 hub-manifest，帶入新 variant。
+
+### RQ-2026-12-02-01：ai-generation-rules v1.0.2 生成位置照實際做法改寫
+
+- 嚴重度：Low
+- 狀態：已完成
+- Daigu 確認：設計師指定交付稿與 Page 時，AI 直接寫入該交付稿（舊內容移到 `_封存--`，插件同時處理時不寫入）；未指定才寫 AI Sandbox。候選元件放交付稿「元件--<功能>」Section，未指定交付稿時放 AI Sandbox `90_新元件候選`。
+
 ### RQ-2026-12-01-02：事件表格 11→12、對帳報表改用 Hub、交付稿偏移修正
 
 - 嚴重度：Medium
