@@ -103,7 +103,7 @@
    - Dark：clone Light Section，依檔案中既有 Dark Section 的 `explicitVariableModes` 逐一 `setExplicitVariableModeForCollection`。
 2. `User Flows/Story-<功能>`：子 Section「User Flows」，step 卡片（標題文字＋觸發按鈕＋向下箭頭＋結果彈窗 PC&Tablet、Mobile）；結構照同檔既有 User Flow 的 step 複製。
 3. `元件--<功能>--Light`（＋`--Dark`）：攤開畫面實際使用的 Hub／Core 實例與候選元件。
-4. `畫面內容組件`：每個彈窗／下拉一個子 Section `<名稱>--Light`／`--Dark`，內含一個虛線框（dash 10/5、圓角 5、內距 20、間距 24），框名寫用到的元件。
+4. `畫面內容組件`：每個彈窗／下拉一個子 Section `<名稱>--Light`／`--Dark`，內含一個虛線框（dash 10/5、圓角 5、內距 20、間距 36，依畫布排版指南 §9；Daigu 2026-12-02 確認），框名寫用到的元件。
 5. `📌 userstory <後台> - <功能>`：JSON 提供文字段落（H／P），套 Core 文字樣式（Bold 700/12、Medium 500/12）。
 6. 快捷導覽：auto layout，用 Core「快捷導覽」元件；每項文字 `hyperlink={type:'NODE', value:<本頁 Section id>}`；放在所有 Section 上方。
 7. `archive`：舊 Section 移入 `_封存--<說明>`，放到頁面最右側。
