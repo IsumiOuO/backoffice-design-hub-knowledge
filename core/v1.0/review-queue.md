@@ -58,6 +58,26 @@
   5. ✅ 82 個元件升級為 approved（2026-11-18，Daigu 確認）：8 個共用模式移到 `03_共用模式`，74 個功能元件移到 `04_功能元件 · 分頁 6`，依 Hub 版型放在各自的 `[canonicalId]` 分區內；`07_候選` 原分區 297:2 已移除。
 - 詳細對照表：Claude 專案文件 `claude/hub-intake-account-2026-11-17.md`。
 
+### RQ-2026-12-02-03：系統角色權限 5 個候選元件收錄進 Hub
+
+- 嚴重度：Low
+- 狀態：已完成（2026-12-02，Hub 已發布）
+- 來源：系統帳號交付稿（Jr9k7HAjqWyydr5UQTzO10）角色管理頁、個人設定頁；以 BDHM v1.3.2 專案設計稿 → Migration Pack → 07_候選 → 掃描 Intake → 套用整理收錄，落在 `04_功能元件 / Feature Components` 主頁。
+- 收錄後逐 variant 比對尺寸、圖層類型數、文字內容，與來源完全一致；內層實例都連到 Hub 既有權限元件（permission-item、permission-menu-item、permission-save-status 等），沒有複本。
+- Daigu 在資產總覽核准：status=approved、aiUsage=allowed。
+
+| canonicalId | kind | key | 名稱 | 層級 | variants | 功能說明 |
+|---|---|---|---|---|---|---|
+| system-personal-permission-overview | set | 9a11a086b9bc37ef691c7a8e6644566015eb5315 | 系統個人權限概況 | feature | 裝置=PC／Tablet／Mobile-選擇功能頁／Mobile-權限概況 | 系統後台個人設定頁唯讀顯示目前帳號所屬角色的權限：16 個功能頁、58 項權限，可篩選全部／已全部啟用／部分啟用／尚未啟用。 |
+| system-role-permission-settings | set | ca680619eaada658786f21bece33ceac4f6751d2 | 系統角色權限設定 | feature | 裝置=PC／Tablet／Mobile-選擇功能頁／Mobile-設定權限 | 系統後台新增／修改角色時勾選功能權限：左側 7 個母選單 16 個功能頁，右側權限卡片逐項勾選（勾選操作連動「查看」），上方顯示總數與儲存狀態。 |
+| role-permission-change-confirm | set | ba7a14fa4e692cd18de1ce8d614bdea67ca4954e | 權限變更確認 | feature | 裝置=PC&Tablet／Mobile × 影響=有／沒有管理者失去能力 | 修改共用角色儲存前的確認彈窗：受影響帳號數與會失去編輯或指派能力的管理者；按鈕返回編輯／確認儲存。 |
+| role-delete-confirm | set | fefdf9019a43af0044b3f7def29f5467f5e91e5a | 刪除角色確認 | feature | 裝置=PC&Tablet／Mobile | 刪除沒有帳號使用的角色前的再次確認：「確定要刪除角色「<名稱>」？」「刪除後無法復原，角色名稱可再次使用。」；按鈕取消／確認刪除。 |
+| system-role-permission-overview | set | 42912f8ce40439ba013acafa86e41f383b9f7046 | 系統角色權限概況 | feature | 裝置=PC／Tablet／Mobile-選擇功能頁／Mobile-權限概況 | 系統後台角色管理列表「顯示權限概況」時唯讀顯示該角色權限：16 個功能頁、58 項權限，可依啟用狀態篩選。 |
+
+- 與既有元件的區分：`role-permission-settings`、`permission-overview-content`、`personal-permission-overview` 是平台後台版（功能清單不同）；`role-delete-result` 只有刪除後的成功／失敗結果。系統後台畫面一律用上表的 system-* 版本。
+- 待處理：5 個 Section 目前在「Theme Unknown · Device Unknown」分區，實際為 Light、多裝置；之後整理分區時移到 Light 分區。
+- repo：hub-manifest 已手動補入 5 筆（module `system-accounts`），nodeId 待下次「匯出 Hub 智庫」補上。
+
 ### RQ-2026-12-02-02：角色設置必填／唯讀 variant、本人角色唯讀畫面、Core 側欄子頁改名
 
 - 嚴重度：Medium

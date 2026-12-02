@@ -596,6 +596,11 @@
 | account-operation-result | account-operation-result | feature | approved | 04_功能元件 / Feature Components · 分頁 6 |
 | create-account-information | create-account-information | feature | approved | 04_功能元件 / Feature Components · 分頁 6 |
 | account-role-selection-section | account-role-selection-section | feature | approved | 04_功能元件 / Feature Components · 分頁 6 |
+| system-personal-permission-overview | system-personal-permission-overview | feature | approved | 04_功能元件 / Feature Components |
+| system-role-permission-settings | system-role-permission-settings | feature | approved | 04_功能元件 / Feature Components |
+| role-permission-change-confirm | role-permission-change-confirm | feature | approved | 04_功能元件 / Feature Components |
+| role-delete-confirm | role-delete-confirm | feature | approved | 04_功能元件 / Feature Components |
+| system-role-permission-overview | system-role-permission-overview | feature | approved | 04_功能元件 / Feature Components |
 | edit-account-information | edit-account-information | feature | approved | 04_功能元件 / Feature Components · 分頁 6 |
 | account-status-section | account-status-section | feature | approved | 04_功能元件 / Feature Components · 分頁 6 |
 | update-user-password | update-user-password | feature | approved | 04_功能元件 / Feature Components · 分頁 6 |
