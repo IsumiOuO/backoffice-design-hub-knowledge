@@ -58,6 +58,14 @@
   5. ✅ 82 個元件升級為 approved（2026-11-18，Daigu 確認）：8 個共用模式移到 `03_共用模式`，74 個功能元件移到 `04_功能元件 · 分頁 6`，依 Hub 版型放在各自的 `[canonicalId]` 分區內；`07_候選` 原分區 297:2 已移除。
 - 詳細對照表：Claude 專案文件 `claude/hub-intake-account-2026-11-17.md`。
 
+### RQ-2026-12-03-07：插件寫入沒有變化的值，造成 Hub 出現大量假「待發布」
+
+- 嚴重度：Medium
+- 狀態：待插件修正（併入 v1.4.0，`tools/bdhm/SPEC-v1.4.0.md` §9）
+- 現象：Hub 發布視窗累積 236 筆 Modified，大多不是本次修改。抽樣 8 筆比對已發布版本：7 筆完全相同，`review-dialog-data-cell` 只有寬度 255→256。
+- 根因：`code.js` 在套用整理、補功能說明、套用 AI 使用資格、核准 Family 時，沒有先和現值比較，就直接重寫 `node.description` 和 pluginData（已確認，例如 3745 行、5160～5205 行）；增量排版也可能對沒有變動的 Component Set 做 resize 或 layout。Figma 只要寫入就會把元件標成已修改。
+- 暫時處理：Daigu 先只發布本批 5 個元件；其餘約 228 筆經抽樣確認沒有實質差異，可以一次發布清空。插件修好之前，做批次核准或套用 AI 使用資格前，一律先搜尋縮小範圍。
+
 ### RQ-2026-12-03-05：插件「生成畫面」未依最新規則（Dark、表格 12px、規格未定預設）
 
 - 嚴重度：High
@@ -81,7 +89,7 @@
 ### RQ-2026-12-03-06：Hub `report-column-header` 新增站點／交易總額／交易筆數
 
 - 嚴重度：Low
-- 狀態：已在 Hub 修改，待 Daigu 發布
+- 狀態：已發布（2026-12-03）；營運總覽交付稿表頭改用新值待處理
 - 修改：`report-column-header`（03_共用模式，308:26602，shared-pattern）新增 3 個 variant 值，沿用既有樣式不改舊值：`類別=站點`（485:3447，複製「商戶」，靠左 60 寬）、`類別=交易總額`（485:3451）與 `類別=交易筆數`（485:3455，複製「投分」，靠右 170 寬）。set 描述補記。
 - 理由：平台後台營運總覽「站點表現」原本用「商戶」「投分」覆寫文字代用。依 shared-pattern 治理，以新增 variant 值處理，不改既有定義；Daigu 2026-12-03 確認。
 - 後續：發布後 hub-manifest 的 variantOptions 由插件離線匯出更新；營運總覽交付稿接受更新後改用新值（Claude 處理）；`type-values.md` 重新產生。
@@ -89,10 +97,10 @@
 ### RQ-2026-12-03-04：平台後台營運總覽第二步（候選元件、Hub 表頭 variant、插件缺口）
 
 - 嚴重度：Medium
-- 狀態：交付稿已完成第二步；候選元件待審核收錄
+- 狀態：交付稿已完成；5 個候選元件已收錄進 Hub（approved、allowed、已發布、已加入指紋索引，見 `handoff/2026-12-03-platform-overview/hub-intake-platform-overview-2026-12-03.md`）；待交付稿「換成 Hub」與 hub-manifest 離線匯出
 - 依據：`handoff/2026-12-03-platform-overview/`（SPEC、報告第六～十節、畫面 JSON、截圖）。
 - 交付稿：`JwNQ775zxGVF3ZKD1xG8Fo`，PC 10 張、Tablet／Mobile 各 7 張，Light／Dark 共 48 張；平台後台這頁例外做 Dark（Daigu 決定）。
-- 候選元件（待審核收進 Hub）：`overview-kpi-card`、`overview-update-status`、`overview-trend-chart`、`overview-table-skeleton`、`overview-trend-tooltip`。`overview-section-header` 不收（用插件 block＋text）。
+- 候選元件（已收錄，canonicalId 加 `platform-` 前綴）：`overview-kpi-card`、`overview-update-status`、`overview-trend-chart`、`overview-table-skeleton`、`overview-trend-tooltip`。`overview-section-header` 不收（用插件 block＋text）。
 - Hub 表頭新增 variant：見 RQ-2026-12-03-06。
 - 插件缺口：見 RQ-2026-12-03-05（併入 v1.4.0）。
 - 待產品確認：D-3、D-5、D-7、D-13、S-6-5、S-8-2（依 rules v1.0.6 預設做法，userstory 已寫假設）。
