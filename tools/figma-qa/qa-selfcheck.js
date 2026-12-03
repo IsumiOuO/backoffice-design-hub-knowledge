@@ -2,6 +2,7 @@
 //   A 段（整頁排版）：__PAGE__ 換成 Page ID。
 //   B 段（畫面細節）：__PAGE__ 換成 Page ID，SECTION_IDS 填 HM Section ID；一次 1～4 個，
 //     整頁一次跑會因節點太多而失敗（錯誤訊息只有 "[unsupported type]"）。
+// 2026-12-03 補：A 段裝置框溢出、B 段 7) 浮動操作欄。
 // 2026-12-02 由系統帳號交付稿的漏檢整理：頁首卡片未裁切、加畫面後沒重排導致重疊、遮罩不符畫面、Dark 遮罩顏色。
 
 // ===== A 段：排版不重疊、子層不超出 Section =====
@@ -17,6 +18,11 @@ for (const S of p.children.filter(c => c.type === 'SECTION')) {
     const L = s.children;
     for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) if (hit(L[i], L[j])) add('Section 內重疊', s.name.slice(0, 24) + '：' + L[i].name.slice(0, 16) + ' × ' + L[j].name.slice(0, 16));
     for (const c of L) if (c.x < 0 || c.y < 0 || c.x + c.width > s.width + 0.5 || c.y + c.height > s.height + 0.5) add('超出 Section', s.name.slice(0, 24) + '：' + c.name.slice(0, 16));
+    // 2026-12-03 補：裝置框（Section 內的 auto-layout 容器）寬度鎖死時，加畫面後會溢出壓到旁邊 Section。
+    for (const f of L.filter(c => c.type === 'FRAME' && c.layoutMode && c.layoutMode !== 'NONE' && !c.clipsContent)) {
+      const r = Math.max(0, ...f.children.filter(k => k.visible).map(k => k.x + k.width));
+      if (r > f.width + 0.5) add('裝置框內畫面溢出', s.name.slice(0, 24) + '：' + f.name.slice(0, 16) + '（框 ' + Math.round(f.width) + ' < 內容 ' + Math.round(r) + '，請改 Hug）');
+    }
   }
 }
 return { total: issues.length, issues: issues.slice(0, 60) };
@@ -72,6 +78,13 @@ for (const id of SECTION_IDS) {
       if (!a || a === dev || /button/i.test(a.name)) continue;
       const b = a.absoluteBoundingBox;
       if (rb.x + rb.width > b.x + b.width - a.paddingRight + 1) add('文字超出卡片內距', dev.name + ' ' + t.characters.slice(0, 16));
+    }
+    // 7) 浮動操作欄（2026-12-03 補）：表格右側 ABSOLUTE「操作」欄要貼齊同層表頭頂端、垂直約束 Top；
+    //    畫面加高或卡片撐滿後，約束 Bottom 會讓它掉到表格下方，看起來像多一欄。
+    for (const op of dev.findAll(n => n.layoutPositioning === 'ABSOLUTE' && /操作/.test(n.name) && n.type !== 'TEXT' && visibleIn(n, dev))) {
+      const hdr = op.parent.children.find(c => c !== op && /header/i.test(c.name) && c.layoutPositioning !== 'ABSOLUTE' && c.visible);
+      if (hdr && Math.abs(op.y - hdr.y) > 0.5) add('浮動操作欄沒對齊表頭', dev.name + ' ' + op.id + '（y ' + Math.round(op.y) + '，表頭 ' + Math.round(hdr.y) + '）');
+      if (hdr && op.constraints.vertical !== 'MIN') add('浮動操作欄垂直約束不是 Top', dev.name + ' ' + op.id);
     }
     // 6) 表格區底色（2026-12-03 補）：左側篩選欄 Sidebar 有底色時，同層的 Group（表格區）也要有底色，避免資料列下方露出灰底。
     for (const sb of dev.findAllWithCriteria({ types: ['FRAME'] }).filter(f => f.name === 'Sidebar' && f.parent && f.parent.layoutMode === 'HORIZONTAL' && f.fills !== figma.mixed && f.fills.length)) {
