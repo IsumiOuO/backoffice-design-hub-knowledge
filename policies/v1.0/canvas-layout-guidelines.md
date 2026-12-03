@@ -242,7 +242,7 @@ User Flow 應優先維護資訊關係，而不是追求所有間距數值一致�
 | 距離垂直滾動條 | 5.5 px |
 | Layout Positioning | Absolute |
 | Horizontal Constraint | Right / MAX |
-| Vertical Constraint | Bottom / MAX |
+| Vertical Constraint | Top / MIN（2026-12-03 改：原 Bottom／MAX，卡片撐高後操作欄會掉到表格下方） |
 | 頂部 | 與 Header 對齊 |
 | 底部 | 與最後一列對齊 |
 
