@@ -31,6 +31,9 @@
 - `create-role-information`／`edit-role-information` 提示文字改填滿＋換行（系統角色審查修正）。
 - Hub 累積約 228 筆插件造成的假「已修改」：抽樣 8 筆，7 筆與已發布版完全相同，review-dialog-data-cell 時間／金額格寬 255→256（1px）。根因與修正要求見 RQ-2026-12-03-05。
 
-## 待辦（Claude 端）
-- Daigu 在營運總覽稿跑「換成 Hub」後，檢查 kept 項目。
-- 營運總覽站點表格表頭改用 report-column-header 新值，移除文字覆寫。
+## 交付稿換成 Hub（已完成 2026-12-03 15:21）
+- 插件 v1.3.4「換成 Hub」：有效 Page = Key Screens 🔖v0.1.0-20260714；5 組 sets 全部 sourceRef+fingerprint 吻合，共換 437 個實例（61 個位於隱藏圖層未逐一比對），保留本地 0。執行前版本紀錄「BDHM 換成 Hub 前 2026-12-03 07:21」。
+- unmatched：overview-section-header（221 實例），依 D-6 保留本地。
+- Claude 複查：HM 內 kpi-card 240、update-status 56、trend-chart 48、table-skeleton 6 皆為 Hub 實例；整頁已無本地候選實例。
+- 站點表現表頭 144 個實例改用 report-column-header 新值 站點／交易總額／交易筆數，移除「商戶」「投分」文字覆寫；寬度不變，PC／Mobile／Dark 截圖確認。
+- 待 Daigu：插件「封存未使用的本地元件」封存 5 個已無人使用的本地候選元件。
