@@ -58,6 +58,15 @@
   5. ✅ 82 個元件升級為 approved（2026-11-18，Daigu 確認）：8 個共用模式移到 `03_共用模式`，74 個功能元件移到 `04_功能元件 · 分頁 6`，依 Hub 版型放在各自的 `[canonicalId]` 分區內；`07_候選` 原分區 297:2 已移除。
 - 詳細對照表：Claude 專案文件 `claude/hub-intake-account-2026-11-17.md`。
 
+### RQ-2026-12-03-08：「建立 Hub 指紋索引」看不出進度與結果
+
+- 嚴重度：Medium
+- 狀態：待插件修正（併入 v1.4.0，`tools/bdhm/SPEC-v1.4.0.md` §10）
+- 現象（v1.3.4，Hub 的 04_功能元件頁）：
+  1. 按下建立後，畫面只顯示「建立中…」，停在 1/1 好幾分鐘都沒有進度，看不出是還在跑還是卡住；也沒有取消鈕。
+  2. 重開插件後，看不出索引到底有沒有建好、涵蓋哪些 Page、什麼時候建的。
+  3. 只能回交付稿跑「產生替換計畫」，才能反推索引有效（這次 15:12 的索引其實已經建好）。
+
 ### RQ-2026-12-03-07：插件寫入沒有變化的值，造成 Hub 出現大量假「待發布」
 
 - 嚴重度：Medium
@@ -89,7 +98,7 @@
 ### RQ-2026-12-03-06：Hub `report-column-header` 新增站點／交易總額／交易筆數
 
 - 嚴重度：Low
-- 狀態：已發布（2026-12-03）；營運總覽交付稿表頭改用新值待處理
+- 狀態：已完成（2026-12-03）：已發布；營運總覽交付稿 144 個表頭實例已改用新值，移除文字覆寫
 - 修改：`report-column-header`（03_共用模式，308:26602，shared-pattern）新增 3 個 variant 值，沿用既有樣式不改舊值：`類別=站點`（485:3447，複製「商戶」，靠左 60 寬）、`類別=交易總額`（485:3451）與 `類別=交易筆數`（485:3455，複製「投分」，靠右 170 寬）。set 描述補記。
 - 理由：平台後台營運總覽「站點表現」原本用「商戶」「投分」覆寫文字代用。依 shared-pattern 治理，以新增 variant 值處理，不改既有定義；Daigu 2026-12-03 確認。
 - 後續：發布後 hub-manifest 的 variantOptions 由插件離線匯出更新；營運總覽交付稿接受更新後改用新值（Claude 處理）；`type-values.md` 重新產生。
@@ -97,7 +106,7 @@
 ### RQ-2026-12-03-04：平台後台營運總覽第二步（候選元件、Hub 表頭 variant、插件缺口）
 
 - 嚴重度：Medium
-- 狀態：交付稿已完成；5 個候選元件已收錄進 Hub（approved、allowed、已發布、已加入指紋索引，見 `handoff/2026-12-03-platform-overview/hub-intake-platform-overview-2026-12-03.md`）；待交付稿「換成 Hub」與 hub-manifest 離線匯出
+- 狀態：交付稿已完成；5 個候選元件已收錄進 Hub（approved、allowed、已發布、已加入指紋索引，見 `handoff/2026-12-03-platform-overview/hub-intake-platform-overview-2026-12-03.md`）；交付稿「換成 Hub」已完成（437 個實例，保留本地 0）；待 hub-manifest 離線匯出、封存 5 個已無人使用的本地候選元件
 - 依據：`handoff/2026-12-03-platform-overview/`（SPEC、報告第六～十節、畫面 JSON、截圖）。
 - 交付稿：`JwNQ775zxGVF3ZKD1xG8Fo`，PC 10 張、Tablet／Mobile 各 7 張，Light／Dark 共 48 張；平台後台這頁例外做 Dark（Daigu 決定）。
 - 候選元件（已收錄，canonicalId 加 `platform-` 前綴）：`overview-kpi-card`、`overview-update-status`、`overview-trend-chart`、`overview-table-skeleton`、`overview-trend-tooltip`。`overview-section-header` 不收（用插件 block＋text）。
