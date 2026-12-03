@@ -58,6 +58,18 @@
   5. ✅ 82 個元件升級為 approved（2026-11-18，Daigu 確認）：8 個共用模式移到 `03_共用模式`，74 個功能元件移到 `04_功能元件 · 分頁 6`，依 Hub 版型放在各自的 `[canonicalId]` 分區內；`07_候選` 原分區 297:2 已移除。
 - 詳細對照表：Claude 專案文件 `claude/hub-intake-account-2026-11-17.md`。
 
+### RQ-2026-12-03-04：平台後台營運總覽第二步（候選元件、Hub 表頭 variant、插件缺口）
+
+- 嚴重度：Medium
+- 狀態：交付稿已完成第二步；候選元件待審核收錄
+- 依據：`handoff/2026-12-03-platform-overview/`（SPEC、報告第六～十節、畫面 JSON、截圖）。
+- 交付稿：`JwNQ775zxGVF3ZKD1xG8Fo`，PC 10 張、Tablet／Mobile 各 7 張，Light／Dark 共 48 張；平台後台這頁例外做 Dark（Daigu 決定）。
+- 候選元件（待審核收進 Hub）：`overview-kpi-card`、`overview-update-status`、`overview-trend-chart`、`overview-table-skeleton`、`overview-trend-tooltip`。`overview-section-header` 不收（用插件 block＋text）。
+- Hub 待補：`report-column-header` 新增「站點／交易總額／交易筆數」variant，取代目前用「商戶」「投分」variant 覆寫文字的做法。
+- 插件缺口（列入 v1.4.0）：畫面 JSON 的 `table` 用 DataTable（10px），不符 12px 規範，應改用 Hub `report-column-header`／`report-identifier-and-value`；不支援 Light／Dark 成對生成；`component` 節點的 `ref` 只能指向同頁候選元件。這次因此改用 MCP 直接補完，JSON 只作為結構紀錄。
+- 待產品確認：D-3、D-5、D-7、D-13、S-6-5、S-8-2（依 rules v1.0.6 預設做法，userstory 已寫假設）。
+- 自查腳本：`qa-selfcheck.js` B 段新增「平台後台禁用詞」。
+
 ### RQ-2026-12-03-03：系統帳號交付稿第二輪審核修正
 
 - 嚴重度：Medium
