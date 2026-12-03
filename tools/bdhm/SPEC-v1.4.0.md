@@ -184,6 +184,10 @@
 - 文字超出所在按鈕／儲存格寬度（裁切）
 - Mobile 頁首按鈕組：兩顆時寬度相等、合計等於容器寬
 - PC 畫面高度不足 900，或空狀態沒有在內容區置中
+- 遮罩顏色不符主題（Light `Black/black-alpha-30`、Dark `Black/black-alpha-60`）或未綁變數
+- 有框線＋圓角的卡片外框未開 Clip content（頁首卡片）
+- 同一畫面 PC／Tablet／Mobile 的頁首外框（框線、圓角、Clip、填色）與 header 設定不一致
+- 以上檢查的 MCP 版本見 `tools/figma-qa/qa-selfcheck.js`，實作時直接移植
 
 ## 6. 驗收測試
 

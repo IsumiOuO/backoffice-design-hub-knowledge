@@ -1,6 +1,6 @@
 # Backoffice Design Hub — AI／MCP 生成規則
 
-版本：v1.0.3（2026-12-02：畫布排版改依 canvas-layout-guidelines.md；生成位置依設計師指定的交付稿與 Page 直接寫入）
+版本：v1.0.4（2026-12-03：新增生成後自我檢查、Dark 遮罩、卡片外框裁切；v1.0.3 起畫布排版依 canvas-layout-guidelines.md）
 
 ## 目的
 
@@ -222,6 +222,7 @@ Shell Registry 是 Constructor X Foundation Library 的補充索引，不代表�
 
 ### 版面細則
 
+- 有框線＋圓角的卡片外框（例：頁首卡片 Content，裡面放 Core header），一律開 Clip content（`clipsContent=true`），三個裝置都一樣；否則 header 的白底會蓋住圓角與框線，看起來是直角無框。
 - PC 畫面最小 1600×900：內容不足時畫面固定 900、主內容區 FILL 讓卡片延伸到 Footer 上方，空狀態等提示在內容區水平垂直置中；超過 900 照實際高度並在回報中標出（Daigu 2026-12-02）。Tablet／Mobile 照內容高度。
 - Mobile 彈窗按鈕一律滿版（`layoutSizingHorizontal=FILL`，兩顆時平分），會比 PC／平板寬，屬 Daigu 規範。
 - Mobile 頁首用 Core header `裝置=Mobile` 內建的列（例：`Show 審核人--Mobile`），不在實例外另外加框。
@@ -243,9 +244,24 @@ Shell Registry 是 Constructor X Foundation Library 的補充索引，不代表�
 
 - 彈窗、Tooltip、「操作」浮動欄一律絕對定位，不能留在排版流裡（Footer 後面不可有自動排列的彈窗）。
 - 遮罩（overlay）等於畫面大小、位置 0,0；彈窗置中。彈窗比畫面高時，畫面改固定高度（彈窗高 + 80），Content 設 FILL，再置中。
+- 遮罩顏色：Light 用 `Black/black-alpha-30`，Dark 用 `Black/black-alpha-60`（比 Light 深）。一律綁變數，不寫死色碼。（Daigu 2026-12-02）
 - 「操作」浮動欄的頂端對齊表頭，高度等於可見列的總高；X 位置與約束依 canvas-layout-guidelines §13（距表格右側 16、距捲軸 5.5、Right／Bottom MAX）。
 - Tooltip 放在對應 ⓘ 圖示正下方 8 px、左緣對齊圖示；被捲出畫面的欄位，Tooltip 靠右放在表頭下方。
 - 例外：遮罩刻意從導覽列下方開始的畫面（例：事件設置「參數說明」）保留原樣。
+
+### 生成後自我檢查（每次改完都跑，不等設計師提醒）
+
+改動任何畫面、Grid、Section 之後，回報前必須跑完以下檢查，結果寫進回報；有問題先修再回報：
+
+1. **排版不重疊**：頁面頂層、每個 Section（含裝置 Section 與 HM 外層）的子層兩兩不重疊；每個子層都在父 Section 範圍內（不超出右邊、下方）。新增或加高畫面後，要依 canvas-layout-guidelines 重新排版裝置 Section（內距 100、裝置間距 36、Light／Dark 128），再檢查外層與頂層。
+2. **跨裝置一致**：同一畫面的 PC／Tablet／Mobile 逐項比對頁首外框的框線、圓角、Clip content、填色，以及 header 的裝置版本與按鈕開關；只允許設計稿規定的差異（例：Mobile 按鈕改在頁首下方滿版）。
+3. **遮罩與彈窗**：彈窗 ABSOLUTE、遮罩＝畫面大小且位置 0,0、遮罩顏色依主題、彈窗依 min(畫面高, 1000／Mobile 800) 置中。
+4. **佔位字**：掃所有可見文字，不可有 YYYY、MM、DD、name、mail、帳號類別、「審核時間：」這類預留字。
+5. **按鈕**：文字不被裁切；Mobile 兩顆按鈕寬度相等且合計＝按鈕列寬。
+6. **PC 尺寸**：PC 畫面至少 1600×900。
+7. **對照基底稿**：從既有設計稿改編的畫面，逐實例比對基底稿的元件、variant、開關屬性、寬度設定、陰影、重複列的交錯（插件 v1.4.0「對照基底稿」完成前，用 MCP 唯讀抓屬性比對）。
+
+檢查腳本：`tools/figma-qa/qa-selfcheck.js`（use_figma 唯讀）。A 段整頁排版一次跑；B 段畫面細節一次 1～4 個 HM Section，整頁一次跑會因節點太多失敗（錯誤只顯示 "[unsupported type]"）。
 
 ### 生成後的規格對照
 
