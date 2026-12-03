@@ -53,6 +53,10 @@ for (const id of SECTION_IDS) {
       if (!/^(YYYY|MM|DD|name|mail|帳號類別)$|審核時間：/.test(t.characters)) continue;
       if (visibleIn(t, dev)) add('佔位字', dev.name + ' ' + t.characters.slice(0, 16));
     }
+    // 3b) 平台後台禁用詞（2026-12-03 補，營運總覽）：Section 名稱含「平台後台」時，可見文字不可出現審核、待審、商戶、未計入。
+    if (/平台後台/.test(S.name)) for (const t of dev.findAllWithCriteria({ types: ['TEXT'] })) {
+      if (/審核|待審|商戶|未計入/.test(t.characters) && visibleIn(t, dev)) add('平台後台禁用詞', dev.name + ' ' + t.characters.slice(0, 16));
+    }
     // 4) PC 至少 900；Mobile 兩顆按鈕等寬
     for (const f of dev.findAllWithCriteria({ types: ['FRAME'] })) {
       if (f.name === 'PC' && Math.round(f.width) === 1600 && f.parent.type !== 'INSTANCE' && f.height < 900) add('PC 低於 900', f.id);

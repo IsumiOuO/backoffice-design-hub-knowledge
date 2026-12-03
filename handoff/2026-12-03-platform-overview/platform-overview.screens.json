@@ -1,0 +1,2828 @@
+[
+ {
+  "name": "營運總覽 — 今日",
+  "page": "platform.overview",
+  "devices": [
+   "pc",
+   "tablet",
+   "mobile"
+  ],
+  "shell": {
+   "type": "platform-backend",
+   "width": 1600,
+   "appTitle": "平台後台",
+   "user": {
+    "name": "pa_manager",
+    "mail": "pa_manager@example.com",
+    "role": "平台A｜營運主管"
+   }
+  },
+  "children": [
+   {
+    "type": "card",
+    "direction": "column",
+    "children": [
+     {
+      "type": "text",
+      "text": "營運總覽供營運觀察，正式對帳以對帳月報為準",
+      "style": "caption"
+     },
+     {
+      "type": "block",
+      "name": "玩家概況",
+      "children": [
+       {
+        "type": "text",
+        "text": "玩家概況",
+        "style": "section-title"
+       },
+       {
+        "type": "row",
+        "gap": 16,
+        "stack": [
+         "mobile"
+        ],
+        "children": [
+         {
+          "type": "component",
+          "ref": "overview-kpi-card（候選）",
+          "variant": {
+           "狀態": "Default"
+          },
+          "props": {
+           "項目": "總玩家數",
+           "數值": "12,800",
+           "說明": "截至前一日 · UTC+0",
+           "顯示說明": true
+          },
+          "width": {
+           "pc": 280,
+           "tablet": "fill",
+           "mobile": "fill"
+          }
+         },
+         {
+          "type": "component",
+          "ref": "overview-kpi-card（候選）",
+          "variant": {
+           "狀態": "Default"
+          },
+          "props": {
+           "項目": "當日新增玩家數",
+           "數值": "36",
+           "說明": "當日首次進入 · 每 5 分鐘更新",
+           "顯示說明": true
+          },
+          "width": {
+           "pc": 280,
+           "tablet": "fill",
+           "mobile": "fill"
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "type": "row",
+      "justify": "between",
+      "align": "end",
+      "stack": [
+       "mobile"
+      ],
+      "children": [
+       {
+        "type": "select",
+        "label": "統計日期",
+        "value": "今日（UTC+0）"
+       },
+       {
+        "type": "component",
+        "ref": "overview-update-status（候選）",
+        "variant": {
+         "狀態": "Default"
+        },
+        "texts": {
+         "文字": "資料更新：2026-11-09 14:00 UTC+0"
+        }
+       }
+      ]
+     },
+     {
+      "type": "block",
+      "name": "營運概況",
+      "children": [
+       {
+        "type": "text",
+        "text": "營運概況",
+        "style": "section-title"
+       },
+       {
+        "type": "text",
+        "text": "今日 · UTC+0",
+        "style": "caption"
+       },
+       {
+        "type": "row",
+        "gap": 16,
+        "stack": [
+         "mobile"
+        ],
+        "children": [
+         {
+          "type": "component",
+          "ref": "overview-kpi-card（候選）",
+          "variant": {
+           "狀態": "Default"
+          },
+          "props": {
+           "項目": "交易總額",
+           "數值": "111,900.00",
+           "說明": "U",
+           "顯示說明": true
+          },
+          "width": {
+           "pc": 280,
+           "tablet": "fill",
+           "mobile": "fill"
+          }
+         },
+         {
+          "type": "component",
+          "ref": "overview-kpi-card（候選）",
+          "variant": {
+           "狀態": "Default"
+          },
+          "props": {
+           "項目": "交易筆數",
+           "數值": "2,794",
+           "說明": "筆",
+           "顯示說明": true
+          },
+          "width": {
+           "pc": 280,
+           "tablet": "fill",
+           "mobile": "fill"
+          }
+         },
+         {
+          "type": "component",
+          "ref": "overview-kpi-card（候選）",
+          "variant": {
+           "狀態": "Default"
+          },
+          "props": {
+           "項目": "手續費",
+           "數值": "1,141.38",
+           "說明": "依結算時間 · U",
+           "顯示說明": true
+          },
+          "width": {
+           "pc": 280,
+           "tablet": "fill",
+           "mobile": "fill"
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "type": "block",
+      "name": "趨勢圖",
+      "children": [
+       {
+        "type": "text",
+        "text": "趨勢圖",
+        "style": "section-title"
+       },
+       {
+        "type": "text",
+        "text": "今日 · UTC+0　｜　截至 14:00　｜　交易總額（U）",
+        "style": "caption"
+       },
+       {
+        "type": "component",
+        "ref": "overview-trend-chart（候選）",
+        "variant": {
+         "區間": "今日",
+         "狀態": "Default"
+        },
+        "variantByDevice": {
+         "pc": {
+          "裝置": "PC"
+         },
+         "tablet": {
+          "裝置": "PC"
+         },
+         "mobile": {
+          "裝置": "Mobile"
+         }
+        },
+        "width": "fill"
+       }
+      ]
+     },
+     {
+      "type": "block",
+      "name": "站點表現",
+      "children": [
+       {
+        "type": "text",
+        "text": "站點表現",
+        "style": "section-title"
+       },
+       {
+        "type": "text",
+        "text": "今日 · UTC+0　｜　金額單位：U",
+        "style": "caption"
+       },
+       {
+        "type": "table",
+        "striped": false,
+        "minColWidth": 72,
+        "columns": [
+         {
+          "key": "site",
+          "title": "站點",
+          "kind": "text"
+         },
+         {
+          "key": "amt",
+          "title": "交易總額",
+          "kind": "number"
+         },
+         {
+          "key": "cnt",
+          "title": "交易筆數",
+          "kind": "number"
+         }
+        ],
+        "rows": [
+         {
+          "site": "站點 A",
+          "amt": "58,188.00",
+          "cnt": "1,455"
+         },
+         {
+          "site": "站點 B",
+          "amt": "33,570.00",
+          "cnt": "838"
+         },
+         {
+          "site": "站點 C",
+          "amt": "20,142.00",
+          "cnt": "501"
+         },
+         {
+          "site": "站點 D",
+          "amt": "0.00",
+          "cnt": "0"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "營運總覽 — 昨日",
+  "page": "platform.overview",
+  "devices": [
+   "pc"
+  ],
+  "shell": {
+   "type": "platform-backend",
+   "width": 1600,
+   "appTitle": "平台後台",
+   "user": {
+    "name": "pa_manager",
+    "mail": "pa_manager@example.com",
+    "role": "平台A｜營運主管"
+   }
+  },
+  "children": [
+   {
+    "type": "card",
+    "direction": "column",
+    "children": [
+     {
+      "type": "text",
+      "text": "營運總覽供營運觀察，正式對帳以對帳月報為準",
+      "style": "caption"
+     },
+     {
+      "type": "block",
+      "name": "玩家概況",
+      "children": [
+       {
+        "type": "text",
+        "text": "玩家概況",
+        "style": "section-title"
+       },
+       {
+        "type": "row",
+        "gap": 16,
+        "stack": [
+         "mobile"
+        ],
+        "children": [
+         {
+          "type": "component",
+          "ref": "overview-kpi-card（候選）",
+          "variant": {
+           "狀態": "Default"
+          },
+          "props": {
+           "項目": "總玩家數",
+           "數值": "12,800",
+           "說明": "截至前一日 · UTC+0",
+           "顯示說明": true
+          },
+          "width": {
+           "pc": 280,
+           "tablet": "fill",
+           "mobile": "fill"
+          }
+         },
+         {
+          "type": "component",
+          "ref": "overview-kpi-card（候選）",
+          "variant": {
+           "狀態": "Default"
+          },
+          "props": {
+           "項目": "當日新增玩家數",
+           "數值": "36",
+           "說明": "當日首次進入 · 每 5 分鐘更新",
+           "顯示說明": true
+          },
+          "width": {
+           "pc": 280,
+           "tablet": "fill",
+           "mobile": "fill"
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "type": "row",
+      "justify": "between",
+      "align": "end",
+      "stack": [
+       "mobile"
+      ],
+      "children": [
+       {
+        "type": "select",
+        "label": "統計日期",
+        "value": "昨日（UTC+0）"
+       },
+       {
+        "type": "component",
+        "ref": "overview-update-status（候選）",
+        "variant": {
+         "狀態": "Default"
+        },
+        "texts": {
+         "文字": "資料更新：2026-11-09 14:00 UTC+0"
+        }
+       }
+      ]
+     },
+     {
+      "type": "block",
+      "name": "營運概況",
+      "children": [
+       {
+        "type": "text",
+        "text": "營運概況",
+        "style": "section-title"
+       },
+       {
+        "type": "text",
+        "text": "昨日 · UTC+0",
+        "style": "caption"
+       },
+       {
+        "type": "row",
+        "gap": 16,
+        "stack": [
+         "mobile"
+        ],
+        "children": [
+         {
+          "type": "component",
+          "ref": "overview-kpi-card（候選）",
+          "variant": {
+           "狀態": "Default"
+          },
+          "props": {
+           "項目": "交易總額",
+           "數值": "207,400.00",
+           "說明": "U",
+           "顯示說明": true
+          },
+          "width": {
+           "pc": 280,
+           "tablet": "fill",
+           "mobile": "fill"
+          }
+         },
+         {
+          "type": "component",
+          "ref": "overview-kpi-card（候選）",
+          "variant": {
+           "狀態": "Default"
+          },
+          "props": {
+           "項目": "交易筆數",
+           "數值": "5,189",
+           "說明": "筆",
+           "顯示說明": true
+          },
+          "width": {
+           "pc": 280,
+           "tablet": "fill",
+           "mobile": "fill"
+          }
+         },
+         {
+          "type": "component",
+          "ref": "overview-kpi-card（候選）",
+          "variant": {
+           "狀態": "Default"
+          },
+          "props": {
+           "項目": "手續費",
+           "數值": "1,891.77",
+           "說明": "依結算時間 · U",
+           "顯示說明": true
+          },
+          "width": {
+           "pc": 280,
+           "tablet": "fill",
+           "mobile": "fill"
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "type": "block",
+      "name": "趨勢圖",
+      "children": [
+       {
+        "type": "text",
+        "text": "趨勢圖",
+        "style": "section-title"
+       },
+       {
+        "type": "text",
+        "text": "昨日 · UTC+0　｜　11/08 全日　｜　交易總額（U）",
+        "style": "caption"
+       },
+       {
+        "type": "component",
+        "ref": "overview-trend-chart（候選）",
+        "variant": {
+         "區間": "昨日",
+         "狀態": "Default"
+        },
+        "variantByDevice": {
+         "pc": {
+          "裝置": "PC"
+         },
+         "tablet": {
+          "裝置": "PC"
+         },
+         "mobile": {
+          "裝置": "Mobile"
+         }
+        },
+        "width": "fill"
+       }
+      ]
+     },
+     {
+      "type": "block",
+      "name": "站點表現",
+      "children": [
+       {
+        "type": "text",
+        "text": "站點表現",
+        "style": "section-title"
+       },
+       {
+        "type": "text",
+        "text": "昨日 · UTC+0　｜　金額單位：U",
+        "style": "caption"
+       },
+       {
+        "type": "table",
+        "striped": false,
+        "minColWidth": 72,
+        "columns": [
+         {
+          "key": "site",
+          "title": "站點",
+          "kind": "text"
+         },
+         {
+          "key": "amt",
+          "title": "交易總額",
+          "kind": "number"
+         },
+         {
+          "key": "cnt",
+          "title": "交易筆數",
+          "kind": "number"
+         }
+        ],
+        "rows": [
+         {
+          "site": "站點 A",
+          "amt": "103,700.00",
+          "cnt": "2,594"
+         },
+         {
+          "site": "站點 B",
+          "amt": "60,146.00",
+          "cnt": "1,504"
+         },
+         {
+          "site": "站點 C",
+          "amt": "37,332.00",
+          "cnt": "934"
+         },
+         {
+          "site": "站點 D",
+          "amt": "6,222.00",
+          "cnt": "157"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "營運總覽 — 近 7 日",
+  "page": "platform.overview",
+  "devices": [
+   "pc"
+  ],
+  "shell": {
+   "type": "platform-backend",
+   "width": 1600,
+   "appTitle": "平台後台",
+   "user": {
+    "name": "pa_manager",
+    "mail": "pa_manager@example.com",
+    "role": "平台A｜營運主管"
+   }
+  },
+  "children": [
+   {
+    "type": "card",
+    "direction": "column",
+    "children": [
+     {
+      "type": "text",
+      "text": "營運總覽供營運觀察，正式對帳以對帳月報為準",
+      "style": "caption"
+     },
+     {
+      "type": "block",
+      "name": "玩家概況",
+      "children": [
+       {
+        "type": "text",
+        "text": "玩家概況",
+        "style": "section-title"
+       },
+       {
+        "type": "row",
+        "gap": 16,
+        "stack": [
+         "mobile"
+        ],
+        "children": [
+         {
+          "type": "component",
+          "ref": "overview-kpi-card（候選）",
+          "variant": {
+           "狀態": "Default"
+          },
+          "props": {
+           "項目": "總玩家數",
+           "數值": "12,800",
+           "說明": "截至前一日 · UTC+0",
+           "顯示說明": true
+          },
+          "width": {
+           "pc": 280,
+           "tablet": "fill",
+           "mobile": "fill"
+          }
+         },
+         {
+          "type": "component",
+          "ref": "overview-kpi-card（候選）",
+          "variant": {
+           "狀態": "Default"
+          },
+          "props": {
+           "項目": "當日新增玩家數",
+           "數值": "36",
+           "說明": "當日首次進入 · 每 5 分鐘更新",
+           "顯示說明": true
+          },
+          "width": {
+           "pc": 280,
+           "tablet": "fill",
+           "mobile": "fill"
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "type": "row",
+      "justify": "between",
+      "align": "end",
+      "stack": [
+       "mobile"
+      ],
+      "children": [
+       {
+        "type": "select",
+        "label": "統計日期",
+        "value": "近 7 日（UTC+0）"
+       },
+       {
+        "type": "component",
+        "ref": "overview-update-status（候選）",
+        "variant": {
+         "狀態": "Default"
+        },
+        "texts": {
+         "文字": "資料更新：2026-11-09 14:00 UTC+0"
+        }
+       }
+      ]
+     },
+     {
+      "type": "block",
+      "name": "營運概況",
+      "children": [
+       {
+        "type": "text",
+        "text": "營運概況",
+        "style": "section-title"
+       },
+       {
+        "type": "text",
+        "text": "近 7 日 · UTC+0",
+        "style": "caption"
+       },
+       {
+        "type": "row",
+        "gap": 16,
+        "stack": [
+         "mobile"
+        ],
+        "children": [
+         {
+          "type": "component",
+          "ref": "overview-kpi-card（候選）",
+          "variant": {
+           "狀態": "Default"
+          },
+          "props": {
+           "項目": "交易總額",
+           "數值": "1,289,488.25",
+           "說明": "U",
+           "顯示說明": true
+          },
+          "width": {
+           "pc": 280,
+           "tablet": "fill",
+           "mobile": "fill"
+          }
+         },
+         {
+          "type": "component",
+          "ref": "overview-kpi-card（候選）",
+          "variant": {
+           "狀態": "Default"
+          },
+          "props": {
+           "項目": "交易筆數",
+           "數值": "32,238",
+           "說明": "筆",
+           "顯示說明": true
+          },
+          "width": {
+           "pc": 280,
+           "tablet": "fill",
+           "mobile": "fill"
+          }
+         },
+         {
+          "type": "component",
+          "ref": "overview-kpi-card（候選）",
+          "variant": {
+           "狀態": "Default"
+          },
+          "props": {
+           "項目": "手續費",
+           "數值": "13,080.69",
+           "說明": "依結算時間 · U",
+           "顯示說明": true
+          },
+          "width": {
+           "pc": 280,
+           "tablet": "fill",
+           "mobile": "fill"
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "type": "block",
+      "name": "趨勢圖",
+      "children": [
+       {
+        "type": "text",
+        "text": "趨勢圖",
+        "style": "section-title"
+       },
+       {
+        "type": "text",
+        "text": "近 7 日 · UTC+0　｜　11/03 00:00 至 11/09 14:00　｜　交易總額（U）",
+        "style": "caption"
+       },
+       {
+        "type": "component",
+        "ref": "overview-trend-chart（候選）",
+        "variant": {
+         "區間": "近7日",
+         "狀態": "Default"
+        },
+        "variantByDevice": {
+         "pc": {
+          "裝置": "PC"
+         },
+         "tablet": {
+          "裝置": "PC"
+         },
+         "mobile": {
+          "裝置": "Mobile"
+         }
+        },
+        "width": "fill"
+       }
+      ]
+     },
+     {
+      "type": "block",
+      "name": "站點表現",
+      "children": [
+       {
+        "type": "text",
+        "text": "站點表現",
+        "style": "section-title"
+       },
+       {
+        "type": "text",
+        "text": "近 7 日 · UTC+0　｜　金額單位：U",
+        "style": "caption"
+       },
+       {
+        "type": "table",
+        "striped": false,
+        "minColWidth": 72,
+        "columns": [
+         {
+          "key": "site",
+          "title": "站點",
+          "kind": "text"
+         },
+         {
+          "key": "amt",
+          "title": "交易總額",
+          "kind": "number"
+         },
+         {
+          "key": "cnt",
+          "title": "交易筆數",
+          "kind": "number"
+         }
+        ],
+        "rows": [
+         {
+          "site": "站點 A",
+          "amt": "644,586.18",
+          "cnt": "16,117"
+         },
+         {
+          "site": "站點 B",
+          "amt": "384,772.48",
+          "cnt": "9,618"
+         },
+         {
+          "site": "站點 C",
+          "amt": "222,406.00",
+          "cnt": "5,558"
+         },
+         {
+          "site": "站點 D",
+          "amt": "37,723.59",
+          "cnt": "945"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "營運總覽 — 近 30 日",
+  "page": "platform.overview",
+  "devices": [
+   "pc",
+   "tablet",
+   "mobile"
+  ],
+  "shell": {
+   "type": "platform-backend",
+   "width": 1600,
+   "appTitle": "平台後台",
+   "user": {
+    "name": "pa_manager",
+    "mail": "pa_manager@example.com",
+    "role": "平台A｜營運主管"
+   }
+  },
+  "children": [
+   {
+    "type": "card",
+    "direction": "column",
+    "children": [
+     {
+      "type": "text",
+      "text": "營運總覽供營運觀察，正式對帳以對帳月報為準",
+      "style": "caption"
+     },
+     {
+      "type": "block",
+      "name": "玩家概況",
+      "children": [
+       {
+        "type": "text",
+        "text": "玩家概況",
+        "style": "section-title"
+       },
+       {
+        "type": "row",
+        "gap": 16,
+        "stack": [
+         "mobile"
+        ],
+        "children": [
+         {
+          "type": "component",
+          "ref": "overview-kpi-card（候選）",
+          "variant": {
+           "狀態": "Default"
+          },
+          "props": {
+           "項目": "總玩家數",
+           "數值": "12,800",
+           "說明": "截至前一日 · UTC+0",
+           "顯示說明": true
+          },
+          "width": {
+           "pc": 280,
+           "tablet": "fill",
+           "mobile": "fill"
+          }
+         },
+         {
+          "type": "component",
+          "ref": "overview-kpi-card（候選）",
+          "variant": {
+           "狀態": "Default"
+          },
+          "props": {
+           "項目": "當日新增玩家數",
+           "數值": "36",
+           "說明": "當日首次進入 · 每 5 分鐘更新",
+           "顯示說明": true
+          },
+          "width": {
+           "pc": 280,
+           "tablet": "fill",
+           "mobile": "fill"
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "type": "row",
+      "justify": "between",
+      "align": "end",
+      "stack": [
+       "mobile"
+      ],
+      "children": [
+       {
+        "type": "select",
+        "label": "統計日期",
+        "value": "近 30 日（UTC+0）"
+       },
+       {
+        "type": "component",
+        "ref": "overview-update-status（候選）",
+        "variant": {
+         "狀態": "Default"
+        },
+        "texts": {
+         "文字": "資料更新：2026-11-09 14:00 UTC+0"
+        }
+       }
+      ]
+     },
+     {
+      "type": "block",
+      "name": "營運概況",
+      "children": [
+       {
+        "type": "text",
+        "text": "營運概況",
+        "style": "section-title"
+       },
+       {
+        "type": "text",
+        "text": "近 30 日 · UTC+0",
+        "style": "caption"
+       },
+       {
+        "type": "row",
+        "gap": 16,
+        "stack": [
+         "mobile"
+        ],
+        "children": [
+         {
+          "type": "component",
+          "ref": "overview-kpi-card（候選）",
+          "variant": {
+           "狀態": "Default"
+          },
+          "props": {
+           "項目": "交易總額",
+           "數值": "5,559,699.13",
+           "說明": "U",
+           "顯示說明": true
+          },
+          "width": {
+           "pc": 280,
+           "tablet": "fill",
+           "mobile": "fill"
+          }
+         },
+         {
+          "type": "component",
+          "ref": "overview-kpi-card（候選）",
+          "variant": {
+           "狀態": "Default"
+          },
+          "props": {
+           "項目": "交易筆數",
+           "數值": "138,989",
+           "說明": "筆",
+           "顯示說明": true
+          },
+          "width": {
+           "pc": 280,
+           "tablet": "fill",
+           "mobile": "fill"
+          }
+         },
+         {
+          "type": "component",
+          "ref": "overview-kpi-card（候選）",
+          "variant": {
+           "狀態": "Default"
+          },
+          "props": {
+           "項目": "手續費",
+           "數值": "56,257.10",
+           "說明": "依結算時間 · U",
+           "顯示說明": true
+          },
+          "width": {
+           "pc": 280,
+           "tablet": "fill",
+           "mobile": "fill"
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "type": "block",
+      "name": "趨勢圖",
+      "children": [
+       {
+        "type": "text",
+        "text": "趨勢圖",
+        "style": "section-title"
+       },
+       {
+        "type": "text",
+        "text": "近 30 日 · UTC+0　｜　10/11 00:00 至 11/09 14:00　｜　交易總額（U）",
+        "style": "caption"
+       },
+       {
+        "type": "component",
+        "ref": "overview-trend-chart（候選）",
+        "variant": {
+         "區間": "近30日",
+         "狀態": "Default"
+        },
+        "variantByDevice": {
+         "pc": {
+          "裝置": "PC"
+         },
+         "tablet": {
+          "裝置": "PC"
+         },
+         "mobile": {
+          "裝置": "Mobile"
+         }
+        },
+        "width": "fill"
+       }
+      ]
+     },
+     {
+      "type": "block",
+      "name": "站點表現",
+      "children": [
+       {
+        "type": "text",
+        "text": "站點表現",
+        "style": "section-title"
+       },
+       {
+        "type": "text",
+        "text": "近 30 日 · UTC+0　｜　金額單位：U",
+        "style": "caption"
+       },
+       {
+        "type": "table",
+        "striped": false,
+        "minColWidth": 72,
+        "columns": [
+         {
+          "key": "site",
+          "title": "站點",
+          "kind": "text"
+         },
+         {
+          "key": "amt",
+          "title": "交易總額",
+          "kind": "number"
+         },
+         {
+          "key": "cnt",
+          "title": "交易筆數",
+          "kind": "number"
+         }
+        ],
+        "rows": [
+         {
+          "site": "站點 A",
+          "amt": "2,781,547.61",
+          "cnt": "69,540"
+         },
+         {
+          "site": "站點 B",
+          "amt": "1,665,835.74",
+          "cnt": "41,643"
+         },
+         {
+          "site": "站點 C",
+          "amt": "948,341.85",
+          "cnt": "23,705"
+         },
+         {
+          "site": "站點 D",
+          "amt": "163,973.93",
+          "cnt": "4,101"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "營運總覽 — 無交易",
+  "page": "platform.overview",
+  "devices": [
+   "pc",
+   "tablet",
+   "mobile"
+  ],
+  "shell": {
+   "type": "platform-backend",
+   "width": 1600,
+   "appTitle": "平台後台",
+   "user": {
+    "name": "pa_manager",
+    "mail": "pa_manager@example.com",
+    "role": "平台A｜營運主管"
+   }
+  },
+  "children": [
+   {
+    "type": "card",
+    "direction": "column",
+    "children": [
+     {
+      "type": "text",
+      "text": "營運總覽供營運觀察，正式對帳以對帳月報為準",
+      "style": "caption"
+     },
+     {
+      "type": "block",
+      "name": "玩家概況",
+      "children": [
+       {
+        "type": "text",
+        "text": "玩家概況",
+        "style": "section-title"
+       },
+       {
+        "type": "row",
+        "gap": 16,
+        "stack": [
+         "mobile"
+        ],
+        "children": [
+         {
+          "type": "component",
+          "ref": "overview-kpi-card（候選）",
+          "variant": {
+           "狀態": "Default"
+          },
+          "props": {
+           "項目": "總玩家數",
+           "數值": "0",
+           "說明": "截至前一日 · UTC+0",
+           "顯示說明": true
+          },
+          "width": {
+           "pc": 280,
+           "tablet": "fill",
+           "mobile": "fill"
+          }
+         },
+         {
+          "type": "component",
+          "ref": "overview-kpi-card（候選）",
+          "variant": {
+           "狀態": "Default"
+          },
+          "props": {
+           "項目": "當日新增玩家數",
+           "數值": "0",
+           "說明": "當日首次進入 · 每 5 分鐘更新",
+           "顯示說明": true
+          },
+          "width": {
+           "pc": 280,
+           "tablet": "fill",
+           "mobile": "fill"
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "type": "row",
+      "justify": "between",
+      "align": "end",
+      "stack": [
+       "mobile"
+      ],
+      "children": [
+       {
+        "type": "select",
+        "label": "統計日期",
+        "value": "今日（UTC+0）"
+       },
+       {
+        "type": "component",
+        "ref": "overview-update-status（候選）",
+        "variant": {
+         "狀態": "Default"
+        },
+        "texts": {
+         "文字": "資料更新：2026-11-09 14:00 UTC+0"
+        }
+       }
+      ]
+     },
+     {
+      "type": "block",
+      "name": "營運概況",
+      "children": [
+       {
+        "type": "text",
+        "text": "營運概況",
+        "style": "section-title"
+       },
+       {
+        "type": "text",
+        "text": "今日 · UTC+0",
+        "style": "caption"
+       },
+       {
+        "type": "row",
+        "gap": 16,
+        "stack": [
+         "mobile"
+        ],
+        "children": [
+         {
+          "type": "component",
+          "ref": "overview-kpi-card（候選）",
+          "variant": {
+           "狀態": "Default"
+          },
+          "props": {
+           "項目": "交易總額",
+           "數值": "0.00",
+           "說明": "U",
+           "顯示說明": true
+          },
+          "width": {
+           "pc": 280,
+           "tablet": "fill",
+           "mobile": "fill"
+          }
+         },
+         {
+          "type": "component",
+          "ref": "overview-kpi-card（候選）",
+          "variant": {
+           "狀態": "Default"
+          },
+          "props": {
+           "項目": "交易筆數",
+           "數值": "0",
+           "說明": "筆",
+           "顯示說明": true
+          },
+          "width": {
+           "pc": 280,
+           "tablet": "fill",
+           "mobile": "fill"
+          }
+         },
+         {
+          "type": "component",
+          "ref": "overview-kpi-card（候選）",
+          "variant": {
+           "狀態": "Default"
+          },
+          "props": {
+           "項目": "手續費",
+           "數值": "0.00",
+           "說明": "依結算時間 · U",
+           "顯示說明": true
+          },
+          "width": {
+           "pc": 280,
+           "tablet": "fill",
+           "mobile": "fill"
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "type": "block",
+      "name": "趨勢圖",
+      "children": [
+       {
+        "type": "text",
+        "text": "趨勢圖",
+        "style": "section-title"
+       },
+       {
+        "type": "text",
+        "text": "今日 · UTC+0　｜　截至 14:00　｜　交易總額（U）",
+        "style": "caption"
+       },
+       {
+        "type": "component",
+        "ref": "overview-trend-chart（候選）",
+        "variant": {
+         "區間": "今日",
+         "狀態": "無交易"
+        },
+        "variantByDevice": {
+         "pc": {
+          "裝置": "PC"
+         },
+         "tablet": {
+          "裝置": "PC"
+         },
+         "mobile": {
+          "裝置": "Mobile"
+         }
+        },
+        "width": "fill"
+       }
+      ]
+     },
+     {
+      "type": "block",
+      "name": "站點表現",
+      "children": [
+       {
+        "type": "text",
+        "text": "站點表現",
+        "style": "section-title"
+       },
+       {
+        "type": "text",
+        "text": "今日 · UTC+0　｜　金額單位：U",
+        "style": "caption"
+       },
+       {
+        "type": "table",
+        "striped": false,
+        "minColWidth": 72,
+        "columns": [
+         {
+          "key": "site",
+          "title": "站點",
+          "kind": "text"
+         },
+         {
+          "key": "amt",
+          "title": "交易總額",
+          "kind": "number"
+         },
+         {
+          "key": "cnt",
+          "title": "交易筆數",
+          "kind": "number"
+         }
+        ],
+        "rows": [
+         {
+          "site": "站點 A",
+          "amt": "0.00",
+          "cnt": "0"
+         },
+         {
+          "site": "站點 B",
+          "amt": "0.00",
+          "cnt": "0"
+         },
+         {
+          "site": "站點 C",
+          "amt": "0.00",
+          "cnt": "0"
+         },
+         {
+          "site": "站點 D",
+          "amt": "0.00",
+          "cnt": "0"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "營運總覽 — 更新失敗",
+  "page": "platform.overview",
+  "devices": [
+   "pc",
+   "tablet",
+   "mobile"
+  ],
+  "shell": {
+   "type": "platform-backend",
+   "width": 1600,
+   "appTitle": "平台後台",
+   "user": {
+    "name": "pa_manager",
+    "mail": "pa_manager@example.com",
+    "role": "平台A｜營運主管"
+   }
+  },
+  "children": [
+   {
+    "type": "card",
+    "direction": "column",
+    "children": [
+     {
+      "type": "text",
+      "text": "營運總覽供營運觀察，正式對帳以對帳月報為準",
+      "style": "caption"
+     },
+     {
+      "type": "block",
+      "name": "玩家概況",
+      "children": [
+       {
+        "type": "text",
+        "text": "玩家概況",
+        "style": "section-title"
+       },
+       {
+        "type": "row",
+        "gap": 16,
+        "stack": [
+         "mobile"
+        ],
+        "children": [
+         {
+          "type": "component",
+          "ref": "overview-kpi-card（候選）",
+          "variant": {
+           "狀態": "Default"
+          },
+          "props": {
+           "項目": "總玩家數",
+           "數值": "12,800",
+           "說明": "截至前一日 · UTC+0",
+           "顯示說明": true
+          },
+          "width": {
+           "pc": 280,
+           "tablet": "fill",
+           "mobile": "fill"
+          }
+         },
+         {
+          "type": "component",
+          "ref": "overview-kpi-card（候選）",
+          "variant": {
+           "狀態": "Default"
+          },
+          "props": {
+           "項目": "當日新增玩家數",
+           "數值": "36",
+           "說明": "當日首次進入 · 每 5 分鐘更新",
+           "顯示說明": true
+          },
+          "width": {
+           "pc": 280,
+           "tablet": "fill",
+           "mobile": "fill"
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "type": "row",
+      "justify": "between",
+      "align": "end",
+      "stack": [
+       "mobile"
+      ],
+      "children": [
+       {
+        "type": "select",
+        "label": "統計日期",
+        "value": "今日（UTC+0）"
+       },
+       {
+        "type": "component",
+        "ref": "overview-update-status（候選）",
+        "variant": {
+         "狀態": "更新失敗"
+        },
+        "texts": {
+         "文字": "更新失敗，目前顯示 2026-11-09 14:00 UTC+0 的資料"
+        }
+       }
+      ]
+     },
+     {
+      "type": "block",
+      "name": "營運概況",
+      "children": [
+       {
+        "type": "text",
+        "text": "營運概況",
+        "style": "section-title"
+       },
+       {
+        "type": "text",
+        "text": "今日 · UTC+0",
+        "style": "caption"
+       },
+       {
+        "type": "row",
+        "gap": 16,
+        "stack": [
+         "mobile"
+        ],
+        "children": [
+         {
+          "type": "component",
+          "ref": "overview-kpi-card（候選）",
+          "variant": {
+           "狀態": "Default"
+          },
+          "props": {
+           "項目": "交易總額",
+           "數值": "111,900.00",
+           "說明": "U",
+           "顯示說明": true
+          },
+          "width": {
+           "pc": 280,
+           "tablet": "fill",
+           "mobile": "fill"
+          }
+         },
+         {
+          "type": "component",
+          "ref": "overview-kpi-card（候選）",
+          "variant": {
+           "狀態": "Default"
+          },
+          "props": {
+           "項目": "交易筆數",
+           "數值": "2,794",
+           "說明": "筆",
+           "顯示說明": true
+          },
+          "width": {
+           "pc": 280,
+           "tablet": "fill",
+           "mobile": "fill"
+          }
+         },
+         {
+          "type": "component",
+          "ref": "overview-kpi-card（候選）",
+          "variant": {
+           "狀態": "Default"
+          },
+          "props": {
+           "項目": "手續費",
+           "數值": "1,141.38",
+           "說明": "依結算時間 · U",
+           "顯示說明": true
+          },
+          "width": {
+           "pc": 280,
+           "tablet": "fill",
+           "mobile": "fill"
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "type": "block",
+      "name": "趨勢圖",
+      "children": [
+       {
+        "type": "text",
+        "text": "趨勢圖",
+        "style": "section-title"
+       },
+       {
+        "type": "text",
+        "text": "今日 · UTC+0　｜　截至 14:00　｜　交易總額（U）",
+        "style": "caption"
+       },
+       {
+        "type": "component",
+        "ref": "overview-trend-chart（候選）",
+        "variant": {
+         "區間": "今日",
+         "狀態": "Default"
+        },
+        "variantByDevice": {
+         "pc": {
+          "裝置": "PC"
+         },
+         "tablet": {
+          "裝置": "PC"
+         },
+         "mobile": {
+          "裝置": "Mobile"
+         }
+        },
+        "width": "fill"
+       }
+      ]
+     },
+     {
+      "type": "block",
+      "name": "站點表現",
+      "children": [
+       {
+        "type": "text",
+        "text": "站點表現",
+        "style": "section-title"
+       },
+       {
+        "type": "text",
+        "text": "今日 · UTC+0　｜　金額單位：U",
+        "style": "caption"
+       },
+       {
+        "type": "table",
+        "striped": false,
+        "minColWidth": 72,
+        "columns": [
+         {
+          "key": "site",
+          "title": "站點",
+          "kind": "text"
+         },
+         {
+          "key": "amt",
+          "title": "交易總額",
+          "kind": "number"
+         },
+         {
+          "key": "cnt",
+          "title": "交易筆數",
+          "kind": "number"
+         }
+        ],
+        "rows": [
+         {
+          "site": "站點 A",
+          "amt": "58,188.00",
+          "cnt": "1,455"
+         },
+         {
+          "site": "站點 B",
+          "amt": "33,570.00",
+          "cnt": "838"
+         },
+         {
+          "site": "站點 C",
+          "amt": "20,142.00",
+          "cnt": "501"
+         },
+         {
+          "site": "站點 D",
+          "amt": "0.00",
+          "cnt": "0"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "營運總覽 — 資料延遲",
+  "page": "platform.overview",
+  "devices": [
+   "pc",
+   "tablet",
+   "mobile"
+  ],
+  "shell": {
+   "type": "platform-backend",
+   "width": 1600,
+   "appTitle": "平台後台",
+   "user": {
+    "name": "pa_manager",
+    "mail": "pa_manager@example.com",
+    "role": "平台A｜營運主管"
+   }
+  },
+  "children": [
+   {
+    "type": "card",
+    "direction": "column",
+    "children": [
+     {
+      "type": "text",
+      "text": "營運總覽供營運觀察，正式對帳以對帳月報為準",
+      "style": "caption"
+     },
+     {
+      "type": "block",
+      "name": "玩家概況",
+      "children": [
+       {
+        "type": "text",
+        "text": "玩家概況",
+        "style": "section-title"
+       },
+       {
+        "type": "row",
+        "gap": 16,
+        "stack": [
+         "mobile"
+        ],
+        "children": [
+         {
+          "type": "component",
+          "ref": "overview-kpi-card（候選）",
+          "variant": {
+           "狀態": "Default"
+          },
+          "props": {
+           "項目": "總玩家數",
+           "數值": "12,800",
+           "說明": "截至前一日 · UTC+0",
+           "顯示說明": true
+          },
+          "width": {
+           "pc": 280,
+           "tablet": "fill",
+           "mobile": "fill"
+          }
+         },
+         {
+          "type": "component",
+          "ref": "overview-kpi-card（候選）",
+          "variant": {
+           "狀態": "Default"
+          },
+          "props": {
+           "項目": "當日新增玩家數",
+           "數值": "36",
+           "說明": "當日首次進入 · 每 5 分鐘更新",
+           "顯示說明": true
+          },
+          "width": {
+           "pc": 280,
+           "tablet": "fill",
+           "mobile": "fill"
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "type": "row",
+      "justify": "between",
+      "align": "end",
+      "stack": [
+       "mobile"
+      ],
+      "children": [
+       {
+        "type": "select",
+        "label": "統計日期",
+        "value": "今日（UTC+0）"
+       },
+       {
+        "type": "component",
+        "ref": "overview-update-status（候選）",
+        "variant": {
+         "狀態": "資料延遲"
+        },
+        "texts": {
+         "文字": "資料延遲，最後更新 2026-11-09 14:00 UTC+0"
+        }
+       }
+      ]
+     },
+     {
+      "type": "block",
+      "name": "營運概況",
+      "children": [
+       {
+        "type": "text",
+        "text": "營運概況",
+        "style": "section-title"
+       },
+       {
+        "type": "text",
+        "text": "今日 · UTC+0",
+        "style": "caption"
+       },
+       {
+        "type": "row",
+        "gap": 16,
+        "stack": [
+         "mobile"
+        ],
+        "children": [
+         {
+          "type": "component",
+          "ref": "overview-kpi-card（候選）",
+          "variant": {
+           "狀態": "Default"
+          },
+          "props": {
+           "項目": "交易總額",
+           "數值": "111,900.00",
+           "說明": "U",
+           "顯示說明": true
+          },
+          "width": {
+           "pc": 280,
+           "tablet": "fill",
+           "mobile": "fill"
+          }
+         },
+         {
+          "type": "component",
+          "ref": "overview-kpi-card（候選）",
+          "variant": {
+           "狀態": "Default"
+          },
+          "props": {
+           "項目": "交易筆數",
+           "數值": "2,794",
+           "說明": "筆",
+           "顯示說明": true
+          },
+          "width": {
+           "pc": 280,
+           "tablet": "fill",
+           "mobile": "fill"
+          }
+         },
+         {
+          "type": "component",
+          "ref": "overview-kpi-card（候選）",
+          "variant": {
+           "狀態": "Default"
+          },
+          "props": {
+           "項目": "手續費",
+           "數值": "1,141.38",
+           "說明": "依結算時間 · U",
+           "顯示說明": true
+          },
+          "width": {
+           "pc": 280,
+           "tablet": "fill",
+           "mobile": "fill"
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "type": "block",
+      "name": "趨勢圖",
+      "children": [
+       {
+        "type": "text",
+        "text": "趨勢圖",
+        "style": "section-title"
+       },
+       {
+        "type": "text",
+        "text": "今日 · UTC+0　｜　截至 14:00　｜　交易總額（U）",
+        "style": "caption"
+       },
+       {
+        "type": "component",
+        "ref": "overview-trend-chart（候選）",
+        "variant": {
+         "區間": "今日",
+         "狀態": "Default"
+        },
+        "variantByDevice": {
+         "pc": {
+          "裝置": "PC"
+         },
+         "tablet": {
+          "裝置": "PC"
+         },
+         "mobile": {
+          "裝置": "Mobile"
+         }
+        },
+        "width": "fill"
+       }
+      ]
+     },
+     {
+      "type": "block",
+      "name": "站點表現",
+      "children": [
+       {
+        "type": "text",
+        "text": "站點表現",
+        "style": "section-title"
+       },
+       {
+        "type": "text",
+        "text": "今日 · UTC+0　｜　金額單位：U",
+        "style": "caption"
+       },
+       {
+        "type": "table",
+        "striped": false,
+        "minColWidth": 72,
+        "columns": [
+         {
+          "key": "site",
+          "title": "站點",
+          "kind": "text"
+         },
+         {
+          "key": "amt",
+          "title": "交易總額",
+          "kind": "number"
+         },
+         {
+          "key": "cnt",
+          "title": "交易筆數",
+          "kind": "number"
+         }
+        ],
+        "rows": [
+         {
+          "site": "站點 A",
+          "amt": "58,188.00",
+          "cnt": "1,455"
+         },
+         {
+          "site": "站點 B",
+          "amt": "33,570.00",
+          "cnt": "838"
+         },
+         {
+          "site": "站點 C",
+          "amt": "20,142.00",
+          "cnt": "501"
+         },
+         {
+          "site": "站點 D",
+          "amt": "0.00",
+          "cnt": "0"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "營運總覽 — 未取得",
+  "page": "platform.overview",
+  "devices": [
+   "pc",
+   "tablet",
+   "mobile"
+  ],
+  "shell": {
+   "type": "platform-backend",
+   "width": 1600,
+   "appTitle": "平台後台",
+   "user": {
+    "name": "pa_manager",
+    "mail": "pa_manager@example.com",
+    "role": "平台A｜營運主管"
+   }
+  },
+  "children": [
+   {
+    "type": "card",
+    "direction": "column",
+    "children": [
+     {
+      "type": "text",
+      "text": "營運總覽供營運觀察，正式對帳以對帳月報為準",
+      "style": "caption"
+     },
+     {
+      "type": "block",
+      "name": "玩家概況",
+      "children": [
+       {
+        "type": "text",
+        "text": "玩家概況",
+        "style": "section-title"
+       },
+       {
+        "type": "row",
+        "gap": 16,
+        "stack": [
+         "mobile"
+        ],
+        "children": [
+         {
+          "type": "component",
+          "ref": "overview-kpi-card（候選）",
+          "variant": {
+           "狀態": "Default"
+          },
+          "props": {
+           "項目": "總玩家數",
+           "數值": "-",
+           "說明": "截至前一日 · UTC+0",
+           "顯示說明": true
+          },
+          "width": {
+           "pc": 280,
+           "tablet": "fill",
+           "mobile": "fill"
+          }
+         },
+         {
+          "type": "component",
+          "ref": "overview-kpi-card（候選）",
+          "variant": {
+           "狀態": "Default"
+          },
+          "props": {
+           "項目": "當日新增玩家數",
+           "數值": "-",
+           "說明": "當日首次進入 · 每 5 分鐘更新",
+           "顯示說明": true
+          },
+          "width": {
+           "pc": 280,
+           "tablet": "fill",
+           "mobile": "fill"
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "type": "row",
+      "justify": "between",
+      "align": "end",
+      "stack": [
+       "mobile"
+      ],
+      "children": [
+       {
+        "type": "select",
+        "label": "統計日期",
+        "value": "今日（UTC+0）"
+       }
+      ]
+     },
+     {
+      "type": "block",
+      "name": "營運概況",
+      "children": [
+       {
+        "type": "text",
+        "text": "營運概況",
+        "style": "section-title"
+       },
+       {
+        "type": "text",
+        "text": "今日 · UTC+0",
+        "style": "caption"
+       },
+       {
+        "type": "row",
+        "gap": 16,
+        "stack": [
+         "mobile"
+        ],
+        "children": [
+         {
+          "type": "component",
+          "ref": "overview-kpi-card（候選）",
+          "variant": {
+           "狀態": "Default"
+          },
+          "props": {
+           "項目": "交易總額",
+           "數值": "-",
+           "說明": "U",
+           "顯示說明": true
+          },
+          "width": {
+           "pc": 280,
+           "tablet": "fill",
+           "mobile": "fill"
+          }
+         },
+         {
+          "type": "component",
+          "ref": "overview-kpi-card（候選）",
+          "variant": {
+           "狀態": "Default"
+          },
+          "props": {
+           "項目": "交易筆數",
+           "數值": "-",
+           "說明": "筆",
+           "顯示說明": true
+          },
+          "width": {
+           "pc": 280,
+           "tablet": "fill",
+           "mobile": "fill"
+          }
+         },
+         {
+          "type": "component",
+          "ref": "overview-kpi-card（候選）",
+          "variant": {
+           "狀態": "Default"
+          },
+          "props": {
+           "項目": "手續費",
+           "數值": "-",
+           "說明": "依結算時間 · U",
+           "顯示說明": true
+          },
+          "width": {
+           "pc": 280,
+           "tablet": "fill",
+           "mobile": "fill"
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "type": "block",
+      "name": "趨勢圖",
+      "children": [
+       {
+        "type": "text",
+        "text": "趨勢圖",
+        "style": "section-title"
+       },
+       {
+        "type": "text",
+        "text": "今日 · UTC+0　｜　交易總額（U）",
+        "style": "caption"
+       },
+       {
+        "type": "component",
+        "ref": "overview-trend-chart（候選）",
+        "variant": {
+         "區間": "今日",
+         "狀態": "未取得"
+        },
+        "variantByDevice": {
+         "pc": {
+          "裝置": "PC"
+         },
+         "tablet": {
+          "裝置": "PC"
+         },
+         "mobile": {
+          "裝置": "Mobile"
+         }
+        },
+        "width": "fill"
+       }
+      ]
+     },
+     {
+      "type": "block",
+      "name": "站點表現",
+      "children": [
+       {
+        "type": "text",
+        "text": "站點表現",
+        "style": "section-title"
+       },
+       {
+        "type": "text",
+        "text": "今日 · UTC+0　｜　金額單位：U",
+        "style": "caption"
+       },
+       {
+        "type": "table",
+        "striped": false,
+        "minColWidth": 72,
+        "columns": [
+         {
+          "key": "site",
+          "title": "站點",
+          "kind": "text"
+         },
+         {
+          "key": "amt",
+          "title": "交易總額",
+          "kind": "number"
+         },
+         {
+          "key": "cnt",
+          "title": "交易筆數",
+          "kind": "number"
+         }
+        ],
+        "rows": [
+         {
+          "site": "站點 A",
+          "amt": "-",
+          "cnt": "-"
+         },
+         {
+          "site": "站點 B",
+          "amt": "-",
+          "cnt": "-"
+         },
+         {
+          "site": "站點 C",
+          "amt": "-",
+          "cnt": "-"
+         },
+         {
+          "site": "站點 D",
+          "amt": "-",
+          "cnt": "-"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "營運總覽 — 載入中",
+  "page": "platform.overview",
+  "devices": [
+   "pc",
+   "tablet",
+   "mobile"
+  ],
+  "shell": {
+   "type": "platform-backend",
+   "width": 1600,
+   "appTitle": "平台後台",
+   "user": {
+    "name": "pa_manager",
+    "mail": "pa_manager@example.com",
+    "role": "平台A｜營運主管"
+   }
+  },
+  "children": [
+   {
+    "type": "card",
+    "direction": "column",
+    "children": [
+     {
+      "type": "text",
+      "text": "營運總覽供營運觀察，正式對帳以對帳月報為準",
+      "style": "caption"
+     },
+     {
+      "type": "block",
+      "name": "玩家概況",
+      "children": [
+       {
+        "type": "text",
+        "text": "玩家概況",
+        "style": "section-title"
+       },
+       {
+        "type": "row",
+        "gap": 16,
+        "stack": [
+         "mobile"
+        ],
+        "children": [
+         {
+          "type": "component",
+          "ref": "overview-kpi-card（候選）",
+          "variant": {
+           "狀態": "載入中"
+          },
+          "props": {
+           "項目": "總玩家數",
+           "數值": "12,800",
+           "說明": "截至前一日 · UTC+0",
+           "顯示說明": true
+          },
+          "width": {
+           "pc": 280,
+           "tablet": "fill",
+           "mobile": "fill"
+          }
+         },
+         {
+          "type": "component",
+          "ref": "overview-kpi-card（候選）",
+          "variant": {
+           "狀態": "載入中"
+          },
+          "props": {
+           "項目": "當日新增玩家數",
+           "數值": "36",
+           "說明": "當日首次進入 · 每 5 分鐘更新",
+           "顯示說明": true
+          },
+          "width": {
+           "pc": 280,
+           "tablet": "fill",
+           "mobile": "fill"
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "type": "row",
+      "justify": "between",
+      "align": "end",
+      "stack": [
+       "mobile"
+      ],
+      "children": [
+       {
+        "type": "select",
+        "label": "統計日期",
+        "value": "今日（UTC+0）"
+       }
+      ]
+     },
+     {
+      "type": "block",
+      "name": "營運概況",
+      "children": [
+       {
+        "type": "text",
+        "text": "營運概況",
+        "style": "section-title"
+       },
+       {
+        "type": "text",
+        "text": "今日 · UTC+0",
+        "style": "caption"
+       },
+       {
+        "type": "row",
+        "gap": 16,
+        "stack": [
+         "mobile"
+        ],
+        "children": [
+         {
+          "type": "component",
+          "ref": "overview-kpi-card（候選）",
+          "variant": {
+           "狀態": "載入中"
+          },
+          "props": {
+           "項目": "交易總額",
+           "數值": "111,900.00",
+           "說明": "U",
+           "顯示說明": true
+          },
+          "width": {
+           "pc": 280,
+           "tablet": "fill",
+           "mobile": "fill"
+          }
+         },
+         {
+          "type": "component",
+          "ref": "overview-kpi-card（候選）",
+          "variant": {
+           "狀態": "載入中"
+          },
+          "props": {
+           "項目": "交易筆數",
+           "數值": "2,794",
+           "說明": "筆",
+           "顯示說明": true
+          },
+          "width": {
+           "pc": 280,
+           "tablet": "fill",
+           "mobile": "fill"
+          }
+         },
+         {
+          "type": "component",
+          "ref": "overview-kpi-card（候選）",
+          "variant": {
+           "狀態": "載入中"
+          },
+          "props": {
+           "項目": "手續費",
+           "數值": "1,141.38",
+           "說明": "依結算時間 · U",
+           "顯示說明": true
+          },
+          "width": {
+           "pc": 280,
+           "tablet": "fill",
+           "mobile": "fill"
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "type": "block",
+      "name": "趨勢圖",
+      "children": [
+       {
+        "type": "text",
+        "text": "趨勢圖",
+        "style": "section-title"
+       },
+       {
+        "type": "text",
+        "text": "今日 · UTC+0　｜　交易總額（U）",
+        "style": "caption"
+       },
+       {
+        "type": "component",
+        "ref": "overview-trend-chart（候選）",
+        "variant": {
+         "區間": "今日",
+         "狀態": "載入中"
+        },
+        "variantByDevice": {
+         "pc": {
+          "裝置": "PC"
+         },
+         "tablet": {
+          "裝置": "PC"
+         },
+         "mobile": {
+          "裝置": "Mobile"
+         }
+        },
+        "width": "fill"
+       }
+      ]
+     },
+     {
+      "type": "block",
+      "name": "站點表現",
+      "children": [
+       {
+        "type": "text",
+        "text": "站點表現",
+        "style": "section-title"
+       },
+       {
+        "type": "text",
+        "text": "今日 · UTC+0　｜　金額單位：U",
+        "style": "caption"
+       },
+       {
+        "type": "component",
+        "ref": "overview-table-skeleton（候選）",
+        "width": "fill",
+        "note": "表頭照常；資料列骨架"
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "營運總覽 — 部分更新失敗",
+  "page": "platform.overview",
+  "devices": [
+   "pc"
+  ],
+  "shell": {
+   "type": "platform-backend",
+   "width": 1600,
+   "appTitle": "平台後台",
+   "user": {
+    "name": "pa_manager",
+    "mail": "pa_manager@example.com",
+    "role": "平台A｜營運主管"
+   }
+  },
+  "children": [
+   {
+    "type": "card",
+    "direction": "column",
+    "children": [
+     {
+      "type": "text",
+      "text": "營運總覽供營運觀察，正式對帳以對帳月報為準",
+      "style": "caption"
+     },
+     {
+      "type": "block",
+      "name": "玩家概況",
+      "children": [
+       {
+        "type": "text",
+        "text": "玩家概況",
+        "style": "section-title"
+       },
+       {
+        "type": "component",
+        "ref": "overview-update-status（候選）",
+        "variant": {
+         "狀態": "更新失敗"
+        },
+        "texts": {
+         "文字": "更新失敗，目前顯示 2026-11-09 13:55 UTC+0 的資料"
+        }
+       },
+       {
+        "type": "row",
+        "gap": 16,
+        "stack": [
+         "mobile"
+        ],
+        "children": [
+         {
+          "type": "component",
+          "ref": "overview-kpi-card（候選）",
+          "variant": {
+           "狀態": "Default"
+          },
+          "props": {
+           "項目": "總玩家數",
+           "數值": "12,800",
+           "說明": "截至前一日 · UTC+0",
+           "顯示說明": true
+          },
+          "width": {
+           "pc": 280,
+           "tablet": "fill",
+           "mobile": "fill"
+          }
+         },
+         {
+          "type": "component",
+          "ref": "overview-kpi-card（候選）",
+          "variant": {
+           "狀態": "Default"
+          },
+          "props": {
+           "項目": "當日新增玩家數",
+           "數值": "35",
+           "說明": "當日首次進入 · 每 5 分鐘更新",
+           "顯示說明": true
+          },
+          "width": {
+           "pc": 280,
+           "tablet": "fill",
+           "mobile": "fill"
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "type": "row",
+      "justify": "between",
+      "align": "end",
+      "stack": [
+       "mobile"
+      ],
+      "children": [
+       {
+        "type": "select",
+        "label": "統計日期",
+        "value": "今日（UTC+0）"
+       },
+       {
+        "type": "component",
+        "ref": "overview-update-status（候選）",
+        "variant": {
+         "狀態": "Default"
+        },
+        "texts": {
+         "文字": "資料更新：2026-11-09 14:00 UTC+0"
+        }
+       }
+      ]
+     },
+     {
+      "type": "block",
+      "name": "營運概況",
+      "children": [
+       {
+        "type": "text",
+        "text": "營運概況",
+        "style": "section-title"
+       },
+       {
+        "type": "text",
+        "text": "今日 · UTC+0",
+        "style": "caption"
+       },
+       {
+        "type": "row",
+        "gap": 16,
+        "stack": [
+         "mobile"
+        ],
+        "children": [
+         {
+          "type": "component",
+          "ref": "overview-kpi-card（候選）",
+          "variant": {
+           "狀態": "Default"
+          },
+          "props": {
+           "項目": "交易總額",
+           "數值": "111,900.00",
+           "說明": "U",
+           "顯示說明": true
+          },
+          "width": {
+           "pc": 280,
+           "tablet": "fill",
+           "mobile": "fill"
+          }
+         },
+         {
+          "type": "component",
+          "ref": "overview-kpi-card（候選）",
+          "variant": {
+           "狀態": "Default"
+          },
+          "props": {
+           "項目": "交易筆數",
+           "數值": "2,794",
+           "說明": "筆",
+           "顯示說明": true
+          },
+          "width": {
+           "pc": 280,
+           "tablet": "fill",
+           "mobile": "fill"
+          }
+         },
+         {
+          "type": "component",
+          "ref": "overview-kpi-card（候選）",
+          "variant": {
+           "狀態": "Default"
+          },
+          "props": {
+           "項目": "手續費",
+           "數值": "1,141.38",
+           "說明": "依結算時間 · U",
+           "顯示說明": true
+          },
+          "width": {
+           "pc": 280,
+           "tablet": "fill",
+           "mobile": "fill"
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "type": "block",
+      "name": "趨勢圖",
+      "children": [
+       {
+        "type": "text",
+        "text": "趨勢圖",
+        "style": "section-title"
+       },
+       {
+        "type": "text",
+        "text": "今日 · UTC+0　｜　截至 14:00　｜　交易總額（U）",
+        "style": "caption"
+       },
+       {
+        "type": "component",
+        "ref": "overview-trend-chart（候選）",
+        "variant": {
+         "區間": "今日",
+         "狀態": "Default"
+        },
+        "variantByDevice": {
+         "pc": {
+          "裝置": "PC"
+         },
+         "tablet": {
+          "裝置": "PC"
+         },
+         "mobile": {
+          "裝置": "Mobile"
+         }
+        },
+        "width": "fill"
+       }
+      ]
+     },
+     {
+      "type": "block",
+      "name": "站點表現",
+      "children": [
+       {
+        "type": "text",
+        "text": "站點表現",
+        "style": "section-title"
+       },
+       {
+        "type": "text",
+        "text": "今日 · UTC+0　｜　金額單位：U",
+        "style": "caption"
+       },
+       {
+        "type": "table",
+        "striped": false,
+        "minColWidth": 72,
+        "columns": [
+         {
+          "key": "site",
+          "title": "站點",
+          "kind": "text"
+         },
+         {
+          "key": "amt",
+          "title": "交易總額",
+          "kind": "number"
+         },
+         {
+          "key": "cnt",
+          "title": "交易筆數",
+          "kind": "number"
+         }
+        ],
+        "rows": [
+         {
+          "site": "站點 A",
+          "amt": "58,188.00",
+          "cnt": "1,455"
+         },
+         {
+          "site": "站點 B",
+          "amt": "33,570.00",
+          "cnt": "838"
+         },
+         {
+          "site": "站點 C",
+          "amt": "20,142.00",
+          "cnt": "501"
+         },
+         {
+          "site": "站點 D",
+          "amt": "0.00",
+          "cnt": "0"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+]
