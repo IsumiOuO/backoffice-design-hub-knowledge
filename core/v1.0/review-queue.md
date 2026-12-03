@@ -58,6 +58,34 @@
   5. ✅ 82 個元件升級為 approved（2026-11-18，Daigu 確認）：8 個共用模式移到 `03_共用模式`，74 個功能元件移到 `04_功能元件 · 分頁 6`，依 Hub 版型放在各自的 `[canonicalId]` 分區內；`07_候選` 原分區 297:2 已移除。
 - 詳細對照表：Claude 專案文件 `claude/hub-intake-account-2026-11-17.md`。
 
+### RQ-2026-12-03-05：插件「生成畫面」未依最新規則（Dark、表格 12px、規格未定預設）
+
+- 嚴重度：High
+- 狀態：待處理（併入插件 v1.4.0，`tools/bdhm/SPEC-v1.4.0.md` §8）
+- 影響範圍：BDHM v1.3.4「生成畫面」與 `asset-studio-screen-spec.md` v0.8。營運總覽這次因此改用 MCP 直接補畫面，插件 JSON 只留紀錄。
+- 問題與要改的事：
+  1. **不支援 Dark**：只產 Light。要能一次產 Light／Dark（Dark 用 Color Mode 變數模式 Dark，設在畫面框上，不設在說明標籤上），排法照 canvas-layout-guidelines（裝置 Section 內距 100、裝置間距 36、Light／Dark 128）。遮罩 Light `Black/black-alpha-30`、Dark `Black/black-alpha-60`。
+  2. **表格仍用 DataTable（10px）**：改用 Hub `report-column-header`（表頭 700/12）＋ `report-identifier-and-value`（600/12）；金額用「數值」＋兩位小數，筆數用「數值」＋ `Show 小數後四位=false`，空值用「無數值」（-）。表頭沒有具名值時支援 `title` 覆寫並在報告列為「共用層代用」。表格區 clip；Mobile 欄寬可依裝置給值。
+  3. **表格以外的 v1.0.4～v1.0.6 規則**：
+     - PC 最小 1600×900，內容不足時撐滿、空狀態置中。
+     - 有框線＋圓角的頁首卡片開 Clip content。
+     - Mobile 彈窗按鈕滿版。
+     - 佔位字（name／mail／帳號類別／YYYY）一律換範例資料。
+     - 平台後台禁用詞：審核、待審、商戶、未計入。
+     - 「規格未定時的預設做法」能用參數產生：載入中骨架、資料延遲（琥珀）、部分區塊失敗，以及 10 筆以上用 Core 分頁。
+  4. **候選元件與狀態變體**：`component` 節點支援 `variant`／`variantByDevice`／`texts`（營運總覽 JSON 已照這個寫法），以及同頁候選元件 `ref`。
+  5. **生成後自動跑 qa-selfcheck**（A／B 段）並把結果附在回報裡。
+  6. **儀表板類型**：`block`＋指標卡＋趨勢圖＋表格這種版型（營運總覽）列入 design-types 第 7 類的支援範圍。
+- 參考：營運總覽 `JwNQ775zxGVF3ZKD1xG8Fo` Key Screens 🔖v0.1.0-20260714、`platform-overview.screens.json`、rules v1.0.6。
+
+### RQ-2026-12-03-06：Hub `report-column-header` 新增站點／交易總額／交易筆數
+
+- 嚴重度：Low
+- 狀態：已在 Hub 修改，待 Daigu 發布
+- 修改：`report-column-header`（03_共用模式，308:26602，shared-pattern）新增 3 個 variant 值，沿用既有樣式不改舊值：`類別=站點`（485:3447，複製「商戶」，靠左 60 寬）、`類別=交易總額`（485:3451）與 `類別=交易筆數`（485:3455，複製「投分」，靠右 170 寬）。set 描述補記。
+- 理由：平台後台營運總覽「站點表現」原本用「商戶」「投分」覆寫文字代用。依 shared-pattern 治理，以新增 variant 值處理，不改既有定義；Daigu 2026-12-03 確認。
+- 後續：發布後 hub-manifest 的 variantOptions 由插件離線匯出更新；營運總覽交付稿接受更新後改用新值（Claude 處理）；`type-values.md` 重新產生。
+
 ### RQ-2026-12-03-04：平台後台營運總覽第二步（候選元件、Hub 表頭 variant、插件缺口）
 
 - 嚴重度：Medium
@@ -65,8 +93,8 @@
 - 依據：`handoff/2026-12-03-platform-overview/`（SPEC、報告第六～十節、畫面 JSON、截圖）。
 - 交付稿：`JwNQ775zxGVF3ZKD1xG8Fo`，PC 10 張、Tablet／Mobile 各 7 張，Light／Dark 共 48 張；平台後台這頁例外做 Dark（Daigu 決定）。
 - 候選元件（待審核收進 Hub）：`overview-kpi-card`、`overview-update-status`、`overview-trend-chart`、`overview-table-skeleton`、`overview-trend-tooltip`。`overview-section-header` 不收（用插件 block＋text）。
-- Hub 待補：`report-column-header` 新增「站點／交易總額／交易筆數」variant，取代目前用「商戶」「投分」variant 覆寫文字的做法。
-- 插件缺口（列入 v1.4.0）：畫面 JSON 的 `table` 用 DataTable（10px），不符 12px 規範，應改用 Hub `report-column-header`／`report-identifier-and-value`；不支援 Light／Dark 成對生成；`component` 節點的 `ref` 只能指向同頁候選元件。這次因此改用 MCP 直接補完，JSON 只作為結構紀錄。
+- Hub 表頭新增 variant：見 RQ-2026-12-03-06。
+- 插件缺口：見 RQ-2026-12-03-05（併入 v1.4.0）。
 - 待產品確認：D-3、D-5、D-7、D-13、S-6-5、S-8-2（依 rules v1.0.6 預設做法，userstory 已寫假設）。
 - 自查腳本：`qa-selfcheck.js` B 段新增「平台後台禁用詞」。
 

@@ -196,6 +196,25 @@
 - 對照組：角色頁 `10663:89360` 的 `HM_系統後台-系統帳號-角色管理列表--2026/12/02 修正`（`10678:35465`）：預設、操作選單、操作→顯示權限概況、尚無角色、搜尋查無結果，Light／Dark × 三裝置。
 - 通過條件：§5-1 對照基底稿報告 0 個錯誤；結構、命名、元件 key、文字與對照組一致；排版符合畫布排版指南（對照組本身的 128／400 間距不符指南，以指南為準）；QA 報告 0 錯誤；Dark 截圖正確。
 
+## 8. 「生成畫面」跟上 rules v1.0.4～v1.0.6（RQ-2026-12-03-05）
+
+營運總覽交付時，插件生成的畫面不符合最新規則，只能改用 MCP 補完。v1.4.0 一併處理以下幾點：
+
+1. **Light／Dark 成對生成**：Dark 用 Color Mode 變數模式，設在畫面框上，不要設在說明標籤上。排法照 canvas-layout-guidelines：裝置 Section 內距 100、裝置間距 36、Light 與 Dark 之間 128。遮罩 Light 用 `Black/black-alpha-30`，Dark 用 `black-alpha-60`。
+2. **表格改用 Hub 元件**：表頭用 `report-column-header`（700/12），內容用 `report-identifier-and-value`（600/12），不再用 DataTable（10px）。金額用「數值」＋兩位小數；筆數用「數值」並設 `Show 小數後四位=false`；空值用「無數值」（-）。表頭沒有對應的值時，允許用 `title` 覆寫文字，並在報告中列為「共用層代用」。表格區要開 clip；Mobile 欄寬可依裝置分別給值。
+3. **其他規則**：
+   - PC 最小 1600×900，內容不足時撐滿、空狀態置中。
+   - 有框線和圓角的頁首卡片要開 Clip content。
+   - Mobile 彈窗按鈕滿版。
+   - 佔位字換成範例資料。
+   - 平台後台不得出現禁用詞。
+   - 「規格未定時的預設做法」要能用參數產生：載入中骨架、資料延遲、部分區塊失敗、超過 10 筆時分頁。
+4. **`component` 節點**：支援 `variant`、`variantByDevice`、`texts`，以及引用同頁候選元件的 `ref`（寫法以 `handoff/2026-12-03-platform-overview/platform-overview.screens.json` 為準）。
+5. **生成後自動跑 qa-selfcheck**（A／B 段），結果附在回報裡。
+6. **儀表板版型**：支援 block＋指標卡＋趨勢圖＋表格的組合（營運總覽），歸在 design-types 第 7 類。
+
+驗收：用 `platform-overview.screens.json` 重新生成營運總覽，結果要和 MCP 版一致（Light／Dark、表格 12px），且 qa-selfcheck 檢查結果為 0 問題。
+
 ## 7. 交付
 
 - `tools/bdhm/` 改為 v1.4.0：`manifest.json` name、`package.json` version、`CHANGELOG.md`、`README.md`（新增兩個模式的操作說明）、`tests/` 新增 from-template 與 deliverable 的測試，`npm run check` 全過。
