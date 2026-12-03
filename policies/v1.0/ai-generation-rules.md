@@ -1,6 +1,6 @@
 # Backoffice Design Hub — AI／MCP 生成規則
 
-版本：v1.0.4（2026-12-03：新增生成後自我檢查、Dark 遮罩、卡片外框裁切；v1.0.3 起畫布排版依 canvas-layout-guidelines.md）
+版本：v1.0.5（2026-12-03：收錄後更新 Hub 指紋索引、定版以 🔖 為準；v1.0.4 生成後自我檢查；v1.0.3 起畫布排版依 canvas-layout-guidelines.md）
 
 ## 目的
 
@@ -122,6 +122,13 @@ Shell Registry 是 Constructor X Foundation Library 的補充索引，不代表�
 - 需要的 Variant、State、Device 與 Theme。
 
 新元件放在目標交付稿該頁的「元件--<功能>」Section，名稱加「（候選）」（未指定交付稿時放 AI Sandbox 的 `90_新元件候選`），不得直接發布到正式 Library；🔖 定版後走 Hub 收錄流程。
+
+### 定版與收錄後必做
+
+- 定版以交付稿 Page 名稱的 `🔖v<版本>-<日期>` 為準，由設計師自己維護；AI 不需要也不要提醒「去打 🔖」。收錄候選元件時，記錄來源 Page 名稱裡目前的 🔖 版本。
+- 候選元件套用整理、核准、發布之後，在 Hub 收錄後的 Page 開插件「換成 Hub」→「把目前 Page 加入 Hub 指紋索引」，再到交付稿跑「換成 Hub」。少了這步，換成 Hub 會全部找不到（插件 v1.3.4 起會提示）。
+- 換成 Hub 後必查：交付稿裡不應再有名稱含「（候選）」的實例；元件區改放 Hub 實例，本地母元件加 `_封存/` 移到封存 Section。
+- 用 MCP `swapComponent` 換成 Hub 時：已改變 variant 的巢狀實例，文字覆寫會被重設；換前記錄可見文字與 variant 序列，換完逐一比對還原。
 
 ## 共用層（shared-pattern）canonicalId 治理
 

@@ -1,6 +1,6 @@
 {
   "name": "backoffice-design-hub-manager",
-  "version": "1.3.3",
+  "version": "1.3.4",
   "private": true,
   "description": "歷史後台設計稿整理、GPT Review、Migration Pack 與 Backoffice Design Hub 智庫輸出工具",
   "scripts": {

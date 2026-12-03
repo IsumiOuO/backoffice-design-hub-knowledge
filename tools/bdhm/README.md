@@ -10,7 +10,7 @@
 2. 開啟 Figma Desktop。
 3. 進入 `Plugins → Development → Import plugin from manifest…`。
 4. 選擇資料夾內的 `manifest.json`。
-5. 之後可從 `Plugins → Development → Backoffice Design Hub Manager v1.3.3` 啟動。
+5. 之後可從 `Plugins → Development → Backoffice Design Hub Manager v1.3.4` 啟動。
 
 插件視窗標題、Development Plugin 名稱與每份 `ai-review-package.json` 的 `generator.version` 都會顯示目前版本。若仍看到沒有版本號的舊名稱，請到 Manage plugins in development 移除舊項目、重新匯入這一版 manifest，並重啟 Figma。
 

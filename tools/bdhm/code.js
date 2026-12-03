@@ -4,7 +4,7 @@
 figma.showUI(__html__, { width: 460, height: 720, themeColors: true });
 
 const PLUGIN_NS = 'bdhm';
-const PLUGIN_VERSION = '1.3.3';
+const PLUGIN_VERSION = '1.3.4';
 const WINDOW_SIZE_KEY = 'bdhm-window-size';
 const SPLIT_PLAN_KEY = 'bdhm-last-split-plan';
 const GLOBAL_CATALOG_KEY = 'bdhm-global-family-catalog-v1';
@@ -6072,7 +6072,11 @@ async function buildSwapPlan(activePagePattern, restart) {
     const best = okRanked[0] || roleMismatch[0];
     const page = swapPageOf(local);
     const row = { local: local.id, localName: local.name, localPage: page ? page.name : '', activeInstances: active };
-    if (!best) { unmatched.push(row); continue; }
+    if (!best) {
+      // v1.3.4：本地（候選）元件找不到，最常見的原因是已收錄進 Hub，但 Hub 指紋索引沒有加入收錄後的 Page。
+      unmatched.push(/候選|candidate/i.test(local.name) ? { ...row, reason: `可能已收錄進 Hub，但 Hub 指紋索引（建立於 ${index.builtAt || '未知'}）沒有它：到 Hub 檔收錄後的 Page 按「把目前 Page 加入 Hub 指紋索引」，再重新產生計畫` } : row);
+      continue;
+    }
     if (!okRanked.length) { review.push({ ...row, hubKey: best.hub.key, hubName: best.hub.name, canonicalId: best.hub.canonicalId, matchedVariants: `${best.score}/${variants.length}`, how: 'roleMismatch', reason: localHeader ? '本地是表頭，Hub 候選是儲存格／列，不自動替換' : '本地是儲存格／列，Hub 候選是表頭，不自動替換' }); continue; }
     const entry = { ...row, hubKey: best.hub.key, hubName: best.hub.name, canonicalId: best.hub.canonicalId, matchedVariants: `${best.score}/${variants.length}`, how: best.score === variants.length ? (best.source ? 'sourceRef+fingerprint' : 'fingerprint') : (best.source ? 'sourceRef' : 'partial') };
     const ties = okRanked.slice(1).filter((r) => r.score === best.score).map((r) => r.hub.canonicalId);
@@ -6085,7 +6089,7 @@ async function buildSwapPlan(activePagePattern, restart) {
   const plan = { format: 'bdhm-swap-plan', fileName: figma.root.name, fileKey: figma.fileKey || '', hubFileName: index.hubFileName, createdAt: new Date().toISOString(), activePagePattern: activePagePattern || 'Key Screens|Handoff', batchSize: 120, archiveEmptied: false, checkNestedVariants: true, sets: matched, review, unmatched };
   await figma.clientStorage.setAsync(swapLastPlanKey(), plan);
   await figma.clientStorage.setAsync(ckptKey, null);
-  send({ type: 'swap-plan-built', plan, resumedPages, resumedOffset, matched: matched.length, review: review.length, unmatched: unmatched.length, activeInstances: matched.reduce((a, x) => a + x.activeInstances, 0) });
+  send({ type: 'swap-plan-built', plan, resumedPages, resumedOffset, matched: matched.length, review: review.length, unmatched: unmatched.length, staleCandidates: unmatched.filter((x) => /候選|candidate/i.test(x.localName)).length, indexBuiltAt: index.builtAt || '', activeInstances: matched.reduce((a, x) => a + x.activeInstances, 0) });
 }
 
 async function importHubForSwap(key, cache) {
