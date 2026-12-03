@@ -3,7 +3,7 @@
 給原帳號：請依此更新智庫（無 GitHub 模式，產出完整新版檔案）。
 
 ## 對應 repo 檔案
-- `core/v1.0/review-queue.md`：新增 RQ-2026-12-03-05（見 RQ-2026-12-03-plugin.md），RQ-2026-12-03-04 狀態改為已發布。
+- `core/v1.0/review-queue.md`：新增 RQ-2026-12-03-07（見 RQ-2026-12-03-plugin.md），RQ-2026-12-03-06 狀態改為已發布。
 - `core/v1.0/migration-history.md`：新增下方「收錄紀錄」一節。
 - `knowledge/hub-components-allowed-*.md`：新增下方 5 列（feature、allowed）。
 - hub-manifest：請 Daigu 用插件離線匯出重建，不手寫。
@@ -27,9 +27,9 @@
 | platform-overview-trend-tooltip | component | ab5a5ac9bb8dfe9c032fdddee6204eecefc958da | 487:27524 | 趨勢圖滑過提示 | feature | 時間區段＋交易總額（暫定，待 D-13）。 |
 
 ## 其他同日 Hub 異動
-- `report-column-header` 新增 variant 值 站點／交易總額／交易筆數（RQ-2026-12-03-04，已發布）。
+- `report-column-header` 新增 variant 值 站點／交易總額／交易筆數（RQ-2026-12-03-06，已發布）。
 - `create-role-information`／`edit-role-information` 提示文字改填滿＋換行（系統角色審查修正）。
-- Hub 累積約 228 筆插件造成的假「已修改」：抽樣 8 筆，7 筆與已發布版完全相同，review-dialog-data-cell 時間／金額格寬 255→256（1px）。根因與修正要求見 RQ-2026-12-03-05。
+- Hub 累積約 228 筆插件造成的假「已修改」：抽樣 8 筆，7 筆與已發布版完全相同，review-dialog-data-cell 時間／金額格寬 255→256（1px）。根因與修正要求見 RQ-2026-12-03-07。
 
 ## 交付稿換成 Hub（已完成 2026-12-03 15:21）
 - 插件 v1.3.4「換成 Hub」：有效 Page = Key Screens 🔖v0.1.0-20260714；5 組 sets 全部 sourceRef+fingerprint 吻合，共換 437 個實例（61 個位於隱藏圖層未逐一比對），保留本地 0。執行前版本紀錄「BDHM 換成 Hub 前 2026-12-03 07:21」。
