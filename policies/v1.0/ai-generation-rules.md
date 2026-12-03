@@ -1,6 +1,6 @@
 # Backoffice Design Hub — AI／MCP 生成規則
 
-版本：v1.0.7（2026-12-03：自我檢查加列表表格區灰底、裝置框 Hug、浮動操作欄、遮罩約束；v1.0.6 規格未定時的預設做法；v1.0.5 收錄後更新 Hub 指紋索引、定版以 🔖 為準；v1.0.4 生成後自我檢查；v1.0.3 起畫布排版依 canvas-layout-guidelines.md）
+版本：v1.0.8（2026-12-03：遮罩一律蓋滿、移除「從導覽列下方開始」例外，浮動操作欄垂直約束統一為 Top；v1.0.7 自我檢查加列表表格區灰底、裝置框 Hug、浮動操作欄、遮罩約束；v1.0.6 規格未定時的預設做法；v1.0.5 收錄後更新 Hub 指紋索引、定版以 🔖 為準；v1.0.4 生成後自我檢查；v1.0.3 起畫布排版依 canvas-layout-guidelines.md）
 
 ## 目的
 
@@ -252,9 +252,9 @@ Shell Registry 是 Constructor X Foundation Library 的補充索引，不代表�
 - 彈窗、Tooltip、「操作」浮動欄一律絕對定位，不能留在排版流裡（Footer 後面不可有自動排列的彈窗）。
 - 遮罩（overlay）等於畫面大小、位置 0,0；彈窗置中。彈窗比畫面高時，畫面改固定高度（彈窗高 + 80），Content 設 FILL，再置中。
 - 遮罩顏色：Light 用 `Black/black-alpha-30`，Dark 用 `Black/black-alpha-60`（比 Light 深）。一律綁變數，不寫死色碼。（Daigu 2026-12-02）
-- 「操作」浮動欄的頂端對齊表頭，高度等於可見列的總高；X 位置與約束依 canvas-layout-guidelines §13（距表格右側 16、距捲軸 5.5、Right／Bottom MAX）。
+- 「操作」浮動欄的頂端對齊表頭，高度等於可見列的總高；X 位置依 canvas-layout-guidelines §13（距表格右側 16、距捲軸 5.5）；約束水平 Right（MAX）、垂直 Top（MIN）。垂直用 Bottom 時，卡片撐高後浮動欄會掉到表格下方（2026-12-03 系統帳號實例）。
 - Tooltip 放在對應 ⓘ 圖示正下方 8 px、左緣對齊圖示；被捲出畫面的欄位，Tooltip 靠右放在表頭下方。
-- 例外：遮罩刻意從導覽列下方開始的畫面（例：事件設置「參數說明」）保留原樣。
+- 遮罩一律蓋滿整張畫面（含導覽列與 Footer），沒有例外（Daigu 2026-12-03 確認；原「從導覽列下方開始」的例外取消）。
 
 ### 生成後自我檢查（每次改完都跑，不等設計師提醒）
 
@@ -262,7 +262,7 @@ Shell Registry 是 Constructor X Foundation Library 的補充索引，不代表�
 
 1. **排版不重疊**：頁面頂層、每個 Section（含裝置 Section 與 HM 外層）的子層兩兩不重疊；每個子層都在父 Section 範圍內（不超出右邊、下方）。新增或加高畫面後，要依 canvas-layout-guidelines 重新排版裝置 Section（內距 100、裝置間距 36、Light／Dark 128），再檢查外層與頂層。
 2. **跨裝置一致**：同一畫面的 PC／Tablet／Mobile 逐項比對頁首外框的框線、圓角、Clip content、填色，以及 header 的裝置版本與按鈕開關；只允許設計稿規定的差異（例：Mobile 按鈕改在頁首下方滿版）。
-3. **遮罩與彈窗**：彈窗 ABSOLUTE、遮罩＝畫面大小且位置 0,0、約束 Scale（畫面加高時跟著撐滿）、遮罩顏色依主題、彈窗依 min(畫面高, 1000／Mobile 800) 置中。
+3. **遮罩與彈窗**：彈窗 ABSOLUTE、遮罩＝畫面大小且位置 0,0、約束 Left & Right／Top & Bottom（或 Scale，畫面加高時跟著撐滿）、遮罩顏色依主題、彈窗依 min(畫面高, 1000／Mobile 800) 置中。
 4. **佔位字**：掃所有可見文字，不可有 YYYY、MM、DD、name、mail、帳號類別、「審核時間：」這類預留字。
 5. **按鈕**：文字不被裁切；Mobile 兩顆按鈕寬度相等且合計＝按鈕列寬。
 6. **PC 尺寸**：PC 畫面至少 1600×900。
