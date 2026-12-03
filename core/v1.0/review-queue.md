@@ -61,14 +61,14 @@
 ### RQ-2026-12-03-03：系統帳號交付稿第二輪審核修正
 
 - 嚴重度：Medium
-- 狀態：交付稿已修；**Hub 待發布**（`create-role-information`、`edit-role-information` 18 個變體）
+- 狀態：已完成（2026-12-03）；Hub `create-role-information`、`edit-role-information` 已發布
 - 依據：`handoff/2026-12-02-system-role/AUDIT-REPORT-system-role-2026-12-02.md` 第八節。
 - 修正：
   1. 角色列表 PC（有左側篩選欄）表格區補 `Base/base-0` 底色，比照帳號管理列表；Light／Dark 共 14 處。
   2. 新增／編輯角色 Mobile 提示句「最多 20 個字元…」超出卡片右內距：文字改填滿寬度並自動換行，交付稿 54 處；Hub 兩個元件同步修改。
   3. 新增／編輯角色 Mobile 彈窗遮罩往下偏 10px，26 個改為 0,0 並與畫面同大。
 - 自查腳本：`tools/figma-qa/qa-selfcheck.js` B 段新增「文字超出卡片內距」「表格區沒有底色」兩項。
-- 待 Daigu 決定：D-4 個人設定頁首 PC／Tablet 只有「確認編輯」、Mobile 有「取消＋確認編輯」；與基底稿一致，是否統一。
+- Daigu 決定（D-4）：個人設定頁首三種裝置統一為「取消＋確認編輯」（基底稿 PC／Tablet 原本只有「確認編輯」），PC／Tablet Light／Dark 36 個畫面已改。
 
 ### RQ-2026-12-03-02：系統帳號交付稿 FIX 四項與基底稿全面比對
 
