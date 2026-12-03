@@ -58,6 +58,22 @@ for (const id of SECTION_IDS) {
       if (f.name === 'PC' && Math.round(f.width) === 1600 && f.parent.type !== 'INSTANCE' && f.height < 900) add('PC 低於 900', f.id);
       if (f.name === 'Group Button' && f.layoutMode === 'HORIZONTAL') { const bs = f.children.filter(c => c.type === 'INSTANCE' && c.visible); if (bs.length === 2 && Math.abs(bs[0].width - bs[1].width) > 2) add('按鈕不等寬', f.id); }
     }
+    // 5) 文字超出卡片內距（2026-12-03 補）：找最近有框線＋左右內距 ≥8 的 auto-layout 祖先，文字右緣不可超過「卡片右緣－右內距」。
+    //    按鈕類（名稱含 button）略過：Core 按鈕固定寬時文字會吃進內距但仍在按鈕內，屬正常。
+    for (const t of dev.findAllWithCriteria({ types: ['TEXT'] })) {
+      if (!t.characters.trim() || !visibleIn(t, dev)) continue;
+      const rb = t.absoluteRenderBounds; if (!rb) continue;
+      let a = t.parent;
+      while (a && a !== dev && !(a.strokes && a.strokes.length && (a.paddingRight || 0) >= 8 && a.layoutMode && a.layoutMode !== 'NONE')) a = a.parent;
+      if (!a || a === dev || /button/i.test(a.name)) continue;
+      const b = a.absoluteBoundingBox;
+      if (rb.x + rb.width > b.x + b.width - a.paddingRight + 1) add('文字超出卡片內距', dev.name + ' ' + t.characters.slice(0, 16));
+    }
+    // 6) 表格區底色（2026-12-03 補）：左側篩選欄 Sidebar 有底色時，同層的 Group（表格區）也要有底色，避免資料列下方露出灰底。
+    for (const sb of dev.findAllWithCriteria({ types: ['FRAME'] }).filter(f => f.name === 'Sidebar' && f.parent && f.parent.layoutMode === 'HORIZONTAL' && f.fills !== figma.mixed && f.fills.length)) {
+      const g = sb.parent.children.find(c => c.type === 'FRAME' && c.name === 'Group');
+      if (g && g.fills !== figma.mixed && g.fills.length === 0) add('表格區沒有底色', dev.name + ' ' + g.id);
+    }
   }
   out[S.name.slice(0, 30)] = { total: issues.length, issues: issues.slice(0, 20) };
 }
