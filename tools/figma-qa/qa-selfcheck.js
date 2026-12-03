@@ -86,10 +86,11 @@ for (const id of SECTION_IDS) {
       if (hdr && Math.abs(op.y - hdr.y) > 0.5) add('浮動操作欄沒對齊表頭', dev.name + ' ' + op.id + '（y ' + Math.round(op.y) + '，表頭 ' + Math.round(hdr.y) + '）');
       if (hdr && op.constraints.vertical !== 'MIN') add('浮動操作欄垂直約束不是 Top', dev.name + ' ' + op.id);
     }
-    // 6) 表格區底色（2026-12-03 補）：左側篩選欄 Sidebar 有底色時，同層的 Group（表格區）也要有底色，避免資料列下方露出灰底。
-    for (const sb of dev.findAllWithCriteria({ types: ['FRAME'] }).filter(f => f.name === 'Sidebar' && f.parent && f.parent.layoutMode === 'HORIZONTAL' && f.fills !== figma.mixed && f.fills.length)) {
+    // 6) 表格區底色（2026-12-03 改，Daigu 更正）：列表的表格區 Group（左側 Sidebar 同層）不加白底，
+    //    露出卡片灰底，資料列以下呈灰色（基準：系統帳號 角色管理列表 預設畫面 10678:35468）。Group 有可見填色就報錯。
+    for (const sb of dev.findAllWithCriteria({ types: ['FRAME'] }).filter(f => f.name === 'Sidebar' && f.parent && f.parent.layoutMode === 'HORIZONTAL')) {
       const g = sb.parent.children.find(c => c.type === 'FRAME' && c.name === 'Group');
-      if (g && g.fills !== figma.mixed && g.fills.length === 0) add('表格區沒有底色', dev.name + ' ' + g.id);
+      if (g && g.fills !== figma.mixed && g.fills.some(f => f.visible !== false)) add('表格區不可有白底', dev.name + ' ' + g.id);
     }
   }
   out[S.name.slice(0, 30)] = { total: issues.length, issues: issues.slice(0, 20) };
