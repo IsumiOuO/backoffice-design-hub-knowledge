@@ -215,6 +215,16 @@
 
 驗收：用 `platform-overview.screens.json` 重新生成營運總覽，結果要和 MCP 版一致（Light／Dark、表格 12px），且 qa-selfcheck 檢查結果為 0 問題。
 
+## 9. 寫入前先比較，避免 Hub 出現假「待發布」（RQ-2026-12-03-07）
+
+1. 寫入 description、pluginData、名稱、尺寸或 layout 之前，先和現值比較，相同就跳過。
+2. 「套用到目前篩選到的全部 Family」和「正式核准目前篩選 Family」在篩選為空（等於全部）時，要再確認一次；只處理 status 或 aiUsage 真的會改變的 Family。
+3. 增量排版只動本批移入的 Family，不碰其他 Component Set 的尺寸和位置。
+4. 執行完回報「實際寫入 N 個節點／跳過 M 個未變更」。
+5. 測試：同一份 Review 連續套用兩次，第二次的寫入數必須是 0。
+
+這一節併入第一批（和第 8 節一起做）。
+
 ## 7. 交付
 
 - `tools/bdhm/` 改為 v1.4.0：`manifest.json` name、`package.json` version、`CHANGELOG.md`、`README.md`（新增兩個模式的操作說明）、`tests/` 新增 from-template 與 deliverable 的測試，`npm run check` 全過。

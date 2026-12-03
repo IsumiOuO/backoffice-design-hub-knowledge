@@ -1,0 +1,393 @@
+{
+ "schemaVersion": 2,
+ "reviewContext": {
+  "scanId": "scan-bdhm-f8fa6c31",
+  "inventoryDigest": "bdhm-f8fa6c31",
+  "batchId": "full",
+  "batchIndex": 0,
+  "totalBatches": 8
+ },
+ "feature": {
+  "nameZh": "營運總覽",
+  "nameEn": "Operations Overview",
+  "canonicalId": "platform-operations-overview",
+  "moduleZh": "平台後台",
+  "moduleEn": "Platform Backend",
+  "pageType": "Dashboard",
+  "functionSummary": "平台後台登入後的營運總覽，給平台營運主管查看平台全部站點的玩家規模（總玩家數、當日新增）、所選期間（今日／昨日／近 7 日／近 30 日，UTC+0）的交易總額、交易筆數、手續費、交易總額趨勢與各站點表現。"
+ },
+ "screens": [
+  {
+   "nodeId": "16011:12",
+   "action": "skip",
+   "role": "supporting-artifact",
+   "canonicalFamilyId": "platform-operations-overview-trend-chart",
+   "viewport": "desktop",
+   "theme": "light",
+   "state": "default",
+   "pageType": "States",
+   "differenceType": "feature-variant",
+   "canonicalNodeId": "16011:12",
+   "confidence": 0.95,
+   "evidence": [
+    "路徑在 overview-trend-chart（候選）的 variant「區間=?, 狀態=?, 裝置=?」內，是元件內部的 Plot Row 圖層",
+    "尺寸 1164×224／288×224，只有座標軸、格線與折線，沒有頁首、側欄或 Footer"
+   ],
+   "needsHumanReview": false,
+   "reason": "元件內部圖層，不是產品畫面；隨 overview-trend-chart 一起收錄",
+   "functionSummary": "趨勢圖元件「?／?／?」變體的繪圖區（Y 軸刻度、格線、折線與 X 軸時間）"
+  },
+  {
+   "nodeId": "16011:35",
+   "action": "skip",
+   "role": "supporting-artifact",
+   "canonicalFamilyId": "platform-operations-overview-trend-chart",
+   "viewport": "desktop",
+   "theme": "light",
+   "state": "period-yesterday",
+   "pageType": "States",
+   "differenceType": "feature-variant",
+   "canonicalNodeId": "16011:35",
+   "confidence": 0.95,
+   "evidence": [
+    "路徑在 overview-trend-chart（候選）的 variant「區間=?, 狀態=?, 裝置=?」內，是元件內部的 Plot Row 圖層",
+    "尺寸 1164×224／288×224，只有座標軸、格線與折線，沒有頁首、側欄或 Footer"
+   ],
+   "needsHumanReview": false,
+   "reason": "元件內部圖層，不是產品畫面；隨 overview-trend-chart 一起收錄",
+   "functionSummary": "趨勢圖元件「?／?／?」變體的繪圖區（Y 軸刻度、格線、折線與 X 軸時間）"
+  },
+  {
+   "nodeId": "16011:62",
+   "action": "skip",
+   "role": "supporting-artifact",
+   "canonicalFamilyId": "platform-operations-overview-trend-chart",
+   "viewport": "desktop",
+   "theme": "light",
+   "state": "period-last-7-days",
+   "pageType": "States",
+   "differenceType": "feature-variant",
+   "canonicalNodeId": "16011:62",
+   "confidence": 0.95,
+   "evidence": [
+    "路徑在 overview-trend-chart（候選）的 variant「區間=?, 狀態=?, 裝置=?」內，是元件內部的 Plot Row 圖層",
+    "尺寸 1164×224／288×224，只有座標軸、格線與折線，沒有頁首、側欄或 Footer"
+   ],
+   "needsHumanReview": false,
+   "reason": "元件內部圖層，不是產品畫面；隨 overview-trend-chart 一起收錄",
+   "functionSummary": "趨勢圖元件「?／?／?」變體的繪圖區（Y 軸刻度、格線、折線與 X 軸時間）"
+  },
+  {
+   "nodeId": "16011:84",
+   "action": "skip",
+   "role": "supporting-artifact",
+   "canonicalFamilyId": "platform-operations-overview-trend-chart",
+   "viewport": "desktop",
+   "theme": "light",
+   "state": "period-last-30-days",
+   "pageType": "States",
+   "differenceType": "feature-variant",
+   "canonicalNodeId": "16011:84",
+   "confidence": 0.95,
+   "evidence": [
+    "路徑在 overview-trend-chart（候選）的 variant「區間=?, 狀態=?, 裝置=?」內，是元件內部的 Plot Row 圖層",
+    "尺寸 1164×224／288×224，只有座標軸、格線與折線，沒有頁首、側欄或 Footer"
+   ],
+   "needsHumanReview": false,
+   "reason": "元件內部圖層，不是產品畫面；隨 overview-trend-chart 一起收錄",
+   "functionSummary": "趨勢圖元件「?／?／?」變體的繪圖區（Y 軸刻度、格線、折線與 X 軸時間）"
+  },
+  {
+   "nodeId": "16011:106",
+   "action": "skip",
+   "role": "supporting-artifact",
+   "canonicalFamilyId": "platform-operations-overview-trend-chart",
+   "viewport": "desktop",
+   "theme": "light",
+   "state": "empty-no-trades",
+   "pageType": "States",
+   "differenceType": "feature-variant",
+   "canonicalNodeId": "16011:106",
+   "confidence": 0.95,
+   "evidence": [
+    "路徑在 overview-trend-chart（候選）的 variant「區間=?, 狀態=?, 裝置=?」內，是元件內部的 Plot Row 圖層",
+    "尺寸 1164×224／288×224，只有座標軸、格線與折線，沒有頁首、側欄或 Footer"
+   ],
+   "needsHumanReview": false,
+   "reason": "元件內部圖層，不是產品畫面；隨 overview-trend-chart 一起收錄",
+   "functionSummary": "趨勢圖元件「?／?／?」變體的繪圖區（Y 軸刻度、格線、折線與 X 軸時間）"
+  },
+  {
+   "nodeId": "16011:129",
+   "action": "skip",
+   "role": "supporting-artifact",
+   "canonicalFamilyId": "platform-operations-overview-trend-chart",
+   "viewport": "desktop",
+   "theme": "light",
+   "state": "not-fetched",
+   "pageType": "States",
+   "differenceType": "feature-variant",
+   "canonicalNodeId": "16011:129",
+   "confidence": 0.95,
+   "evidence": [
+    "路徑在 overview-trend-chart（候選）的 variant「區間=?, 狀態=?, 裝置=?」內，是元件內部的 Plot Row 圖層",
+    "尺寸 1164×224／288×224，只有座標軸、格線與折線，沒有頁首、側欄或 Footer"
+   ],
+   "needsHumanReview": false,
+   "reason": "元件內部圖層，不是產品畫面；隨 overview-trend-chart 一起收錄",
+   "functionSummary": "趨勢圖元件「?／?／?」變體的繪圖區（Y 軸刻度、格線、折線與 X 軸時間）"
+  },
+  {
+   "nodeId": "16011:152",
+   "action": "skip",
+   "role": "supporting-artifact",
+   "canonicalFamilyId": "platform-operations-overview-trend-chart",
+   "viewport": "desktop",
+   "theme": "light",
+   "state": "loading",
+   "pageType": "States",
+   "differenceType": "feature-variant",
+   "canonicalNodeId": "16011:152",
+   "confidence": 0.95,
+   "evidence": [
+    "路徑在 overview-trend-chart（候選）的 variant「區間=?, 狀態=?, 裝置=?」內，是元件內部的 Plot Row 圖層",
+    "尺寸 1164×224／288×224，只有座標軸、格線與折線，沒有頁首、側欄或 Footer"
+   ],
+   "needsHumanReview": false,
+   "reason": "元件內部圖層，不是產品畫面；隨 overview-trend-chart 一起收錄",
+   "functionSummary": "趨勢圖元件「?／?／?」變體的繪圖區（Y 軸刻度、格線、折線與 X 軸時間）"
+  },
+  {
+   "nodeId": "16017:8",
+   "action": "skip",
+   "role": "supporting-artifact",
+   "canonicalFamilyId": "platform-operations-overview-trend-chart",
+   "viewport": "mobile",
+   "theme": "light",
+   "state": "default",
+   "pageType": "States",
+   "differenceType": "feature-variant",
+   "canonicalNodeId": "16017:8",
+   "confidence": 0.95,
+   "evidence": [
+    "路徑在 overview-trend-chart（候選）的 variant「區間=?, 狀態=?, 裝置=?」內，是元件內部的 Plot Row 圖層",
+    "尺寸 1164×224／288×224，只有座標軸、格線與折線，沒有頁首、側欄或 Footer"
+   ],
+   "needsHumanReview": false,
+   "reason": "元件內部圖層，不是產品畫面；隨 overview-trend-chart 一起收錄",
+   "functionSummary": "趨勢圖元件「?／?／?」變體的繪圖區（Y 軸刻度、格線、折線與 X 軸時間）"
+  },
+  {
+   "nodeId": "16017:31",
+   "action": "skip",
+   "role": "supporting-artifact",
+   "canonicalFamilyId": "platform-operations-overview-trend-chart",
+   "viewport": "mobile",
+   "theme": "light",
+   "state": "period-yesterday",
+   "pageType": "States",
+   "differenceType": "feature-variant",
+   "canonicalNodeId": "16017:31",
+   "confidence": 0.95,
+   "evidence": [
+    "路徑在 overview-trend-chart（候選）的 variant「區間=?, 狀態=?, 裝置=?」內，是元件內部的 Plot Row 圖層",
+    "尺寸 1164×224／288×224，只有座標軸、格線與折線，沒有頁首、側欄或 Footer"
+   ],
+   "needsHumanReview": false,
+   "reason": "元件內部圖層，不是產品畫面；隨 overview-trend-chart 一起收錄",
+   "functionSummary": "趨勢圖元件「?／?／?」變體的繪圖區（Y 軸刻度、格線、折線與 X 軸時間）"
+  },
+  {
+   "nodeId": "16017:58",
+   "action": "skip",
+   "role": "supporting-artifact",
+   "canonicalFamilyId": "platform-operations-overview-trend-chart",
+   "viewport": "mobile",
+   "theme": "light",
+   "state": "period-last-7-days",
+   "pageType": "States",
+   "differenceType": "feature-variant",
+   "canonicalNodeId": "16017:58",
+   "confidence": 0.95,
+   "evidence": [
+    "路徑在 overview-trend-chart（候選）的 variant「區間=?, 狀態=?, 裝置=?」內，是元件內部的 Plot Row 圖層",
+    "尺寸 1164×224／288×224，只有座標軸、格線與折線，沒有頁首、側欄或 Footer"
+   ],
+   "needsHumanReview": false,
+   "reason": "元件內部圖層，不是產品畫面；隨 overview-trend-chart 一起收錄",
+   "functionSummary": "趨勢圖元件「?／?／?」變體的繪圖區（Y 軸刻度、格線、折線與 X 軸時間）"
+  },
+  {
+   "nodeId": "16017:80",
+   "action": "skip",
+   "role": "supporting-artifact",
+   "canonicalFamilyId": "platform-operations-overview-trend-chart",
+   "viewport": "mobile",
+   "theme": "light",
+   "state": "period-last-30-days",
+   "pageType": "States",
+   "differenceType": "feature-variant",
+   "canonicalNodeId": "16017:80",
+   "confidence": 0.95,
+   "evidence": [
+    "路徑在 overview-trend-chart（候選）的 variant「區間=?, 狀態=?, 裝置=?」內，是元件內部的 Plot Row 圖層",
+    "尺寸 1164×224／288×224，只有座標軸、格線與折線，沒有頁首、側欄或 Footer"
+   ],
+   "needsHumanReview": false,
+   "reason": "元件內部圖層，不是產品畫面；隨 overview-trend-chart 一起收錄",
+   "functionSummary": "趨勢圖元件「?／?／?」變體的繪圖區（Y 軸刻度、格線、折線與 X 軸時間）"
+  },
+  {
+   "nodeId": "16017:102",
+   "action": "skip",
+   "role": "supporting-artifact",
+   "canonicalFamilyId": "platform-operations-overview-trend-chart",
+   "viewport": "mobile",
+   "theme": "light",
+   "state": "empty-no-trades",
+   "pageType": "States",
+   "differenceType": "feature-variant",
+   "canonicalNodeId": "16017:102",
+   "confidence": 0.95,
+   "evidence": [
+    "路徑在 overview-trend-chart（候選）的 variant「區間=?, 狀態=?, 裝置=?」內，是元件內部的 Plot Row 圖層",
+    "尺寸 1164×224／288×224，只有座標軸、格線與折線，沒有頁首、側欄或 Footer"
+   ],
+   "needsHumanReview": false,
+   "reason": "元件內部圖層，不是產品畫面；隨 overview-trend-chart 一起收錄",
+   "functionSummary": "趨勢圖元件「?／?／?」變體的繪圖區（Y 軸刻度、格線、折線與 X 軸時間）"
+  },
+  {
+   "nodeId": "16017:125",
+   "action": "skip",
+   "role": "supporting-artifact",
+   "canonicalFamilyId": "platform-operations-overview-trend-chart",
+   "viewport": "mobile",
+   "theme": "light",
+   "state": "not-fetched",
+   "pageType": "States",
+   "differenceType": "feature-variant",
+   "canonicalNodeId": "16017:125",
+   "confidence": 0.95,
+   "evidence": [
+    "路徑在 overview-trend-chart（候選）的 variant「區間=?, 狀態=?, 裝置=?」內，是元件內部的 Plot Row 圖層",
+    "尺寸 1164×224／288×224，只有座標軸、格線與折線，沒有頁首、側欄或 Footer"
+   ],
+   "needsHumanReview": false,
+   "reason": "元件內部圖層，不是產品畫面；隨 overview-trend-chart 一起收錄",
+   "functionSummary": "趨勢圖元件「?／?／?」變體的繪圖區（Y 軸刻度、格線、折線與 X 軸時間）"
+  },
+  {
+   "nodeId": "16017:148",
+   "action": "skip",
+   "role": "supporting-artifact",
+   "canonicalFamilyId": "platform-operations-overview-trend-chart",
+   "viewport": "mobile",
+   "theme": "light",
+   "state": "loading",
+   "pageType": "States",
+   "differenceType": "feature-variant",
+   "canonicalNodeId": "16017:148",
+   "confidence": 0.95,
+   "evidence": [
+    "路徑在 overview-trend-chart（候選）的 variant「區間=?, 狀態=?, 裝置=?」內，是元件內部的 Plot Row 圖層",
+    "尺寸 1164×224／288×224，只有座標軸、格線與折線，沒有頁首、側欄或 Footer"
+   ],
+   "needsHumanReview": false,
+   "reason": "元件內部圖層，不是產品畫面；隨 overview-trend-chart 一起收錄",
+   "functionSummary": "趨勢圖元件「?／?／?」變體的繪圖區（Y 軸刻度、格線、折線與 X 軸時間）"
+  }
+ ],
+ "components": [
+  {
+   "nodeId": "16054:2316",
+   "action": "migrate",
+   "nameZh": "營運總覽指標卡",
+   "nameEn": "Operations Overview KPI Card",
+   "canonicalId": "platform-overview-kpi-card",
+   "sourceLayer": "feature",
+   "confidence": 0.9,
+   "evidence": [
+    "Component Set，variants：狀態=Default、載入中",
+    "公開屬性：項目、數值、說明、顯示說明（TEXT／BOOLEAN）",
+    "營運總覽 HM 48 張畫面（PC／Tablet／Mobile × Light／Dark）每張 5 個實例；本次掃描範圍只選元件，usageEvidence 為 0 屬掃描範圍造成"
+   ],
+   "needsHumanReview": false,
+   "reason": "Hub／Core 沒有同語意元件；營運總覽專用且有多個狀態變體，Daigu 2026-12-03 確認收錄",
+   "functionSummary": "顯示營運總覽單一指標（項目、數值、說明），用於玩家概況（總玩家數、當日新增玩家數）與營運概況（交易總額、交易筆數、手續費）；狀態 Default／載入中（數值改骨架），未取得時數值顯示「-」。"
+  },
+  {
+   "nodeId": "16010:33",
+   "action": "migrate",
+   "nameZh": "營運總覽資料更新狀態",
+   "nameEn": "Operations Overview Update Status",
+   "canonicalId": "platform-overview-update-status",
+   "sourceLayer": "feature",
+   "confidence": 0.9,
+   "evidence": [
+    "Component Set，variants：狀態=Default、更新失敗、資料延遲",
+    "更新失敗／資料延遲內含 Core Alert/error 圖示實例（延遲改 Warning/warning-600）",
+    "營運總覽 HM 每張畫面 1～2 個實例"
+   ],
+   "needsHumanReview": false,
+   "reason": "Hub／Core 沒有同語意元件；營運總覽專用且有多個狀態變體，Daigu 2026-12-03 確認收錄",
+   "functionSummary": "顯示資料更新時間與狀態：Default（資料更新時間）、更新失敗（紅字＋圖示，保留最後成功的時間）、資料延遲（琥珀色，超過 10 分鐘未更新，暫定）；用於統計日期列右側，也用於部分區塊失敗時的區塊內提示。"
+  },
+  {
+   "nodeId": "16011:174",
+   "action": "migrate",
+   "nameZh": "營運總覽趨勢圖",
+   "nameEn": "Operations Overview Trend Chart",
+   "canonicalId": "platform-overview-trend-chart",
+   "sourceLayer": "feature",
+   "confidence": 0.9,
+   "evidence": [
+    "Component Set 14 個 variants：區間（今日／昨日／近7日／近30日）× 狀態（Default／無交易／未取得／載入中）× 裝置（PC／Mobile）",
+    "Hub／Core 沒有圖表元件（Core 與 Hub 索引查無 chart／trend）",
+    "營運總覽 HM 48 張畫面各 1 個實例"
+   ],
+   "needsHumanReview": false,
+   "reason": "Hub／Core 沒有同語意元件；營運總覽專用且有多個狀態變體，Daigu 2026-12-03 確認收錄",
+   "functionSummary": "以折線顯示所選期間交易總額（U）：今日／昨日按小時、近 7／30 日按日，每點為該時段當期值；狀態含 Default、無交易（0 線）、未取得（尚未取得資料）、載入中（骨架）；裝置 PC（Tablet 共用）與 Mobile（Y 軸以 K）。"
+  },
+  {
+   "nodeId": "16054:2317",
+   "action": "migrate",
+   "nameZh": "站點表現載入骨架",
+   "nameEn": "Site Performance Loading Skeleton",
+   "canonicalId": "platform-overview-table-skeleton",
+   "sourceLayer": "feature",
+   "confidence": 0.9,
+   "evidence": [
+    "單一 Component，3 列 × 3 欄骨架，顏色綁 Base/base-100",
+    "營運總覽「載入中」畫面 6 張使用"
+   ],
+   "needsHumanReview": false,
+   "reason": "Hub／Core 沒有同語意元件；營運總覽專用且有多個狀態變體，Daigu 2026-12-03 確認收錄",
+   "functionSummary": "站點表現表格載入中時，在 Hub 表頭下方顯示 3 列骨架資料列（寬度隨表格填滿）。"
+  },
+  {
+   "nodeId": "16065:11640",
+   "action": "migrate",
+   "nameZh": "趨勢圖滑過提示",
+   "nameEn": "Trend Chart Tooltip",
+   "canonicalId": "platform-overview-trend-tooltip",
+   "sourceLayer": "feature",
+   "confidence": 0.9,
+   "evidence": [
+    "單一 Component，公開 TEXT 屬性：時間、數值",
+    "底色 Base/base-800、文字 Base/base-0（綁變數，Dark 自動切換）",
+    "畫面內容組件 Light／Dark 各 1 個實例"
+   ],
+   "needsHumanReview": false,
+   "reason": "Hub／Core 沒有同語意元件；營運總覽專用且有多個狀態變體，Daigu 2026-12-03 確認收錄",
+   "functionSummary": "滑過趨勢圖資料點時顯示時間區段、交易總額與單位（暫定，待產品確認 D-13）；展示於畫面內容組件。"
+  }
+ ],
+ "aliases": [],
+ "notes": [
+  "本次掃描範圍只選了 5 個候選元件，14 筆 screens 都是趨勢圖元件內部的 Plot Row 圖層，全部 skip。",
+  "usageEvidence 為 0 是因為只掃描選取範圍；實際使用見各元件 evidence。",
+  "overview-section-header 依 D-6 不收錄（已改名「區域元件，不收 Hub」）。"
+ ]
+}
