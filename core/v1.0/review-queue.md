@@ -58,6 +58,21 @@
   5. ✅ 82 個元件升級為 approved（2026-11-18，Daigu 確認）：8 個共用模式移到 `03_共用模式`，74 個功能元件移到 `04_功能元件 · 分頁 6`，依 Hub 版型放在各自的 `[canonicalId]` 分區內；`07_候選` 原分區 297:2 已移除。
 - 詳細對照表：Claude 專案文件 `claude/hub-intake-account-2026-11-17.md`。
 
+### RQ-2026-12-03-02：系統帳號交付稿 FIX 四項與基底稿全面比對
+
+- 嚴重度：Medium
+- 狀態：已完成（2026-12-03）；Hub `role-details` Mobile 按鈕滿版已發布
+- 依據：`FIX-role-page-2026-12-02.md`、`AUDIT-system-role-vs-base-2026-12-02.md`；完整報告見 `handoff/2026-12-02-system-role/AUDIT-REPORT-system-role-2026-12-02.md`（第一節 FIX、第二～三節比對結果與決定、第六節確認後的修正與自我檢查）。
+- FIX：
+  1. 新增／修改角色頁首：PC／Tablet「取消」關左側圖示 80 個；Mobile 頁首改 `裝置=Mobile`、關審核時間，按鈕列滿版平分 54 組；Tablet／Mobile 頁首卡片開 Clip content 94 個。
+  2. 角色列表：18 個表格白底／黑底交錯；Mobile「操作」浮動欄補陰影。
+  3. 補「操作 → 顯示詳細資訊」6 張＋User Flow＋畫面內容組件（Hub `role-details`）。
+  4. PC 畫面 1600×900：28 張；內容撐滿、空狀態置中。
+- 比對後修正（Daigu 確認）：權限概況單一功能頁、Mobile 選擇功能頁；個人設定已輸入／欄位警示／其他提示 18 張；頁首正名「編輯角色」；HM 改多欄、群組間距 256；Dark 遮罩 black-alpha-60；40 個遮罩尺寸修正；佔位字清除（系統帳號、平台帳號、帳號管理三檔）。
+- Daigu 決定：Tablet 頁首保留「取消」；「審核時間：YYYY / MM / DD」佔位字一律關掉。
+- 預期差異（不改）：角色列表 Tablet 表格放得下全部欄位，不用浮動操作欄。
+- repo 影響：無規則或 registry 檔案需要修改（相關規則已在 v1.0.4／v1.0.5）；本筆只需加進 review-queue。
+
 ### RQ-2026-12-03-01：交付稿本地候選元件換成 Hub；插件「換成 Hub」漏換的原因
 
 - 嚴重度：Medium
