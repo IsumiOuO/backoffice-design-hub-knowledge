@@ -4,7 +4,7 @@
 figma.showUI(__html__, { width: 460, height: 720, themeColors: true });
 
 const PLUGIN_NS = 'bdhm';
-const PLUGIN_VERSION = '1.4.11';
+const PLUGIN_VERSION = '1.4.12';
 const WINDOW_SIZE_KEY = 'bdhm-window-size';
 const SPLIT_PLAN_KEY = 'bdhm-last-split-plan';
 const GLOBAL_CATALOG_KEY = 'bdhm-global-family-catalog-v1';
@@ -7397,7 +7397,21 @@ function planSimpleSection(sec, plan) {
   if (!kids.length) return { w: sec.width, h: sec.height };
   // 子 Section 為 --Light／--Dark 成對：Dark 在 Light 下方 128、左側對齊（§9）
   const pairs = kids.filter((c) => c.type === 'SECTION' && /--Light$/.test(c.name));
-  for (const l of pairs) { const d = kids.find((c) => c.name === l.name.replace(/--Light$/, '--Dark')); if (d && (d.x !== l.x || d.y !== l.y + l.height + 128)) plan.moves.push({ id: d.id, name: d.name, kind: 'section', to: { x: l.x, y: l.y + l.height + 128 } }); }
+  // v1.4.12：成對 Light／Dark 三種排法，依現況判斷，不硬改：
+  //  上下整塊：所有 Dark 都在所有 Light 下方（Light 區塊在上、Dark 區塊在下）→ Dark 區塊＝Light 區塊底部＋128，每個 Dark 對齊自己 Light 的 X 與相對 Y
+  //  否則逐組：Dark 在 Light 右側同列 → 右側 128、頂部對齊；其他 → 正下方 128（同一個 Section 可混用）
+  const pl = pairs.map((l) => [l, kids.find((c) => c.name === l.name.replace(/--Light$/, '--Dark'))]).filter((x) => x[1]);
+  if (pl.length) {
+    const isSide = (l, d) => Math.abs(d.y - l.y) < l.height && d.x >= l.x + l.width;
+    const lights = kids.filter((c) => /--Light$/.test(c.name)), darks = kids.filter((c) => /--Dark$/.test(c.name));
+    const band = Math.min(...darks.map((c) => c.y)) > Math.max(...lights.map((c) => c.y));
+    const lTop = Math.min(...lights.map((c) => c.y)), lBot = Math.max(...lights.map((c) => c.y + c.height));
+    for (const [l, d] of pl) {
+      // 整塊上下優先；否則逐組判斷：在右側同列＝左右，其他＝正下方
+      const to = band ? { x: l.x, y: l.y - lTop + lBot + 128 } : isSide(l, d) ? { x: l.x + l.width + 128, y: l.y } : { x: l.x, y: l.y + l.height + 128 };
+      if (d.x !== to.x || d.y !== to.y) plan.moves.push({ id: d.id, name: d.name, kind: 'section', to });
+    }
+  }
   const pos = (c) => { const m = plan.moves.find((mv) => mv.id === c.id && mv.to.x !== undefined); return m ? m.to : { x: c.x, y: c.y }; };
   const minX = Math.min(...kids.map((c) => pos(c).x)), minY = Math.min(...kids.map((c) => pos(c).y));
   let r = 0, b = 0;
@@ -7432,20 +7446,55 @@ async function planLayout(pageIds) {
       const sz = s.children.some((c) => c.type === 'SECTION' && /^(Light|Dark)--/.test(c.name)) ? planHmSection(s, plan) : planSimpleSection(s, plan);
       if (sz) { sizes[s.id] = sz; if (Math.round(sz.w) !== Math.round(s.width) || Math.round(sz.h) !== Math.round(s.height)) plan.moves.push({ id: s.id, name: s.name, kind: 'resize', to: { w: sz.w, h: sz.h } }); }
     }
-    // 頂層：依原本的列分組（垂直重疊者同列），同列頂部對齊、獨立群組間距 256；保留原順序（§3、§5）
-    const sorted = tops.slice().sort((a, b) => a.y - b.y || a.x - b.x);
-    const rows = [];
-    for (const s of sorted) { const row = rows.find((r) => s.y < r.bottom && s.y + s.height > r.top); if (row) { row.items.push(s); row.bottom = Math.max(row.bottom, s.y + s.height); } else rows.push({ top: s.y, bottom: s.y + s.height, items: [s] }); }
-    const quick = page.children.find((n) => n.name === '快捷導覽');
-    const firstTop = rows.length ? rows[0].top : 0;
-    let y = firstTop;
-    for (const r of rows) {
-      r.items.sort((a, b) => a.x - b.x);
-      let x = r.items[0].x, h = 0;
-      for (const s of r.items) { const w = sizes[s.id] ? sizes[s.id].w : s.width; if (s.x !== x || s.y !== y) plan.moves.push({ id: s.id, name: s.name, kind: 'section', to: { x, y } }); x += w + 256; h = Math.max(h, sizes[s.id] ? sizes[s.id].h : s.height); }
-      y += h + 256;
+    // 頂層（v1.4.12）：照 Daigu 標準頁（報表查詢檔「跨站賠付報表」）排：
+    // 📌 userstory → HM_（依原本左到右）→ User Flows/Story → 其他狀態呈現 → 元件 → 畫面內容組件 → 其他；間距 128（同一功能大型分類，指南 §3、§5）、頂部對齊。
+    // 多功能頁（頂部相差 > 400 分成多列，且每一列都有 HM_）：每個功能一列，各列各自排、不動列的垂直位置；
+    // 單一功能頁：全部排成一列。只有含 HM_ 的頁才重排；認不出類型的頂層排在該列最後並列入人工確認。
+    if (tops.some((t) => /^HM_/.test(t.name))) {
+      const rank = (t) => /userstory/.test(t.name) ? 0 : /^HM_/.test(t.name) ? 1 : /^User Flows/.test(t.name) ? 2 : /^其他狀態呈現/.test(t.name) ? 2.5 : /^元件/.test(t.name) ? 3 : /^畫面內容組件/.test(t.name) ? 4 : 5;
+      const byY = tops.slice().sort((a2, b2) => a2.y - b2.y || a2.x - b2.x);
+      let rows = [];
+      for (const t of byY) { const r = rows[rows.length - 1]; if (r && t.y - r.top <= 400) r.items.push(t); else rows.push({ top: t.y, items: [t] }); }
+      const multi = rows.length > 1 && rows.every((r) => r.items.some((t) => /^HM_/.test(t.name)));
+      if (!multi) rows = [{ top: byY[0].y, items: tops.slice() }];
+      for (const r of rows) {
+        const order = r.items.slice().sort((a2, b2) => rank(a2) - rank(b2) || a2.x - b2.x || a2.y - b2.y);
+        for (const t of order) if (rank(t) === 5) plan.unknown.push({ id: t.id, name: t.name, note: '不是標準頂層（userstory／HM／User Flows／其他狀態呈現／元件／畫面內容組件），已排在該列最後，請確認位置' });
+        const y0 = Math.min(...r.items.map((t) => t.y));
+        let x = Math.min(...r.items.map((t) => t.x));
+        for (const t of order) {
+          if (Math.round(t.x) !== Math.round(x) || Math.round(t.y) !== Math.round(y0)) plan.moves.push({ id: t.id, name: t.name, kind: 'section', to: { x, y: y0 } });
+          sizes[t.id] = Object.assign({ w: t.width, h: t.height }, sizes[t.id] || {}, { x, y: y0 });
+          x += sizes[t.id].w + 128;
+        }
+      }
+      const order = [].concat(...rows.map((r) => r.items));
+      const y0 = Math.min(...order.map((t) => sizes[t.id].y));
+      const x = Math.max(...order.map((t) => sizes[t.id].x + sizes[t.id].w)) + 128;
+      // _封存--（含隱藏）：和新排列重疊才移到最右側（間距 256、頂部對齊），不改內容
+      let right = x - 128 + 256;
+      for (const a2 of page.children.filter((n) => /^_封存/.test(n.name))) {   // 隱藏的封存也算：只改位置，避免日後顯示時重疊
+        const hit = order.some((t) => { const b = sizes[t.id]; return a2.x < b.x + b.w && b.x < a2.x + a2.width && a2.y < b.y + b.h && b.y < a2.y + a2.height; });
+        if (hit) { plan.moves.push({ id: a2.id, name: a2.name, kind: 'section', to: { x: right, y: y0 } }); sizes[a2.id] = { w: a2.width, h: a2.height, x: right, y: y0 }; right += a2.width + 256; }
+      }
     }
-    if (quick && rows.length) { const to = { x: rows[0].items[0].x, y: firstTop - 256 - quick.height }; if (quick.x !== to.x || quick.y !== to.y) plan.moves.push({ id: quick.id, name: quick.name, kind: 'frame', to }); }
+    // 最後檢查：快捷導覽放在最上方內容的上方 256；排完若仍有頂層（含 _封存--）重疊，列入 unknown 請人工處理。
+    const all = page.children.filter((n) => n.visible !== false && n !== page.children.find((q) => q.name === '快捷導覽'));
+    const box = (n) => ({ x: sizes[n.id] && sizes[n.id].x != null ? sizes[n.id].x : n.x, y: sizes[n.id] && sizes[n.id].y != null ? sizes[n.id].y : n.y, width: sizes[n.id] ? sizes[n.id].w : n.width, height: sizes[n.id] ? sizes[n.id].h : n.height });
+    const hitB = (a, b) => a.x < b.x + b.width - 0.5 && b.x < a.x + a.width - 0.5 && a.y < b.y + b.height - 0.5 && b.y < a.y + a.height - 0.5;
+    for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
+      const A = box(all[i]), B = box(all[j]);
+      if (hitB(A, B)) plan.unknown.push({ id: all[i].id, name: all[i].name, note: '和「' + all[j].name.slice(0, 30) + '」重疊（頂層不自動搬移，請手動拉開，間距 256）' });
+    }
+    const quick = page.children.find((n) => n.name === '快捷導覽');
+    if (quick && tops.length) {
+      const first = tops.slice().sort((a, b) => box(a).y - box(b).y || box(a).x - box(b).x)[0];
+      const to = { x: box(first).x, y: box(first).y - 256 - quick.height };
+      const qb = { x: to.x, y: to.y, width: quick.width, height: quick.height };
+      const clash = all.find((n) => hitB(qb, box(n)));
+      if (clash) plan.unknown.push({ id: quick.id, name: quick.name, note: '移到最上方內容上方 256 會和「' + clash.name.slice(0, 30) + '」重疊，未移動' });
+      else if (quick.x !== to.x || quick.y !== to.y) plan.moves.push({ id: quick.id, name: quick.name, kind: 'frame', to });
+    }
     planOperationColumns(page, plan);
   }
   plan.summary = `${plan.pages.length} 個 Page，預計調整 ${plan.moves.length} 項，無法辨識 ${plan.unknown.length} 項`;
@@ -7471,7 +7520,7 @@ async function executeLayout(plan) {
   for (const p of plan.pages) {
     const page = await figma.getNodeByIdAsync(p.id); if (!page) continue;
     const check = (list, where) => { for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) if (hit(list[i], list[j])) overlaps.push(`${where}：${list[i].name.slice(0, 24)} × ${list[j].name.slice(0, 24)}`); };
-    check(page.children.filter((n) => n.visible !== false && !/^_封存/.test(n.name)), page.name);
+    check(page.children.filter((n) => n.visible !== false), page.name);
     for (const s of page.findAllWithCriteria({ types: ['SECTION'] })) check(s.children.filter((n) => n.visible !== false), s.name);
   }
   const ws = writeStatsSummary();
@@ -9569,6 +9618,8 @@ async function collectUsedMains(roots) {
   }
   return [...seen.values()];
 }
+// v1.4.12：「[canonicalId] 中文 / English」→「中文」，和手做稿的子 Section 命名一致
+function shortSetName(n) { return String(n).replace(/（候選）|\(候選\)/g, '').replace(/^\s*\[[^\]]+\]\s*/, '').split(/\s+\/\s+/)[0].trim(); }
 async function buildDeliverable(spec, targetPage, opts) {
   opts = opts || {};
   const page = targetPage || figma.currentPage;
@@ -9617,7 +9668,7 @@ async function buildDeliverable(spec, targetPage, opts) {
   }
   const hmName = 'HM_' + backend + '-' + feature + '--' + date + (suffix ? ' ' + suffix : '');
   const hm = layoutHM(page, hmName, built, darkBuilt, R, false);
-  R.sections.hm = hm.id;
+  R.sections.hm = hm.id; R.hmId = hm.id;   // v1.4.12：交付稿跑完也自動 QA
   const extras = spec.extras || ['user-flows', 'components', 'content-components', 'userstory', 'quick-nav'];
   const tops = [];   // 依序水平排列的頂層 Section
   // 3) userstory（放最左）
@@ -9700,7 +9751,7 @@ async function buildDeliverable(spec, targetPage, opts) {
     }
     for (const [gname, vs] of groups) {
       for (const theme of spec.dark !== false ? ['Light', 'Dark'] : ['Light']) {
-        const sub = figma.createSection(); sub.name = gname.replace(/（候選）|\(候選\)/g, '').trim() + '--' + theme; cc.appendChild(sub);
+        const sub = figma.createSection(); sub.name = shortSetName(gname) + '--' + theme; cc.appendChild(sub);
         const list = [...vs.values()];
         const box = dashedFrame(gname); box.resize(list.reduce((a, d) => a + d.width, 0) + 36 * (list.length - 1) + 40, 100);
         sub.appendChild(box); box.x = 100; box.y = 100;
