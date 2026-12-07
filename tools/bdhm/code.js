@@ -4,7 +4,7 @@
 figma.showUI(__html__, { width: 460, height: 720, themeColors: true });
 
 const PLUGIN_NS = 'bdhm';
-const PLUGIN_VERSION = '1.4.4';
+const PLUGIN_VERSION = '1.4.11';
 const WINDOW_SIZE_KEY = 'bdhm-window-size';
 const SPLIT_PLAN_KEY = 'bdhm-last-split-plan';
 const GLOBAL_CATALOG_KEY = 'bdhm-global-family-catalog-v1';
@@ -301,12 +301,15 @@ figma.ui.onmessage = async (message) => {
           const specs = Array.isArray(spec) ? spec : [spec];
           const dialogOnly = specs.length === 1 && specs[0].dialog && !(specs[0].children && specs[0].children.length);
           const mode = !Array.isArray(spec) && spec.mode;
+          if (!mode) ACCEPT_LAST = (Array.isArray(spec) ? (spec[0] || {}).accept : spec.accept) || [];
+          if (mode === 'deliverable') ACCEPT_LAST = spec.accept || ACCEPT_LAST;
           const selection = figma.currentPage.selection.slice();
           let report;
           if (mode === 'from-template') {
+            ACCEPT_LAST = Array.isArray(spec.accept) ? spec.accept : [];
             report = await SB.buildFromTemplate(spec, figma.currentPage, { selection, dark: message.dark !== false });
             // 有存基底指紋時，自動比對（SPEC §5-1 第 3 點）
-            const fp = await figma.clientStorage.getAsync(FP_STORE_KEY);
+            const fp = await fpLoad();
             if (fp && report.hmId) { send({ type: 'sb-progress', text: '對照基底稿…' }); const hm = await figma.getNodeByIdAsync(report.hmId); if (hm) report.fingerprint = await compareFingerprint(fp, [hm]); }
           } else if (mode === 'deliverable') {
             report = await SB.buildDeliverable(spec, figma.currentPage, { selection });
@@ -342,14 +345,15 @@ figma.ui.onmessage = async (message) => {
         const sel = figma.currentPage.selection.slice();
         if (!sel.length) { send({ type: 'fp-result', error: '請先選取基底畫面（可多選三裝置、多個狀態，或選取整個 HM Section）' }); break; }
         const fp = await exportBaseFingerprint(sel);
-        await figma.clientStorage.setAsync(FP_STORE_KEY, fp);
-        send({ type: 'fp-exported', fingerprint: fp });
+        FP_MEMORY = fp;
+        const stored = await fpStore(fp);
+        send({ type: 'fp-exported', fingerprint: fp, stored, size: JSON.stringify(fp).length });
         break;
       }
       case 'fp-compare': {
         let fp = null;
-        if (message.json && message.json.trim()) { try { fp = JSON.parse(message.json); } catch (e) { send({ type: 'fp-result', error: '指紋 JSON 格式錯誤：' + e.message }); break; } await figma.clientStorage.setAsync(FP_STORE_KEY, fp); }
-        else fp = await figma.clientStorage.getAsync(FP_STORE_KEY);
+        if (message.json && message.json.trim()) { try { fp = JSON.parse(message.json); } catch (e) { send({ type: 'fp-result', error: '指紋 JSON 格式錯誤：' + e.message }); break; } FP_MEMORY = fp; await fpStore(fp); }
+        else fp = await fpLoad();
         if (!fp || fp.kind !== 'bdhm-base-fingerprint') { send({ type: 'fp-result', error: '沒有基底指紋：請貼上 base-fingerprint.json，或先在基底檔匯出' }); break; }
         const sel = figma.currentPage.selection.slice();
         if (!sel.length) { send({ type: 'fp-result', error: '請選取要檢查的畫面或整個 HM Section' }); break; }
@@ -7109,18 +7113,26 @@ async function qaSelfcheck(page, sectionIds) {
 }
 
 // ===== v1.4.0：交付稿 QA 報告（SPEC §5）＝自我檢查（A／B）＋以下通用檢查；唯讀 =====
-const QA_OLD_WORDS_DEFAULT = { exact: ['name', 'mail', '帳號類別', 'YYYY', 'MM', 'DD'], contains: ['TH1', '商戶', '平台'] };
+const QA_OLD_WORDS_DEFAULT = { exact: ['name', 'mail', '帳號類別', 'YYYY', 'MM', 'DD'], contains: ['TH1', '商戶'] };   // v1.4.8：拿掉「平台」：系統後台本來就有「平台帳號」「平台服務」等選單，會誤報
 function qaVisibleIn(n, root) { let q = n; while (q && q !== root) { if (q.visible === false) return false; q = q.parent; } return true; }
 function qaInside(n, re, root) { let p = n.parent; while (p && p !== root) { if (re.test(p.name)) return true; p = p.parent; } return false; }
 function qaStateOf(scr) {
   const s = scr.getPluginData && scr.getPluginData('bdhmState');
   if (s) return s;
-  const w = scr.parent; if (w && w.children && w.children.length === 2 && w.children[0].name === '說明標籤') return w.name;
+  const w = scr.parent; if (isScreenWrapper(w) && w.children[1] === scr) return w.name;
   const parts = String(scr.name).replace(/ — Dark$/, '').split(/\s+—\s+/); return parts.length > 2 ? parts[parts.length - 2] : scr.name;
 }
 function qaDeviceOfScreen(scr) { const d = scr.getPluginData && scr.getPluginData('bdhmScreen'); if (d) return d; return scr.width >= 1200 ? 'pc' : scr.width >= 600 ? 'tablet' : 'mobile'; }
 // HM 裡的每一張畫面：包裝框（說明標籤＋畫面）的第二個子層
-function qaScreensIn(sec) { return sec.findAll((n) => n.type === 'FRAME' && n.parent && n.parent.type === 'FRAME' && n.parent.children.length === 2 && n.parent.children[0].name === '說明標籤' && n.parent.children[1] === n); }
+// 包裝框＝「說明標籤＋畫面」：插件產生的第一層叫「說明標籤」；手做稿的第一層可能是 TEXT 或任意名稱的框，高度 92（v1.4.5）
+function isScreenWrapper(n) {
+  if (!n || n.type !== 'FRAME' || !n.children || n.children.length !== 2) return false;
+  const [a, b] = n.children;
+  if (b.type !== 'FRAME') return false;
+  return a.name === '說明標籤' || Math.abs(a.height - 92) < 1;
+}
+function isDarkScreen(scr) { if (/ — Dark$/.test(scr.name)) return true; let p = scr.parent; while (p && p.type !== 'PAGE') { if (p.type === 'SECTION' && /^Dark--/.test(p.name)) return true; p = p.parent; } return false; }
+function qaScreensIn(sec) { return sec.findAll((n) => n.type === 'FRAME' && isScreenWrapper(n.parent) && n.parent.children[1] === n); }
 async function qaReport(page, sectionIds, opts) {
   opts = opts || {};
   const base = await qaSelfcheck(page, sectionIds);
@@ -7180,26 +7192,40 @@ async function qaReport(page, sectionIds, opts) {
     if (!target) add('錯誤', '快捷導覽連結失效', `「${t.characters.slice(0, 20)}」→ ${t.hyperlink.value}`);
     else if (archived) add('錯誤', '快捷導覽連到封存', `「${t.characters.slice(0, 20)}」→ ${target.name}`);
   }
+  const acceptedN = applyAccept(issues, opts.accept || ACCEPT_LAST, ['錯誤', '提醒']);
+  const accepted = issues.filter((x) => x.level === '預期差異');
+  const kept = issues.filter((x) => x.level !== '預期差異');
+  issues.length = 0; issues.push(...kept);
   const order = { 錯誤: 0, 提醒: 1 };
   issues.sort((a, b) => order[a.level] - order[b.level]);
-  return { generatedAt: new Date().toISOString(), page: page.name, buildErrors: opts.buildErrors || [], total: issues.length, errors: issues.filter((x) => x.level === '錯誤').length, issues: issues.slice(0, 200) };
+  return { generatedAt: new Date().toISOString(), page: page.name, buildErrors: opts.buildErrors || [], accepted: acceptedN, acceptedIssues: accepted.slice(0, 50), total: issues.length, errors: issues.filter((x) => x.level === '錯誤').length, issues: issues.slice(0, 200) };
 }
 
 // ===== v1.4.0：基底指紋與比對（SPEC §5-1）；唯讀 =====
 const FP_STORE_KEY = 'bdhm-base-fingerprint';
+// 插件的 clientStorage 總共只有 5 MB（Hub 指紋索引也放在裡面）。指紋太大就只留在記憶體（關掉插件就沒了），不讓匯出失敗。
+const FP_STORE_LIMIT = 1500000;
+let FP_MEMORY = null;
+async function fpStore(fp) {
+  const size = JSON.stringify(fp).length;
+  if (size > FP_STORE_LIMIT) { try { await figma.clientStorage.deleteAsync(FP_STORE_KEY); } catch (_) {} return false; }
+  try { await figma.clientStorage.setAsync(FP_STORE_KEY, fp); return true; } catch (_) { try { await figma.clientStorage.deleteAsync(FP_STORE_KEY); } catch (__) {} return false; }
+}
+async function fpLoad() { if (FP_MEMORY) return FP_MEMORY; try { return await figma.clientStorage.getAsync(FP_STORE_KEY); } catch (_) { return null; } }
 let LAST_LAYOUT_PLAN = null;
 function fpRound(n) { return Math.round(n * 100) / 100; }
 async function fingerprintScreen(scr) {
   const items = {};
   const seqs = {};
-  const walk = async (n, pathArr) => {
+  // v1.4.6：實例內部只記巢狀實例（為了 BOOLEAN／variant），不記元件內部的框，避免指紋過大（44 張畫面曾超過 5 MB）
+  const walk = async (n, pathArr, inInstance) => {
     const kids = n.children || [];
     const count = {};
     for (const c of kids) {
       count[c.name] = (count[c.name] || 0) + 1;
       const p = pathArr.concat(`${c.name}#${count[c.name]}`);
       const key = p.join(' / ');
-      if (c.type === 'INSTANCE' || c.type === 'FRAME') {
+      if (c.type === 'INSTANCE' || (c.type === 'FRAME' && !inInstance)) {
         const it = {};
         if (c.type === 'INSTANCE') {
           const m = await c.getMainComponentAsync();
@@ -7217,7 +7243,7 @@ async function fingerprintScreen(scr) {
         it.clip = Boolean(c.clipsContent);
         items[key] = it;
       }
-      if (c.children && c.visible !== false) await walk(c, p);
+      if (c.children && c.visible !== false) await walk(c, p, inInstance || c.type === 'INSTANCE');
     }
     // 同一容器內重複實例的 variant 序列（例：資料列 白→灰→白）
     const insts = kids.filter((c) => c.type === 'INSTANCE');
@@ -7227,14 +7253,14 @@ async function fingerprintScreen(scr) {
       if (new Set(vs).size > 1) seqs[pathArr.join(' / ') || '(root)'] = vs.slice(0, 4);
     }
   };
-  await walk(scr, []);
-  return { state: qaStateOf(scr), device: qaDeviceOfScreen(scr), dark: / — Dark$/.test(scr.name), name: scr.name, items, seqs };
+  await walk(scr, [], false);
+  return { state: qaStateOf(scr), device: qaDeviceOfScreen(scr), dark: isDarkScreen(scr), name: scr.name, items, seqs };
 }
 async function screensFromSelection(sel) {
   const out = [];
   for (const n of sel) {
     if (n.type === 'SECTION') out.push(...qaScreensIn(n));
-    else if (n.type === 'FRAME' && n.children && n.children.length === 2 && n.children[0].name === '說明標籤') out.push(n.children[1]);
+    else if (isScreenWrapper(n)) out.push(n.children[1]);
     else if (n.type === 'FRAME') out.push(n);
   }
   return out;
@@ -7244,6 +7270,23 @@ async function exportBaseFingerprint(sel) {
   const out = [];
   for (const s of screens) out.push(await fingerprintScreen(s));
   return { kind: 'bdhm-base-fingerprint', version: 1, fileKey: figma.fileKey || null, exportedAt: new Date().toISOString(), screens: out };
+}
+
+// v1.4.11：已接受差異。JSON 根層 accept: [{ what?, rule?, path?, detail?, device?, state?, note? }]，
+// 每個欄位都是「包含」比對（path／detail 也可寫 /正規表示式/）。符合的差異改列「預期差異／已接受」，不再算錯誤。
+let ACCEPT_LAST = [];
+function acceptMatch(rule, x) {
+  const has = (field, v) => { if (v == null) return true; const s = String(x[field] || ''); const m = /^\/(.*)\/$/.exec(v); return m ? new RegExp(m[1]).test(s) : s.includes(v); };
+  return has('what', rule.what) && has('rule', rule.rule) && has('path', rule.path) && has('detail', rule.detail) && (!rule.device || rule.device === x.device || [].concat(rule.device).includes(x.device)) && has('state', rule.state);
+}
+function applyAccept(list, accept, levels) {
+  let n = 0;
+  for (const x of list) {
+    if (!levels.includes(x.level)) continue;
+    const r = (accept || []).find((a) => acceptMatch(a, x));
+    if (r) { x.acceptedFrom = x.level; x.level = '預期差異'; x.accepted = r.note || '已接受'; n++; }
+  }
+  return n;
 }
 async function compareFingerprint(base, sel, opts) {
   opts = opts || {};
@@ -7291,8 +7334,9 @@ async function compareFingerprint(base, sel, opts) {
     }
   }
   const lvl = { 錯誤: 0, 提醒: 1, 預期差異: 2 };
+  const acceptedN = applyAccept(diffs, opts.accept || ACCEPT_LAST, ['錯誤', '提醒']);
   diffs.sort((a, b) => lvl[a.level] - lvl[b.level]);
-  return { comparedAt: new Date().toISOString(), screens: targets.length, paired, errors: diffs.filter((d) => d.level === '錯誤').length, warnings: diffs.filter((d) => d.level === '提醒').length, expected: diffs.filter((d) => d.level === '預期差異').length, diffs: diffs.slice(0, 300) };
+  return { comparedAt: new Date().toISOString(), screens: targets.length, paired, accepted: acceptedN, errors: diffs.filter((d) => d.level === '錯誤').length, warnings: diffs.filter((d) => d.level === '提醒').length, expected: diffs.filter((d) => d.level === '預期差異').length, diffs: diffs.slice(0, 300) };
 }
 
 // ===== v1.4.0：排版整理（SPEC §4-1，canvas-layout-guidelines §3–§7、§11、§13、§14）=====
@@ -7871,7 +7915,8 @@ async function buildOne(spec, targetPage, D, anchorNode, R) {
         // row.stack：手機版（或指定的裝置）改成直向堆疊；row.wrap：放不下時換行
         const stacked = node.type === 'row' && node.stack && (node.stack === true ? D === 'mobile' : [].concat(node.stack).includes(D));
         const dv = v => (v && typeof v === 'object' && !Array.isArray(v)) ? (v[D] !== undefined ? v[D] : v.pc) : v;   // { pc, tablet, mobile }
-        const f = place(parent, frame(node.type === 'row' && !stacked ? 'H' : 'V', node.name || node.type, { pad: dv(node.pad), gap: dv(node.gap) != null ? dv(node.gap) : (stacked ? 16 : undefined) }), node.width || 'fill');
+        const f = place(parent, frame(node.type === 'row' && !stacked ? 'H' : 'V', node.name || node.type, { pad: dv(node.pad), gap: dv(node.gap) != null ? dv(node.gap) : (stacked ? 16 : undefined), fill: node.fill, border: node.border, radius: node.radius }), node.width || 'fill');
+        if (node.height === 'fill') { try { f.layoutSizingVertical = 'FILL'; } catch (_) {} }
         if (node.type === 'row' && node.wrap && !stacked) { f.layoutWrap = 'WRAP'; f.primaryAxisSizingMode = 'FIXED'; f.layoutSizingHorizontal = 'FILL'; f.counterAxisSpacing = dv(node.gap) || 0; const sv = spaceVar(dv(node.gap)); if (sv) f.setBoundVariable('counterAxisSpacing', sv); }
         if (node.align === 'center' && !stacked) f.counterAxisAlignItems = 'CENTER';
         // 兩端對齊：間距必須是 Auto（不能綁 spacing 變數），否則 Figma 重新排版時會退回靠左；直向堆疊時不套用
@@ -7898,6 +7943,12 @@ async function buildOne(spec, targetPage, D, anchorNode, R) {
         if (node.key) {
           try { c = await LIB.set(node.key); } catch (e) { try { c = await LIB.comp(node.key); } catch (e2) { c = null; } }
           if (!c) { R.errors.push(where + '：無法匯入元件 key ' + node.key + '（未發布或 Library 未啟用）'); break; }
+        } else if (node.nodeId) {
+          // v1.4.5：同檔案的元件（任何 Page），例：交付稿自己的本地元件「搜尋篩選--請輸入使用者名稱或帳號」
+          const n = await figma.getNodeByIdAsync(node.nodeId);
+          c = n && (n.type === 'COMPONENT' && n.parent && n.parent.type === 'COMPONENT_SET' ? n.parent : n);
+          if (!c || (c.type !== 'COMPONENT' && c.type !== 'COMPONENT_SET')) { R.errors.push(where + '：nodeId ' + node.nodeId + ' 不是這個檔案的元件'); break; }
+          if (n.type === 'COMPONENT' && n.parent.type === 'COMPONENT_SET' && !node.variant) node = Object.assign({}, node, { variant: Object.fromEntries(n.name.split(',').map(x => x.split('=').map(y => y.trim()))) });
         } else if (node.ref || node.hub) {
           // v1.4.0：ref／hub 解析順序
           //  1. hub: '<canonicalId>' → Hub 指紋索引裡的 key（在 Hub 檔建過索引就讀得到）
@@ -7906,7 +7957,7 @@ async function buildOne(spec, targetPage, D, anchorNode, R) {
           //  4. 已封存的本地元件（_封存/<名稱>），會列警告
           c = await resolveRef(node, where);
           if (!c) break;
-        } else { R.errors.push(where + '：component 需要 key、hub 或 ref'); break; }
+        } else { R.errors.push(where + '：component 需要 key、hub、ref 或 nodeId'); break; }
         let comp = c;
         if (c.type === 'COMPONENT_SET') {
           const want = Object.assign({}, node.variant || {});
@@ -8705,7 +8756,7 @@ async function buildOne(spec, targetPage, D, anchorNode, R) {
   const DLG_TONES = ['default', 'active', 'warning'];
   // 彈窗擺法（SPEC §4）：水平置中；垂直置中於 min(畫面高, 1000)（Mobile 800）；彈窗比畫面高時畫面改固定高（彈窗高＋80）
   function centerDialog(root, box) {
-    if (box.height + 80 > root.height) {
+    if (box.height > root.height) {   // v1.4.10：只有彈窗比畫面高時才加高（原本 +80 的判斷讓 652 高的彈窗把 700 的平板畫面撐成 732）
       root.primaryAxisSizingMode = 'FIXED'; root.resize(root.width, box.height + 80);
       const ov = root.findChild(n => n.name === 'overlay'); if (ov) ov.resize(root.width, root.height);
     }
@@ -8737,7 +8788,13 @@ async function buildOne(spec, targetPage, D, anchorNode, R) {
       const before = root.children.length;
       await render(dl.node, root, where + '.node');
       const added = root.children.slice(before);
-      for (const n of added) { n.layoutPositioning = 'ABSOLUTE'; centerDialog(root, n); }
+      const hv = dl.node.height && (typeof dl.node.height === 'object' ? dl.node.height[D] : dl.node.height);
+      for (const n of added) {
+        n.layoutPositioning = 'ABSOLUTE';
+        // v1.4.8：彈窗內容很長時（例：權限概況），依畫面固定高度，內部捲動
+        if (typeof hv === 'number') { try { n.resize(n.width, hv); n.layoutSizingVertical = 'FIXED'; } catch (_) {} }
+        centerDialog(root, n);
+      }
       return;
     }
 
@@ -8867,8 +8924,12 @@ async function buildOne(spec, targetPage, D, anchorNode, R) {
       // 側欄：保留使用者資訊卡，其餘選單重建
       const side = root.findOne(n => n.type === 'FRAME' && n.name === 'Sidebar');
       if (side) {
+        // 保留原本選單項目的尺寸設定（手做稿多為 HUG），重建後套回同名項目
+        const keepSz = {}; for (const ch of side.children) if (!/user-information/.test(ch.name)) keepSz[ch.name] = [ch.layoutSizingHorizontal, ch.layoutSizingVertical];
         for (const ch of side.children.slice()) if (!/user-information/.test(ch.name)) ch.remove();
+        E._keepSz = keepSz;
         if (!(await renderNamedSidebar(side, current, (spec.shell || {}).type || E.shellType))) await renderSidebarNav(side, current);
+        for (const ch of side.children) { const k = E._keepSz[ch.name]; if (k) { try { ch.layoutSizingHorizontal = k[0]; ch.layoutSizingVertical = k[1]; } catch (_) {} } }
       } else if (D === 'pc') R.warnings.push('nav：畫面裡找不到名稱為「Sidebar」的側欄框，側欄未更新');
       // 麵包屑：換成新的（Mobile 沒有）
       const old = root.findOne(n => n.type === 'INSTANCE' && /^Breadcrumb/.test(n.name));
@@ -9165,6 +9226,17 @@ async function mainInfo(inst) {
 }
 async function findTargets(root, f, R, where) {
   if (!f) { R.errors.push(where + '：缺少 find'); return null; }
+  if (f.root) return [root];
+  // v1.4.8：path＝從畫面根往下的圖層名稱（用 / 分隔），例 "Content/Content/Group/Content"
+  if (f.path) {
+    const segs = String(f.path).split('/').map(x => x.trim());
+    let cur = [root];
+    for (const sname of segs) cur = [].concat(...cur.map(n => (n.children || []).filter(c => c.name === sname)));
+    const hits = f.index != null ? (cur[f.index] ? [cur[f.index]] : []) : cur;
+    if (!hits.length) { R.errors.push(where + '：找不到路徑「' + f.path + '」'); return null; }
+    if (f.expect != null && hits.length !== f.expect) { R.errors.push(where + '：路徑「' + f.path + '」找到 ' + hits.length + ' 個，預期 ' + f.expect); return null; }
+    return hits;
+  }
   let keys = null;
   if (f.canonicalId) {
     const e = (await hubIndex()).find(x => x.canonicalId === f.canonicalId);
@@ -9199,7 +9271,13 @@ async function setRowData(row, data, R, where) {
   for (const [k, v] of Object.entries(data)) {
     const pk = propKeyOf(row, k);
     if (pk) { try { row.setProperties({ [pk]: v }); } catch (e) { R.errors.push(where + '：屬性「' + k + '」無法設定為 ' + JSON.stringify(v)); } continue; }
-    const t = row.findOne(n => n.type === 'TEXT' && n.name === k);
+    // v1.4.5：同名文字圖層用「名稱[序號]」指定第幾個（從 0 起，依圖層順序），例：日期欄的 YYYY[1]、00[3]
+    // v1.4.10：只算看得見的文字圖層（元件裡常有隱藏的同名圖層，例：隱藏的「0」「00」會讓序號錯位）
+    const mm = /^(.*)\[(\d+)\]$/.exec(k);
+    const visIn = (n) => { let q = n; while (q && q !== row) { if (q.visible === false) return false; q = q.parent; } return true; };
+    const named = (nm) => row.findAll(n => n.type === 'TEXT' && n.name === nm);
+    const pickVis = (list) => { const v = list.filter(visIn); return v.length ? v : list; };
+    const t = mm ? pickVis(named(mm[1]))[Number(mm[2])] : pickVis(named(k))[0];
     if (t) { await loadTextFonts(t); t.characters = String(v); continue; }
     R.errors.push(where + '：資料列沒有屬性或文字圖層「' + k + '」');
   }
@@ -9220,6 +9298,7 @@ async function runOps(scr, ops, ctx) {
   const { R, D, spec, page, where0, expect } = ctx;
   for (const [i, op] of (ops || []).entries()) {
     const where = where0 + '.ops[' + i + ']/' + op.op;
+    if (op.devices && !op.devices.includes(D)) continue;   // v1.4.5：只套用在指定裝置
     switch (op.op) {
       case 'texts': {
         const scope = op.find ? await findTargets(scr, op.find, R, where) : [scr]; if (!scope) return false;
@@ -9280,6 +9359,13 @@ async function runOps(scr, ops, ctx) {
         for (let q = 1; q < pattern.length; q++) if (mains.every((m, k) => m === mains[k % q])) { period = q; break; }
         while (rows.length > data.length) rows.pop().remove();
         for (let k = rows.length; k < data.length; k++) { const src = pattern[k % period]; const cl = src.clone(); P.insertChild(P.children.indexOf(rows[rows.length - 1]) + 1, cl); rows.push(cl); }
+        // v1.4.7：reset＝先清掉每列的覆寫（例：模板第 1 列「最高管理員」把日期欄換成「-」，換元件後仍保留），再填資料；
+        // resetOverrides 會把列的尺寸設定也清掉，所以先記下再還原
+        if (op.reset) for (const row of rows) {
+          const keep = { h: row.layoutSizingHorizontal, v: row.layoutSizingVertical, w: row.width, ht: row.height, grow: row.layoutGrow, align: row.layoutAlign };
+          try { row.resetOverrides(); } catch (e) { R.warnings.push(where + '：無法清除覆寫：' + e.message); continue; }
+          try { row.layoutGrow = keep.grow; row.layoutAlign = keep.align; if (keep.h === 'FIXED') row.resize(keep.w, row.height); row.layoutSizingHorizontal = keep.h; row.layoutSizingVertical = keep.v; } catch (_) {}
+        }
         for (const [k, row] of rows.entries()) await setRowData(row, data[k], R, where + '[' + k + ']');
         expect.rows.push(P.name);
         break;
@@ -9304,8 +9390,12 @@ async function runOps(scr, ops, ctx) {
         for (const ch of box.children.slice()) if (!/header|表頭|標頭|title/i.test(ch.name) && ch.layoutPositioning !== 'ABSOLUTE') ch.remove();   // 黏欄（ABSOLUTE）只隱藏
         let set = null; try { set = await LIB.set(CORE_ALERT_SET); } catch (_) {}
         if (set) {
-          const al = set.defaultVariant.createInstance(); box.appendChild(al);
-          try { al.layoutSizingHorizontal = 'FILL'; } catch (_) {}
+          const want = op.variant ? (typeof op.variant === 'string' ? op.variant : Object.entries(op.variant).map(([a, b]) => a + '=' + b).join(', ')) : null;
+          const v = (want && set.children.find(c => c.name === want)) || set.defaultVariant;
+          if (want && v === set.defaultVariant && set.defaultVariant.name !== want) R.warnings.push(where + '：Alert 沒有 variant「' + want + '」，改用預設');
+          const al = v.createInstance(); box.appendChild(al);
+          // 空狀態置中（rules：空狀態水平垂直置中）；不撐滿
+          if (box.layoutMode && box.layoutMode !== 'NONE') { box.primaryAxisAlignItems = 'CENTER'; box.counterAxisAlignItems = 'CENTER'; }
           const ts = al.findAll(n => n.type === 'TEXT');
           const texts = [op.title, op.desc].filter(x => x != null);
           for (let k = 0; k < Math.min(ts.length, texts.length); k++) { await loadTextFonts(ts[k]); ts[k].characters = String(texts[k]); }
@@ -9318,6 +9408,26 @@ async function runOps(scr, ops, ctx) {
       case 'dialog': {
         const dl = op.node ? { node: deviceNode(op.node, D) } : op.dialog || op;
         await buildOne({ _edit: { kind: 'dialog', root: scr, dialog: dl }, shell: spec.shell }, page, D, null, R);
+        break;
+      }
+      case 'layout': {
+        // v1.4.8：調整框的排版屬性（和對照組一致用）。只動列出的屬性，不改內容
+        const hits = await findTargets(scr, op.find, R, where); if (!hits) return false;
+        let fx = null;
+        if (op.effectsFrom) { const src = await findTargets(scr, op.effectsFrom, R, where + '/effectsFrom'); if (!src) return false; fx = JSON.parse(JSON.stringify(src[0].effects || [])); }
+        const ALLOW = ['layoutPositioning', 'layoutSizingHorizontal', 'layoutSizingVertical', 'primaryAxisSizingMode', 'counterAxisSizingMode', 'primaryAxisAlignItems', 'counterAxisAlignItems', 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'itemSpacing', 'clipsContent', 'x', 'y', 'constraints', 'cornerRadius', 'name', 'visible'];
+        for (const h of hits) {
+          const set = op.set || {};
+          for (const k of ALLOW) if (set[k] !== undefined) { try { h[k] = set[k]; } catch (e) { R.errors.push(where + '：' + h.name + ' 無法設定 ' + k + '＝' + JSON.stringify(set[k]) + '（' + e.message + '）'); return false; } }
+          if (set.width != null || set.height != null) { try { h.resize(set.width != null ? set.width : h.width, set.height != null ? set.height : h.height); } catch (_) {} }
+          if (set.fill) {
+            const key = REG.vars[set.fill];
+            if (!key) { R.errors.push(where + '：fill 只能用 REG 變數名稱（例：bg）'); return false; }
+            // fillHidden：綁好變數但先隱藏（例：列表頁 PC 的 Group 白底要隱藏，露出灰色表格區）
+            try { const v = await LIB.v(key); const p = figma.variables.setBoundVariableForPaint({ type: 'SOLID', color: { r: 1, g: 1, b: 1 } }, 'color', v); h.fills = [set.fillHidden ? Object.assign({}, p, { visible: false }) : p]; } catch (e) { R.errors.push(where + '：無法綁定填色變數 ' + set.fill); return false; }
+          }
+          if (fx) h.effects = fx;
+        }
         break;
       }
       case 'label': ctx.label = op.text; break;
@@ -9340,7 +9450,7 @@ async function templateNodes(spec, selection, R) {
   if (t.selection) {
     for (const n of selection || []) {
       // 選到包裝框（說明標籤＋畫面）時取裡面的畫面
-      const scr = n.type === 'FRAME' && n.children && n.children.length === 2 && n.children[0].name === '說明標籤' ? n.children[1] : n;
+      const scr = isScreenWrapper(n) ? n.children[1] : n;
       const d = deviceOfWidth(scr.width);
       if (out[d]) R.warnings.push('模板：選取了多個 ' + DEVICES[d].label + ' 畫面，使用第一個');
       else out[d] = scr;
@@ -9474,7 +9584,7 @@ async function buildDeliverable(spec, targetPage, opts) {
   const archive = (spec.archive || []).slice();
   if (picked.length === 1 && picked[0].type === 'SECTION') {
     const S = picked[0];
-    const isWrap = n => n.type === 'FRAME' && n.children && n.children.length === 2 && n.children[0].name === '說明標籤';
+    const isWrap = isScreenWrapper;
     const lights = S.findAll(n => n.type === 'SECTION' && /^Light--/.test(n.name));
     // 選的是已排好的 HM（例：從模板生成的結果）：只取 Light 畫面重新組，原 Section（含舊 Dark）移入封存
     if (lights.length) { picked = [].concat(...lights.map(l => l.findAll(isWrap))); if (!archive.includes(S.id)) archive.push(S.id); }
@@ -9486,7 +9596,7 @@ async function buildDeliverable(spec, targetPage, opts) {
   const screens = [];
   for (const n of picked) {
     let wrap = n;
-    const isWrap = n.type === 'FRAME' && n.children && n.children.length === 2 && n.children[0].name === '說明標籤';
+    const isWrap = isScreenWrapper(n);
     if (!isWrap) {
       const label = n.getPluginData && n.getPluginData('bdhmState') || String(n.name).split(/\s+—\s+/).slice(-2, -1)[0] || n.name;
       wrap = wrapperFor(label); page.appendChild(wrap);

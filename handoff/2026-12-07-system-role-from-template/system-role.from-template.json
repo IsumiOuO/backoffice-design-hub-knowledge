@@ -1,0 +1,714 @@
+{
+  "mode": "from-template",
+  "template": {
+    "selection": true
+  },
+  "devices": [
+    "pc",
+    "tablet",
+    "mobile"
+  ],
+  "feature": "系統帳號-角色管理列表",
+  "backend": "system",
+  "shell": {
+    "type": "system-backend"
+  },
+  "states": [
+    {
+      "name": "預設畫面",
+      "label": "預設畫面",
+      "ops": [
+        {
+          "op": "swap",
+          "find": {
+            "name": "header-平台角色管理列表"
+          },
+          "to": {
+            "key": "5428f91211fadce730ea7ac77f799a268af4232b",
+            "keepVariant": true
+          }
+        },
+        {
+          "op": "swap",
+          "find": {
+            "name": "row-平台角色管理列表"
+          },
+          "to": {
+            "key": "efd9286d9ac4cfb0b1aee897cb63275635553952",
+            "keepVariant": true
+          }
+        },
+        {
+          "op": "remove",
+          "devices": [
+            "pc",
+            "tablet"
+          ],
+          "find": {
+            "name": "操作",
+            "within": "Group",
+            "expect": 1
+          }
+        },
+        {
+          "op": "swap",
+          "devices": [
+            "mobile"
+          ],
+          "find": {
+            "name": "botton"
+          },
+          "to": {
+            "key": "ff3d986a1519ccdda83bcc4ea777521b76f2e0a8",
+            "variant": {
+              "類型": "新增角色",
+              "狀態": "default"
+            }
+          }
+        },
+        {
+          "op": "insert",
+          "devices": [
+            "pc"
+          ],
+          "before": {
+            "name": "Group",
+            "expect": 1
+          },
+          "node": {
+            "type": "column",
+            "name": "Sidebar",
+            "height": "fill",
+            "pad": 12,
+            "gap": 12,
+            "fill": "bg",
+            "border": "all",
+            "children": [
+              {
+                "type": "component",
+                "width": 248,
+                "key": "a3c1128598e41d05e6c25b91b0ee9086fe70014c",
+                "variant": {
+                  "狀態": "Default"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "op": "insert",
+          "devices": [
+            "tablet",
+            "mobile"
+          ],
+          "before": {
+            "name": "Group",
+            "expect": 1
+          },
+          "node": {
+            "type": "column",
+            "name": "Head",
+            "pad": [
+              12,
+              16,
+              12,
+              16
+            ],
+            "gap": 12,
+            "children": [
+              {
+                "type": "component",
+                "key": "14172a8c42b7a07822a00b364bb92feaad55348e",
+                "variant": {
+                  "Property 1": "篩選器--open"
+                },
+                "width": "fill"
+              },
+              {
+                "type": "component",
+                "width": "fill",
+                "key": "a3c1128598e41d05e6c25b91b0ee9086fe70014c",
+                "variant": {
+                  "狀態": "Default"
+                }
+              }
+            ],
+            "fill": "bg"
+          }
+        },
+        {
+          "op": "rows",
+          "find": {
+            "componentSetKey": "efd9286d9ac4cfb0b1aee897cb63275635553952"
+          },
+          "data": [
+            {
+              "名稱": "客服",
+              "0": "5",
+              "YYYY[0]": "2026",
+              "MM[0]": "11",
+              "DD[0]": "02",
+              "00[0]": "10",
+              "00[1]": "05",
+              "00[2]": "00",
+              "YYYY[1]": "2026",
+              "MM[1]": "11",
+              "DD[1]": "18",
+              "00[3]": "09",
+              "00[4]": "12",
+              "00[5]": "00"
+            },
+            {
+              "名稱": "客服主管",
+              "0": "3",
+              "YYYY[0]": "2026",
+              "MM[0]": "11",
+              "DD[0]": "02",
+              "00[0]": "10",
+              "00[1]": "00",
+              "00[2]": "00",
+              "YYYY[1]": "2026",
+              "MM[1]": "11",
+              "DD[1]": "20",
+              "00[3]": "15",
+              "00[4]": "30",
+              "00[5]": "00"
+            },
+            {
+              "名稱": "營運",
+              "0": "3",
+              "YYYY[0]": "2026",
+              "MM[0]": "11",
+              "DD[0]": "02",
+              "00[0]": "10",
+              "00[1]": "15",
+              "00[2]": "00",
+              "YYYY[1]": "2026",
+              "MM[1]": "11",
+              "DD[1]": "25",
+              "00[3]": "14",
+              "00[4]": "20",
+              "00[5]": "00"
+            },
+            {
+              "名稱": "財務",
+              "0": "2",
+              "YYYY[0]": "2026",
+              "MM[0]": "11",
+              "DD[0]": "02",
+              "00[0]": "10",
+              "00[1]": "25",
+              "00[2]": "00",
+              "YYYY[1]": "2026",
+              "MM[1]": "11",
+              "DD[1]": "28",
+              "00[3]": "11",
+              "00[4]": "50",
+              "00[5]": "00"
+            },
+            {
+              "名稱": "營運主管",
+              "0": "1",
+              "YYYY[0]": "2026",
+              "MM[0]": "11",
+              "DD[0]": "02",
+              "00[0]": "10",
+              "00[1]": "10",
+              "00[2]": "00",
+              "YYYY[1]": "2026",
+              "MM[1]": "11",
+              "DD[1]": "25",
+              "00[3]": "14",
+              "00[4]": "08",
+              "00[5]": "00"
+            },
+            {
+              "名稱": "財務主管",
+              "0": "1",
+              "YYYY[0]": "2026",
+              "MM[0]": "11",
+              "DD[0]": "02",
+              "00[0]": "10",
+              "00[1]": "20",
+              "00[2]": "00",
+              "YYYY[1]": "2026",
+              "MM[1]": "11",
+              "DD[1]": "28",
+              "00[3]": "11",
+              "00[4]": "45",
+              "00[5]": "00"
+            }
+          ],
+          "reset": true
+        },
+        {
+          "op": "props",
+          "devices": [
+            "pc",
+            "tablet"
+          ],
+          "find": {
+            "componentSetKey": "45b40b38af0ddadde89c919857dc2de3e845fe55"
+          },
+          "set": {
+            "Show Back": false
+          }
+        },
+        {
+          "op": "layout",
+          "devices": [
+            "pc"
+          ],
+          "find": {
+            "path": "Content/Content/Content/Content/Sidebar"
+          },
+          "set": {
+            "layoutSizingHorizontal": "HUG"
+          }
+        },
+        {
+          "op": "layout",
+          "devices": [
+            "pc"
+          ],
+          "find": {
+            "path": "Content/Content/Content/Content/Group"
+          },
+          "set": {
+            "layoutSizingVertical": "FILL",
+            "fill": "bg",
+            "fillHidden": true
+          }
+        },
+        {
+          "op": "layout",
+          "devices": [
+            "pc"
+          ],
+          "find": {
+            "path": "Content/Content/Content/Content/Group/Content"
+          },
+          "set": {
+            "layoutSizingVertical": "FILL"
+          }
+        },
+        {
+          "op": "layout",
+          "devices": [
+            "tablet"
+          ],
+          "find": {
+            "path": "Content"
+          },
+          "set": {
+            "layoutSizingVertical": "HUG"
+          }
+        },
+        {
+          "op": "layout",
+          "devices": [
+            "tablet"
+          ],
+          "find": {
+            "path": "Content/Content/Content/Content/Group"
+          },
+          "set": {
+            "fill": "bg"
+          }
+        },
+        {
+          "op": "layout",
+          "devices": [
+            "mobile"
+          ],
+          "find": {
+            "path": "Content/Content"
+          },
+          "set": {
+            "layoutSizingVertical": "HUG"
+          }
+        },
+        {
+          "op": "layout",
+          "devices": [
+            "mobile"
+          ],
+          "find": {
+            "path": "Content/Content/Group/header"
+          },
+          "set": {
+            "clipsContent": true
+          }
+        },
+        {
+          "op": "layout",
+          "devices": [
+            "mobile"
+          ],
+          "find": {
+            "path": "Content/Content/Group/Content"
+          },
+          "set": {
+            "clipsContent": true
+          }
+        },
+        {
+          "op": "layout",
+          "devices": [
+            "mobile"
+          ],
+          "find": {
+            "path": "Content/Pagination"
+          },
+          "set": {
+            "layoutSizingHorizontal": "FILL"
+          }
+        },
+        {
+          "op": "insert",
+          "devices": [
+            "mobile"
+          ],
+          "into": {
+            "path": "Content/Content/Group"
+          },
+          "node": {
+            "type": "column",
+            "name": "操作欄（新）",
+            "width": 40,
+            "gap": 0,
+            "children": [
+              {
+                "type": "component",
+                "key": "4e8f4bb2482332bdff264cfa0ba1a268497ca6ce",
+                "variant": {
+                  "類別": "操作"
+                },
+                "width": 40
+              },
+              {
+                "type": "component",
+                "width": 40,
+                "nodeId": "10680:6767",
+                "variant": {
+                  "類型": "編號"
+                }
+              },
+              {
+                "type": "component",
+                "width": 40,
+                "nodeId": "10680:6767",
+                "variant": {
+                  "類型": "編號"
+                }
+              },
+              {
+                "type": "component",
+                "width": 40,
+                "nodeId": "10680:6767",
+                "variant": {
+                  "類型": "編號"
+                }
+              },
+              {
+                "type": "component",
+                "width": 40,
+                "nodeId": "10680:6767",
+                "variant": {
+                  "類型": "編號"
+                }
+              },
+              {
+                "type": "component",
+                "width": 40,
+                "nodeId": "10680:6767",
+                "variant": {
+                  "類型": "編號"
+                }
+              },
+              {
+                "type": "component",
+                "width": 40,
+                "nodeId": "10680:6767",
+                "variant": {
+                  "類型": "編號"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "op": "layout",
+          "devices": [
+            "mobile"
+          ],
+          "find": {
+            "path": "Content/Content/Group/操作欄（新）"
+          },
+          "effectsFrom": {
+            "path": "Content/Content/Group/操作"
+          },
+          "set": {
+            "layoutPositioning": "ABSOLUTE",
+            "x": 264,
+            "y": 0,
+            "constraints": {
+              "horizontal": "MAX",
+              "vertical": "MIN"
+            },
+            "layoutSizingHorizontal": "HUG",
+            "clipsContent": true
+          }
+        },
+        {
+          "op": "remove",
+          "devices": [
+            "mobile"
+          ],
+          "find": {
+            "path": "Content/Content/Group/操作"
+          }
+        },
+        {
+          "op": "layout",
+          "devices": [
+            "mobile"
+          ],
+          "find": {
+            "path": "Content/Content/Group/操作欄（新）"
+          },
+          "set": {
+            "name": "操作"
+          }
+        },
+        {
+          "op": "layout",
+          "devices": [
+            "tablet",
+            "mobile"
+          ],
+          "find": {
+            "root": true
+          },
+          "set": {
+            "primaryAxisSizingMode": "AUTO"
+          }
+        },
+        {
+          "op": "texts",
+          "map": {
+            "平台角色管理列表": "角色管理列表",
+            "顯示第 1 – 10 筆，共 128 筆": "顯示第 1 – 6 筆，共 6 筆",
+            "請輸入使用者名稱或帳號": "請輸入角色名稱"
+          }
+        },
+        {
+          "op": "nav",
+          "page": "system-account.roles"
+        }
+      ]
+    },
+    {
+      "name": "操作 → 操作選單",
+      "base": "預設畫面",
+      "labelShort": {
+        "mobile": "操作選單"
+      },
+      "ops": [
+        {
+          "op": "dialog",
+          "node": {
+            "type": "component",
+            "key": "d6d8c8676f07a6165c85ce7682886fae05d7f85f",
+            "variantByDevice": {
+              "pc": "裝置=PC&Tablet",
+              "tablet": "裝置=PC&Tablet",
+              "mobile": "裝置=Mobile"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "操作 → 顯示權限概況",
+      "base": "預設畫面",
+      "labelShort": {
+        "mobile": "權限概況"
+      },
+      "ops": [
+        {
+          "op": "dialog",
+          "node": {
+            "type": "component",
+            "key": "42912f8ce40439ba013acafa86e41f383b9f7046",
+            "variantByDevice": {
+              "pc": "裝置=PC",
+              "tablet": "裝置=Tablet",
+              "mobile": "裝置=Mobile-權限概況"
+            },
+            "height": {
+              "pc": 664,
+              "tablet": 652,
+              "mobile": 720
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "尚無角色（系統初始）",
+      "base": "預設畫面",
+      "labelShort": {
+        "mobile": "尚無角色"
+      },
+      "ops": [
+        {
+          "op": "empty",
+          "find": {
+            "name": "Content",
+            "within": "Group",
+            "expect": 1
+          },
+          "variant": "Property 1=沒有資料結果",
+          "title": "尚無角色",
+          "desc": "系統初始不預設任何角色，請先新增角色。"
+        },
+        {
+          "op": "layout",
+          "find": {
+            "name": "Content",
+            "within": "Group",
+            "expect": 1
+          },
+          "set": {
+            "paddingTop": 48,
+            "paddingBottom": 48
+          },
+          "devices": [
+            "pc",
+            "tablet"
+          ]
+        },
+        {
+          "op": "layout",
+          "devices": [
+            "mobile"
+          ],
+          "find": {
+            "path": "Content/Content/Group/Content"
+          },
+          "set": {
+            "layoutSizingVertical": "FIXED",
+            "height": 240
+          }
+        }
+      ]
+    },
+    {
+      "name": "搜尋查無結果",
+      "base": "預設畫面",
+      "labelShort": {
+        "mobile": "查無結果"
+      },
+      "ops": [
+        {
+          "op": "props",
+          "find": {
+            "componentSetKey": "a3c1128598e41d05e6c25b91b0ee9086fe70014c"
+          },
+          "set": {
+            "狀態": "Filled"
+          }
+        },
+        {
+          "op": "texts",
+          "find": {
+            "componentSetKey": "a3c1128598e41d05e6c25b91b0ee9086fe70014c"
+          },
+          "map": {
+            "請輸入角色名稱": "客服經理",
+            "350": "客服經理"
+          }
+        },
+        {
+          "op": "empty",
+          "find": {
+            "name": "Content",
+            "within": "Group",
+            "expect": 1
+          },
+          "variant": "Property 1=沒有資料結果",
+          "title": "查無資料結果",
+          "desc": "請重新設定搜尋條件"
+        },
+        {
+          "op": "layout",
+          "find": {
+            "name": "Content",
+            "within": "Group",
+            "expect": 1
+          },
+          "set": {
+            "paddingTop": 48,
+            "paddingBottom": 48
+          },
+          "devices": [
+            "pc",
+            "tablet"
+          ]
+        },
+        {
+          "op": "layout",
+          "devices": [
+            "mobile"
+          ],
+          "find": {
+            "path": "Content/Content/Group/Content"
+          },
+          "set": {
+            "layoutSizingVertical": "FIXED",
+            "height": 240
+          }
+        }
+      ]
+    }
+  ],
+  "accept": [
+    {
+      "path": "pagination",
+      "note": "對照組分頁手動調成 1 頁（/1）；模板是 /13，視覺差異已知"
+    },
+    {
+      "path": "Pagination#1",
+      "device": "mobile",
+      "what": "layoutSizing",
+      "note": "對照組空狀態把分頁隱藏，隱藏的框尺寸設定不同"
+    },
+    {
+      "state": "尚無角色",
+      "device": "mobile",
+      "what": "重複序列",
+      "note": "對照組空狀態把資料列、操作欄隱藏；插件是移除，畫面相同"
+    },
+    {
+      "state": "搜尋查無結果",
+      "device": "mobile",
+      "what": "重複序列",
+      "note": "同上"
+    },
+    {
+      "state": "尚無角色",
+      "device": "mobile",
+      "what": "layoutSizing",
+      "path": "/Group#1 \\/ Content#1$/",
+      "note": "空狀態內容區固定高 240，與對照組同高"
+    },
+    {
+      "state": "搜尋查無結果",
+      "device": "mobile",
+      "what": "layoutSizing",
+      "path": "/Group#1 \\/ Content#1$/",
+      "note": "同上"
+    }
+  ]
+}
