@@ -34,6 +34,7 @@ class Node {
   getPluginData(k) { return this.pluginData[k] || ''; }
   setExplicitVariableModeForCollection(col, mode) { this.modes[col.id] = mode; }
   get explicitVariableModes() { return this.modes; }
+  resetOverrides() { this.componentProperties = JSON.parse(JSON.stringify(this.__main.props || {})); this.wasReset = true; }
   swapComponent(c) { this.__main = c; this.layoutPositioning = 'AUTO'; this.componentProperties = JSON.parse(JSON.stringify(c.props || {})); this.name = c.parent && c.parent.type === 'COMPONENT_SET' ? c.parent.name : c.name; }
   async setTextStyleIdAsync(id) { this.textStyleId = id; }
   setProperties(p) { Object.assign(this.componentProperties, Object.fromEntries(Object.entries(p).map(([k, v]) => [k, { value: v }]))); }
@@ -140,7 +141,7 @@ page.appendChild(dlgSet); dlgSet.x = -3000;
 function frameN(name, w, h, kids) { const f = new Node('FRAME', name); f.width = w; f.height = h; f.layoutMode = 'VERTICAL'; for (const k of kids || []) f.appendChild(k); return f; }
 function textN(s, name) { const t = new Node('TEXT', name || s); t.characters = s; return t; }
 function tpl(dev, w) {
-  const rows = [0, 1, 2].map((k) => { const i = oldRow.children[k % 2].createInstance(); i.name = 'platform-role-row'; const t = new Node('TEXT', '角色名稱'); t.characters = '舊角色'; i.appendChild(t); return i; });
+  const rows = [0, 1, 2].map((k) => { const i = oldRow.children[k % 2].createInstance(); i.name = 'platform-role-row'; const t = new Node('TEXT', '角色名稱'); t.characters = '舊角色'; i.appendChild(t); for (const v of ['10', '05']) { const z = new Node('TEXT', '00'); z.characters = v; i.appendChild(z); } return i; });
   const hdr = frameN('header', w - 64, 40); hdr.layoutMode = 'HORIZONTAL';
   const list = frameN('列表', w - 64, 200, [hdr, ...rows]);
   const op = frameN('操作', 40, 160); op.layoutPositioning = 'ABSOLUTE'; op.x = w - 64 - 16 - 40; op.y = 0; op.effects = [{ type: 'DROP_SHADOW', visible: true }]; op.constraints = { horizontal: 'MAX', vertical: 'MIN' };
@@ -159,8 +160,11 @@ const spec = {
     { name: '預設畫面', label: '角色管理列表 - 預設畫面', labelShort: { mobile: '預設畫面' }, ops: [
       { op: 'texts', map: { '平台角色管理列表': '角色管理列表' } },
       { op: 'swap', find: { componentSetKey: OLD_ROW }, to: { key: NEW_ROW, keepVariant: true } },
+      { op: 'rows', find: { componentSetKey: NEW_ROW }, data: [{ 角色名稱: '客服主管', 帳號數: '3' }, { 角色名稱: '財務', 帳號數: '2' }, { 角色名稱: '營運', 帳號數: '5' }, { 角色名稱: '風控', 帳號數: '1' }, { 角色名稱: '稽核', 帳號數: '0', '00[1]': '59' }], reset: true },
       { op: 'props', find: { name: 'role-management-table-row' }, set: { 'Show 帳號數': true } },
-      { op: 'rows', find: { componentSetKey: NEW_ROW }, data: [{ 角色名稱: '客服主管', 帳號數: '3' }, { 角色名稱: '財務', 帳號數: '2' }, { 角色名稱: '營運', 帳號數: '5' }, { 角色名稱: '風控', 帳號數: '1' }, { 角色名稱: '稽核', 帳號數: '0' }] } ] },
+      { op: 'remove', devices: ['mobile'], find: { name: 'pagination' } },
+      { op: 'layout', find: { path: 'Content/列表' }, set: { clipsContent: true, paddingTop: 48 } },
+      { op: 'layout', devices: ['mobile'], find: { root: true }, set: { primaryAxisSizingMode: 'AUTO' } } ] },
     { name: '空狀態', base: '預設畫面', ops: [ { op: 'empty', find: { name: '列表' }, title: '目前沒有角色', desc: '請先新增角色' } ] },
     { name: '操作 → 顯示權限概況', base: '預設畫面', labelShort: { mobile: '權限概況' }, ops: [ { op: 'dialog', node: { type: 'component', ref: '系統角色權限概況（候選）', variantByDevice: { pc: '裝置=PC', mobile: '裝置=Mobile-權限概況' } } } ] },
     { name: '找不到', base: '預設畫面', ops: [ { op: 'props', find: { name: '不存在的圖層' }, set: { x: 1 } } ] }
@@ -190,6 +194,10 @@ const spec = {
   assert(rows.every((r) => r.__main.parent === newRow), 'swap：換成新元件');
   assert(rows.map((r) => r.__main.name).join() === '背景=白,背景=灰,背景=白,背景=灰,背景=白', 'swap keepVariant＋rows 保留白灰交錯');
   assert(rows[0].componentProperties['Show 帳號數#2:2'].value === true && rows[0].componentProperties['角色名稱#2:1'].value === '客服主管' && rows[4].componentProperties['帳號數#2:3'].value === '0', 'props／rows 設定屬性（鍵名自動補 #id）');
+  assert(rows.every((r) => r.wasReset) && rows[0].layoutPositioning !== 'ABSOLUTE', 'rows reset：先清除覆寫再填資料');
+  assert(rows[4].findAll((n) => n.name === '00')[1].characters === '59' && rows[4].findAll((n) => n.name === '00')[0].characters === '10', 'rows：「00[1]」只改第 2 個同名文字圖層');
+  assert(pc.findOne((n) => n.name === 'pagination') && !hm.children[1].children[0].children[0].children[1].findOne((n) => n.name === 'pagination'), 'op.devices：只在 Mobile 移除');
+  assert(pc.findOne((n) => n.name === '列表').clipsContent === true && pc.findOne((n) => n.name === '列表').paddingTop === 48 && hm.children[1].children[0].children[0].children[1].primaryAxisSizingMode === 'AUTO', 'layout：path 與 root 尋找、只改列出的屬性');
   const op = pc.findOne((n) => n.name === '操作');
   assert(op.layoutPositioning === 'ABSOLUTE', '操作黏欄仍是 ABSOLUTE');
   const empty = wrapsPc[1].children[1];
@@ -213,8 +221,10 @@ const spec = {
   const cmp = await compareFingerprint(fp, [pc]);
   assert(cmp.paired === 1, '對照：依裝置配到基底（狀態名稱不同時退回同裝置）');
   assert(cmp.diffs.some((d) => d.level === '錯誤' && d.what.startsWith('effects 缺少')), '對照：抓到「操作欄沒有陰影」');
-  assert(cmp.errors === 1, `對照：其餘（rows 換元件、列數、文字）都歸預期差異，只剩 1 個錯誤（實際 ${cmp.errors}）`);
+  assert(cmp.diffs.filter((d) => d.level === '錯誤').every((d) => /effects|Clip|Auto layout/.test(d.what)), `對照：rows 換元件、列數、文字都歸預期差異；錯誤只剩陰影與這次 layout 改的 clip／內距（${cmp.diffs.filter((d) => d.level === '錯誤').map((d) => d.what).join('、')}）`);
   assert(!cmp.diffs.some((d) => d.level === '錯誤' && /列表 \/ platform-role-row#[2-9]/.test(d.path)), '對照：rows 增減不算錯誤');
+  const cmpA = await compareFingerprint(fp, [pc], { accept: [{ what: 'effects', note: '測試接受' }] });
+  assert(cmpA.accepted >= 1 && !cmpA.diffs.some((d) => d.level === '錯誤' && d.what.startsWith('effects')) && cmpA.diffs.some((d) => d.accepted === '測試接受'), 'accept：符合的差異改列預期差異（已接受）');
   op.effects = [{ type: 'DROP_SHADOW', visible: true }];
 
   // ---------- 交付稿 ----------

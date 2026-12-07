@@ -192,7 +192,7 @@ AI 產生畫面時**只輸出這份格式的 JSON**。Figma 外掛 Backoffice De
    - 先在 Figma 選取要疊加的畫面（可同時選 PC／Tablet／Mobile）。
    - 外掛會在下方複製一份再加上彈窗，原畫面不動；裝置依畫面寬度自動判斷。
 2. **連同畫面一起產生**：在一般畫面 JSON 加上 `dialog`。
-3. **現成的彈窗元件**（v0.9）：`"dialog": { "node": { "type": "component", "ref": "系統角色權限概況（候選）", "variantByDevice": { "pc": "裝置=PC", "mobile": "裝置=Mobile-權限概況" } } }`。
+3. **現成的彈窗元件**（v0.9；v1.4.8 起可加 `height: { pc, tablet, mobile }` 固定高度）：`"dialog": { "node": { "type": "component", "ref": "系統角色權限概況（候選）", "variantByDevice": { "pc": "裝置=PC", "mobile": "裝置=Mobile-權限概況" } } }`。
    - 遮罩照常產生，元件置中。
    - `variantByDevice` 的值可以是物件，也可以是「屬性=值」字串。
 
@@ -253,9 +253,9 @@ AI 產生畫面時**只輸出這份格式的 JSON**。Figma 外掛 Backoffice De
 | `pagination` | `summary?` | 分頁（置中）＋筆數說明（靠右，手機不顯示）。**放在根 `children`、緊接在 `card` 之後，不要放進 card 裡**，外掛會把它貼齊畫面底部 |
 | `breadcrumb` | `items` | 通常由 `page` 自動產生 |
 | `text` | `text`, `style?` | 純文字。`style`：`section-title`（600/14）、`caption`（500/10、base-500）、`title`、`group` |
-| `row` / `column` | `children`, `gap?`, `pad?`, `width?`, `stack?`, `wrap?`, `justify?`, `align?` | 一般排版容器。`stack: true`＝手機改直向（也可給裝置陣列）；`wrap: true` 換行；`justify: "between"` 兩端對齊；`align: "center"` 垂直置中 |
+| `row` / `column` | `children`, `name?`, `gap?`, `pad?`, `width?`, `height?: "fill"`, `fill?: "bg"`, `border?: "all"`, `radius?`, `stack?`, `wrap?`, `justify?`, `align?` | 一般排版容器。`stack: true`＝手機改直向（也可給裝置陣列）；`wrap: true` 換行；`justify: "between"` 兩端對齊；`align: "center"` 垂直置中 |
 | `block` | `children`, `name?`, `gap?` | 儀表板白底區塊（外框、圓角 6，內距 PC 20／手機 16） |
-| `component` | `key`、`hub` 或 `ref`；`variant?`, `variantByDevice?`, `props?`, `texts?`, `width?` | 引用元件，見下方 |
+| `component` | `key`、`hub`、`ref` 或 `nodeId`；`variant?`, `variantByDevice?`, `props?`, `texts?`, `width?` | 引用元件，見下方。`nodeId`＝同檔案任何 Page 的本地元件（v1.4.5） |
 | `empty`（v0.9） | `text?`, `minHeight?`（預設 240） | 空狀態：撐滿剩餘高度，文字水平垂直置中 |
 
 ### component 解析順序（v0.9）
@@ -379,6 +379,7 @@ AI 產生畫面時**只輸出這份格式的 JSON**。Figma 外掛 Backoffice De
    - `index`：取第幾個，從 0 開始。
    - `within`：限定在某個祖先名稱內。
    - `expect`：預期數量。
+- `path`：從畫面根往下的圖層名稱，用 / 分隔，例 `"Content/Content/Group/Content"`；`root: true`＝畫面本身（v1.4.8）。
 - 預設**排除祖先是實例的節點**（例：表格右側「操作」黏欄裡也包著 row 實例）。需要時用 `"nested": true` 開啟。
 
 ### ops
@@ -394,7 +395,13 @@ AI 產生畫面時**只輸出這份格式的 JSON**。Figma 外掛 Backoffice De
 | `insert` | `after`／`before`／`into`（皆為 find）, `node` | 插入一個從零生成格式的節點（`component`、`text`…） |
 | `empty` | `find`（列容器）, `title`, `desc` | 移除資料列（保留表頭）、放 Core Alert 空狀態，隱藏分頁與「操作」黏欄 |
 | `dialog` | `node`（元件）或 `dialog`（彈窗格式） | 加遮罩＋彈窗，擺法同「彈窗」 |
+| `layout` | `find`, `set`, `effectsFrom?` | 設定框的排版屬性（layoutSizing、padding、itemSpacing、clip、ABSOLUTE 位置、約束、名稱、`fill` 變數名稱）；`effectsFrom` 複製另一個節點的陰影（v1.4.8） |
 | `label` | `text` | 改畫面上方說明標籤 |
+
+- 每個 op 可加 `"devices": ["pc", "tablet"]`，只套用在指定裝置（例：PC 移除操作黏欄、Mobile 換新增按鈕）。（外掛 v1.4.5）
+- `rows` 的資料鍵可寫「名稱[序號]」，改第幾個同名文字圖層，序號從 0 起、依圖層順序。例：`"YYYY[1]": "2026"`、`"00[3]": "09"`。
+- `empty` 可加 `"variant": "Property 1=沒有資料結果"` 指定 Core Alert 的 variant。
+- `rows` 可加 `"reset": true`：先清掉模板資料列的覆寫（例：某一列的日期欄被換成「-」），再填資料。（v1.4.7）
 
 `texts` 與 `rows` 會自動記成「預期差異」，對照基底稿時不列為錯誤。
 
@@ -442,6 +449,19 @@ AI 產生畫面時**只輸出這份格式的 JSON**。Figma 外掛 Backoffice De
   1. 在基底稿匯出 `base-fingerprint.json`。
   2. 在目標檔比對，依「狀態名稱＋裝置」配對；配不到時用同裝置第一張。
   3. 差異分三級：錯誤（元件組、BOOLEAN、layoutSizing、陰影、Clip、重複序列不同）、提醒、預期差異。
+
+### 已接受差異 `accept`（v1.4.11）
+
+三種模式都可以在 JSON 根層加 `accept`，列出和對照組已知、不打算修的差異。符合的項目在對照基底稿與 QA 報告裡會改列「預期差異（已接受）」，不算錯誤。
+
+```json
+"accept": [
+  { "path": "pagination", "note": "對照組分頁手動調成 1 頁" },
+  { "state": "尚無角色", "device": "mobile", "what": "重複序列", "note": "對照組是隱藏資料列，插件是移除" }
+]
+```
+
+欄位：`what`（差異類型）、`rule`（QA 規則）、`path`、`detail`、`device`、`state`、`note`。都是包含比對，`path`／`detail` 可以寫 `/正規表示式/`。只用在已確認的差異上，不要拿來掩蓋真正的錯誤。
 
 ## AI 產生規則
 
