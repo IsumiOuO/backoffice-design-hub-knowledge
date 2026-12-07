@@ -811,7 +811,7 @@ const testResolveUniqueCanonicalIdsDisambiguatesSameViewportState = (async funct
     assert(records[0].figmaUrl.includes('test-file-key') && records[0].figmaUrl.includes('set-filter'), '每筆資產應自動產生可定位的 Figma URL');
 
     const manifest = buildHubManifest(records);
-    assert(manifest.fileKey === 'test-file-key' && manifest.pluginVersion === '1.3.4', 'Hub manifest 應帶入 fileKey 與插件版本');
+    assert(manifest.fileKey === 'test-file-key' && manifest.pluginVersion === '1.4.4', 'Hub manifest 應帶入 fileKey 與插件版本');
     assert(manifest.libraryReadiness.keyedComponents === 2 && manifest.libraryReadiness.publishStatusChecked === false, 'Library readiness 應統計 Key 並明確標示未檢查發布狀態');
     assert(manifest.modules[0].families[0].variants.every((item) => item.componentKey || item.componentSetKey), '模組 Family variants 也應保留 Library Key，避免跨檔總索引遺失調用資料');
 
@@ -1080,6 +1080,48 @@ const testResolveUniqueCanonicalIdsDisambiguatesSameViewportState = (async funct
     assert(typeof componentNode.description === 'string' && componentNode.description.includes('event-status'), '元件的原生 Description 應包含 canonicalId');
     assert(componentNode.description.includes('顯示活動目前所處狀態的標籤，用於列表與詳情頁'), '元件的原生 Description 應包含功能說明');
     assert(screenNode.description === undefined, '畫面（FRAME）沒有原生 Description 欄位，不應被寫入');
+  })();
+
+  // --- v1.4.0（RQ-2026-12-03-07）：同一份 Review 連續套用兩次，第二次必須 0 寫入。
+  // Figma 只要寫入 pluginData／description／name（即使內容相同）就會把元件標成待發布。---
+  await (async function testApplyOrganizationTwiceWritesNothing() {
+    nodeRegistry.clear();
+    const screenNode = makeNode('FRAME', '營運總覽', { id: 'screen:twice' });
+    const componentNode = makeNode('COMPONENT', '營運總覽指標卡', { id: 'comp:twice' });
+    nodeRegistry.set('screen:twice', screenNode);
+    nodeRegistry.set('comp:twice', componentNode);
+    const destPage = makeNode('PAGE', '05_代表畫面 / Reference Screens');
+    const componentPage = makeNode('PAGE', '04_功能元件 / Feature Components');
+    sandbox.figma.root.children = [destPage, componentPage];
+    const items = [
+      { nodeId: 'screen:twice', originalName: '營運總覽', displayNameZh: '營運總覽', displayNameEn: 'Operations Overview', canonicalId: 'platform-operations-overview', canonicalFamilyId: 'platform-operations-overview', kind: 'screen', sourceLayer: 'feature', status: 'approved', pageType: 'Dashboard', viewport: 'desktop', theme: 'light', state: 'default', destination: '05_代表畫面 / Reference Screens', functionSummary: '平台營運主管查看玩家規模與交易概況', selected: true },
+      { nodeId: 'comp:twice', originalName: '營運總覽指標卡', displayNameZh: '營運總覽指標卡', displayNameEn: 'Operations Overview KPI Card', canonicalId: 'platform-overview-kpi-card', canonicalFamilyId: 'platform-overview-kpi-card', kind: 'component', sourceLayer: 'feature', status: 'candidate', pageType: 'Other', viewport: 'unknown', state: 'default', destination: '04_功能元件 / Feature Components', functionSummary: '顯示單一營運指標', selected: true }
+    ];
+    await applyOrganization(items, {});
+    assert(lastPosted.type === 'organization-applied' && lastPosted.moved === 2, `第一次套用應搬移 2 個，實際 ${JSON.stringify(lastPosted && lastPosted.moved)}`);
+    assert(lastPosted.written >= 2, `第一次套用應有寫入，實際 written=${lastPosted.written}`);
+    // 監聽第二次的所有寫入：pluginData、name、description、appendChild、座標與尺寸
+    const writes = [];
+    const spy = (node) => {
+      const origSet = node.setPluginData.bind(node);
+      node.setPluginData = (k, v) => { writes.push(`${node.name}.pluginData.${k}=${String(v).slice(0, 60)} (was ${String(node.getPluginData(k)).slice(0, 60)})`); origSet(k, v); };
+      for (const prop of ['name', 'description', 'x', 'y']) {
+        let value = node[prop];
+        Object.defineProperty(node, prop, { configurable: true, get: () => value, set: (v) => { writes.push(`${node.id}.${prop}`); value = v; } });
+      }
+      const origResize = node.resizeWithoutConstraints;
+      node.resizeWithoutConstraints = (w, h) => { writes.push(`${node.id}.resize`); origResize(w, h); };
+      const origAppend = node.appendChild;
+      node.appendChild = (child) => { writes.push(`${node.id}.appendChild(${child.id})`); return origAppend(child); };
+      for (const c of node.children || []) spy(c);
+    };
+    for (const page of sandbox.figma.root.children) spy(page);
+    await applyOrganization(items, {});
+    assert(lastPosted.type === 'organization-applied', '第二次套用應送出 organization-applied');
+    assert(lastPosted.moved === 0, `第二次套用不應再搬移，實際 moved=${lastPosted.moved}`);
+    assert(writes.length === 0, `第二次套用不應對 Figma 節點做任何寫入，實際：${writes.slice(0, 10).join('、')}`);
+    assert(lastPosted.written === 0, `第二次套用的寫入數必須是 0，實際 written=${lastPosted.written}（${lastPosted.writeSummary}）`);
+    assert(lastPosted.unchanged >= 2, `第二次套用應回報跳過的未變更節點，實際 unchanged=${lastPosted.unchanged}`);
   })();
 
   // --- A component migrated with NO functionSummary must still get a Description written —

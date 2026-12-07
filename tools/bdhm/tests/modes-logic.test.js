@@ -1,0 +1,272 @@
+'use strict';
+/*
+ * v1.4.0 第二批：從模板生成（from-template）、交付稿 Section（deliverable）、QA 報告、對照基底稿、排版整理的行為測試。
+ * 用寬鬆的假 Figma（不計算 auto layout），驗證結構、命名、屬性與排列規則。
+ */
+const fs = require('fs');
+const vm = require('vm');
+const path = require('path');
+const code = fs.readFileSync(path.join(__dirname, '..', 'code.js'), 'utf8');
+function assert(c, m) { if (!c) throw new Error(m); console.log('✓ ' + m); }
+let nextId = 1;
+const registry = new Map();
+class Node {
+  constructor(type, name) {
+    this.id = `9:${nextId++}`; this.type = type; this.name = name || type; this.visible = true;
+    this.x = 0; this.y = 0; this.width = 100; this.height = 100; this.parent = null;
+    this.children = type === 'TEXT' ? undefined : [];
+    this.fills = []; this.strokes = []; this.pluginData = {}; this.modes = {}; this.componentProperties = {};
+    this.paddingLeft = 0; this.paddingRight = 0; this.paddingTop = 0; this.paddingBottom = 0;
+    this.layoutMode = 'NONE';
+    if (type === 'TEXT') { this.characters = ''; this.fontName = { family: 'Inter', style: 'Regular' }; }
+    registry.set(this.id, this);
+  }
+  appendChild(c) { if (c.parent && c.parent.children) c.parent.children.splice(c.parent.children.indexOf(c), 1); c.parent = this; this.children.push(c); }
+  insertChild(i, c) { if (c.parent && c.parent.children) c.parent.children.splice(c.parent.children.indexOf(c), 1); c.parent = this; this.children.splice(i, 0, c); }
+  remove() { if (this.parent) this.parent.children.splice(this.parent.children.indexOf(this), 1); this.parent = null; }
+  resize(w, h) { this.width = w; this.height = h; }
+  // 簡化的 FILL：撐滿父層內寬（足夠讓欄寬判斷用到真實的可視寬度）
+  set layoutSizingHorizontal(v) { this._lsh = v; if (v === 'FILL' && this.parent) this.width = this.parent.width - (this.parent.paddingLeft || 0) - (this.parent.paddingRight || 0); }
+  get layoutSizingHorizontal() { return this._lsh; }
+  resizeWithoutConstraints(w, h) { this.width = w; this.height = h; }
+  setBoundVariable() {}
+  setPluginData(k, v) { this.pluginData[k] = v; }
+  getPluginData(k) { return this.pluginData[k] || ''; }
+  setExplicitVariableModeForCollection(col, mode) { this.modes[col.id] = mode; }
+  get explicitVariableModes() { return this.modes; }
+  swapComponent(c) { this.__main = c; this.layoutPositioning = 'AUTO'; this.componentProperties = JSON.parse(JSON.stringify(c.props || {})); this.name = c.parent && c.parent.type === 'COMPONENT_SET' ? c.parent.name : c.name; }
+  async setTextStyleIdAsync(id) { this.textStyleId = id; }
+  setProperties(p) { Object.assign(this.componentProperties, Object.fromEntries(Object.entries(p).map(([k, v]) => [k, { value: v }]))); }
+  findAll(cb) { const out = []; const rec = (n) => { for (const c of n.children || []) { if (!cb || cb(c)) out.push(c); rec(c); } }; rec(this); return out; }
+  findOne(cb) { return this.findAll(cb)[0] || null; }
+  findChild(cb) { return (this.children || []).find(cb) || null; }
+  findChildren(cb) { return (this.children || []).filter(cb || (() => true)); }
+  findAllWithCriteria({ types }) { return this.findAll((n) => types.includes(n.type)); }
+  clone() {
+    const c = new Node(this.type, this.name);
+    for (const [k, v] of Object.entries(this)) if (!['id', 'parent', 'children', 'pluginData', 'modes', 'componentProperties', '_lsh'].includes(k)) c[k] = (k === 'effects' || k === 'constraints') ? JSON.parse(JSON.stringify(v)) : v;
+    c._lsh = this._lsh;
+    c.pluginData = Object.assign({}, this.pluginData); c.modes = Object.assign({}, this.modes);
+    c.componentProperties = JSON.parse(JSON.stringify(this.componentProperties));
+    if (this.children) for (const k of this.children) c.appendChild(k.clone());
+    return c;
+  }
+  get absoluteBoundingBox() { let x = this.x, y = this.y, p = this.parent; while (p && p.type !== 'PAGE') { x += p.x; y += p.y; p = p.parent; } return { x, y, width: this.width, height: this.height }; }
+  get absoluteRenderBounds() { return this.absoluteBoundingBox; }
+  async getMainComponentAsync() { return this.__main || null; }
+}
+// 元件：每個 instance 帶一個 TEXT 子層，屬性依元件定義
+function makeComponent(name, props, remote) {
+  const c = new Node('COMPONENT', name); c.remote = remote !== false; c.key = 'k-' + name;
+  c.props = props || {};
+  c.createInstance = () => {
+    const i = new Node('INSTANCE', name); i.__main = c; i.width = 80; i.height = 40;
+    i.componentProperties = JSON.parse(JSON.stringify(c.props));
+    const t = new Node('TEXT', 'text'); t.characters = name; i.appendChild(t);
+    return i;
+  };
+  return c;
+}
+function makeSet(name, variants, propsFor) {
+  const s = new Node('COMPONENT_SET', name); s.remote = true;
+  for (const v of variants) { const c = makeComponent(v, propsFor ? propsFor(v) : {}); s.appendChild(c); }
+  s.defaultVariant = s.children[0];
+  return s;
+}
+// 寬鬆的元件組：任何 find 找不到就回傳預設 variant（只用在和本測試無關的 Core 元件）
+function looseSet(key) {
+  const s = makeSet('set-' + key, ['Property 1=Default']);
+  const real = s.children;
+  const arr = real.slice();
+  arr.find = (cb) => Array.prototype.find.call(real, cb) || real[0];
+  Object.defineProperty(s, 'children', { get: () => arr });
+  return s;
+}
+const HEADER_KEY = '8cb8d47f1d515b5209d72928ebed583814f61786';
+const CELL_KEY = 'ef5c107de52dc173f49cf75e463e945d9f1a390e';
+const headerSet = makeSet('report-column-header', ['幣別', '淨輸贏', '投分', '商戶', '站點', '交易總額', '交易筆數'].map((v) => '類別=' + v));
+const cellProps = { '編號#8034:16': { value: '' }, '數值#8034:19': { value: '' }, '名稱#8034:22': { value: '' }, '正數#8035:0': { value: '' }, '負數#8035:12': { value: '' }, '數值2#8035:24': { value: '' }, 'Show 小數後四位#8035:36': { value: true }, '年#10213:4': { value: '' }, '月#10213:5': { value: '' }, '日#10213:6': { value: '' }, '時#10213:7': { value: '' }, '分#10213:8': { value: '' }, '秒#10213:9': { value: '' } };
+const cellSet = makeSet('report-identifier-and-value', ['數值', '無數值', '盈虧-正', '盈虧-負', '無盈虧', '名稱', '無名稱', '時間'].map((v) => '類型=' + v), () => cellProps);
+const hubKpi = makeSet('platform-overview-kpi-card', ['狀態=Default, 裝置=PC', '狀態=Default, 裝置=Mobile', '狀態=載入中, 裝置=PC', '狀態=載入中, 裝置=Mobile']);
+const HUB_KPI_KEY = 'hubkpi000';
+
+const page = new Node('PAGE', 'Key Screens'); page.selection = [];
+const old = new Node('FRAME', '舊畫面'); old.x = 0; old.width = 2000; old.height = 1000; page.appendChild(old);
+const storage = new Map();
+storage.set('bdhm-hub-swap-index', { sets: [{ key: HUB_KPI_KEY, name: 'platform-overview-kpi-card', canonicalId: 'platform-overview-kpi-card', page: '04_功能元件', variants: [] }] });
+const COLLECTION = { id: 'col-color', name: 'Color Mode' };
+const vars = new Map();
+const sandbox = {
+  console, setTimeout, clearTimeout, Promise, __html__: '',
+  figma: {
+    showUI() {}, ui: { onmessage: null, postMessage() {} }, notify() {}, mixed: Symbol('mixed'),
+    clientStorage: { async getAsync(k) { return storage.get(k); }, async setAsync(k, v) { storage.set(k, v); } },
+    root: { name: 'f', children: [page] }, currentPage: page,
+    getNodeByIdAsync: async (id) => registry.get(id) || null,
+    createFrame: () => new Node('FRAME'), createText: () => new Node('TEXT'), createRectangle: () => new Node('RECTANGLE'),
+    createSection: () => new Node('SECTION'), createComponent: () => makeComponent('local'),
+    loadFontAsync: async () => {}, getLocalTextStylesAsync: async () => [],
+    importComponentByKeyAsync: async (k) => makeComponent('comp-' + k),
+    importComponentSetByKeyAsync: async (k) => (k === HEADER_KEY ? headerSet : k === CELL_KEY ? cellSet : k === HUB_KPI_KEY ? hubKpi : looseSet(k)),
+    importStyleByKeyAsync: async (k) => ({ id: 'S:' + k }),
+    viewport: { scrollAndZoomIntoView() {} },
+    variables: {
+      importVariableByKeyAsync: async (k) => { if (!vars.has(k)) vars.set(k, { id: 'V:' + k, key: k, name: k === 'a771aea95afb11f5b90f8f5217e1a24e45559511' ? 'Black/black-alpha-60' : k === 'b614bc8b6afd8988290c86e77769d231cf1eda24' ? 'Black/black-alpha-30' : 'var-' + k, variableCollectionId: COLLECTION.id }); return vars.get(k); },
+      getVariableCollectionByIdAsync: async () => COLLECTION,
+      getVariableByIdAsync: async (id) => [...vars.values()].find((v) => v.id === id) || null,
+      setBoundVariableForPaint: (p, f, v) => Object.assign({}, p, { boundVariables: { color: { id: v.id } } })
+    }
+  }
+};
+vm.createContext(sandbox);
+
+
+vm.runInContext(`${code}\nthis.__x = { SB, qaReport, exportBaseFingerprint, compareFingerprint, planLayout, executeLayout };`, sandbox, { filename: 'code.js' });
+const { SB, qaReport, exportBaseFingerprint, compareFingerprint, planLayout, executeLayout } = sandbox.__x;
+page.loadAsync = async () => {};
+sandbox.figma.fileKey = 'test-file';
+
+// ---------- 模板：平台角色管理列表（PC＋Mobile） ----------
+const OLD_ROW = 'oldrow000', NEW_ROW = 'newrow000';
+const oldRow = makeSet('platform-role-row', ['背景=白', '背景=灰'], () => ({ '角色名稱#1:1': { type: 'TEXT', value: '' }, 'Show 帳號數#1:2': { type: 'BOOLEAN', value: false } })); oldRow.key = OLD_ROW;
+const newRow = makeSet('role-management-table-row', ['背景=白', '背景=灰'], () => ({ '角色名稱#2:1': { type: 'TEXT', value: '' }, '帳號數#2:3': { type: 'TEXT', value: '' }, 'Show 帳號數#2:2': { type: 'BOOLEAN', value: false } })); newRow.key = NEW_ROW;
+const pager = makeComponent('pagination'); pager.remote = true;
+const sets = { [NEW_ROW]: newRow, [OLD_ROW]: oldRow };
+sandbox.figma.importComponentSetByKeyAsync = ((orig) => async (k) => sets[k] || orig(k))(sandbox.figma.importComponentSetByKeyAsync);
+// 頁面上的候選彈窗元件
+const dlgSet = makeSet('系統角色權限概況（候選）', ['裝置=PC', '裝置=Mobile-權限概況']); dlgSet.remote = false; dlgSet.children.forEach((c) => { c.remote = false; });
+dlgSet.children[0].createInstance = ((orig) => () => { const i = orig(); i.width = 600; i.height = 400; return i; })(dlgSet.children[0].createInstance);
+page.appendChild(dlgSet); dlgSet.x = -3000;
+function frameN(name, w, h, kids) { const f = new Node('FRAME', name); f.width = w; f.height = h; f.layoutMode = 'VERTICAL'; for (const k of kids || []) f.appendChild(k); return f; }
+function textN(s, name) { const t = new Node('TEXT', name || s); t.characters = s; return t; }
+function tpl(dev, w) {
+  const rows = [0, 1, 2].map((k) => { const i = oldRow.children[k % 2].createInstance(); i.name = 'platform-role-row'; const t = new Node('TEXT', '角色名稱'); t.characters = '舊角色'; i.appendChild(t); return i; });
+  const hdr = frameN('header', w - 64, 40); hdr.layoutMode = 'HORIZONTAL';
+  const list = frameN('列表', w - 64, 200, [hdr, ...rows]);
+  const op = frameN('操作', 40, 160); op.layoutPositioning = 'ABSOLUTE'; op.x = w - 64 - 16 - 40; op.y = 0; op.effects = [{ type: 'DROP_SHADOW', visible: true }]; op.constraints = { horizontal: 'MAX', vertical: 'MIN' };
+  list.appendChild(op);
+  const pg = pager.createInstance(); pg.name = 'pagination';
+  const content = frameN('Content', w, 600, [textN('平台角色管理列表'), list, pg]);
+  const scr = frameN('平台角色管理列表 — ' + dev, w, 900, [content]);
+  page.appendChild(scr); scr.x = dev === 'PC' ? 0 : 2000; scr.y = 0;
+  return scr;
+}
+const tplPc = tpl('PC', 1600), tplMo = tpl('Mobile', 360);
+
+const spec = {
+  mode: 'from-template', template: { selection: true }, devices: ['pc', 'mobile'], feature: '系統帳號-角色管理列表', backend: 'system',
+  states: [
+    { name: '預設畫面', label: '角色管理列表 - 預設畫面', labelShort: { mobile: '預設畫面' }, ops: [
+      { op: 'texts', map: { '平台角色管理列表': '角色管理列表' } },
+      { op: 'swap', find: { componentSetKey: OLD_ROW }, to: { key: NEW_ROW, keepVariant: true } },
+      { op: 'props', find: { name: 'role-management-table-row' }, set: { 'Show 帳號數': true } },
+      { op: 'rows', find: { componentSetKey: NEW_ROW }, data: [{ 角色名稱: '客服主管', 帳號數: '3' }, { 角色名稱: '財務', 帳號數: '2' }, { 角色名稱: '營運', 帳號數: '5' }, { 角色名稱: '風控', 帳號數: '1' }, { 角色名稱: '稽核', 帳號數: '0' }] } ] },
+    { name: '空狀態', base: '預設畫面', ops: [ { op: 'empty', find: { name: '列表' }, title: '目前沒有角色', desc: '請先新增角色' } ] },
+    { name: '操作 → 顯示權限概況', base: '預設畫面', labelShort: { mobile: '權限概況' }, ops: [ { op: 'dialog', node: { type: 'component', ref: '系統角色權限概況（候選）', variantByDevice: { pc: '裝置=PC', mobile: '裝置=Mobile-權限概況' } } } ] },
+    { name: '找不到', base: '預設畫面', ops: [ { op: 'props', find: { name: '不存在的圖層' }, set: { x: 1 } } ] }
+  ]
+};
+
+(async () => {
+  // 先匯出模板的基底指紋（PC）
+  const fp = await exportBaseFingerprint([tplPc]);
+  assert(fp.kind === 'bdhm-base-fingerprint' && fp.screens.length === 1, '匯出基底指紋');
+
+  page.selection = [tplPc, tplMo];
+  const R = await SB.buildFromTemplate(spec, page, { selection: [tplPc, tplMo], dark: true });
+  assert(R.errors.length === 1 && R.errors[0].includes('不存在的圖層'), `find 找不到就停止該狀態並報錯：${R.errors[0]}`);
+  assert(R.states.map((s) => s.ok).join() === 'true,true,true,false', '前三個狀態成功、第四個不產生');
+  const hm = registry.get(R.hmId);
+  assert(hm.name.startsWith('HM_系統後台-系統帳號-角色管理列表--') && hm.name.endsWith(' 修正'), `HM 命名：${hm.name}`);
+  assert(hm.children.map((x) => x.name).join('、') === 'Light--PC、Light--Mobile、Dark--PC、Dark--Mobile', 'Light／Dark × PC／Mobile');
+  const wrapsPc = hm.children[0].children[0].children;
+  assert(wrapsPc.length === 3 && wrapsPc[0].children[0].children[0].characters === '角色管理列表 - 預設畫面', 'PC 說明標籤用 label');
+  assert(hm.children[1].children[0].children[2].children[0].children[0].characters === '權限概況', 'Mobile 用 labelShort');
+  const pc = wrapsPc[0].children[1];
+  assert(pc.findOne((n) => n.type === 'TEXT' && n.characters === '角色管理列表'), 'texts 替換');
+  assert(!tplPc.findOne((n) => n.type === 'TEXT' && n.characters === '角色管理列表'), '模板本身沒被改');
+  const rows = pc.findOne((n) => n.name === '列表').children.filter((c) => c.type === 'INSTANCE');
+  assert(rows.length === 5, 'rows：依資料改成 5 列');
+  assert(rows.every((r) => r.__main.parent === newRow), 'swap：換成新元件');
+  assert(rows.map((r) => r.__main.name).join() === '背景=白,背景=灰,背景=白,背景=灰,背景=白', 'swap keepVariant＋rows 保留白灰交錯');
+  assert(rows[0].componentProperties['Show 帳號數#2:2'].value === true && rows[0].componentProperties['角色名稱#2:1'].value === '客服主管' && rows[4].componentProperties['帳號數#2:3'].value === '0', 'props／rows 設定屬性（鍵名自動補 #id）');
+  const op = pc.findOne((n) => n.name === '操作');
+  assert(op.layoutPositioning === 'ABSOLUTE', '操作黏欄仍是 ABSOLUTE');
+  const empty = wrapsPc[1].children[1];
+  const el = empty.findOne((n) => n.name === '列表');
+  const vis = el.children.filter((c) => c.visible !== false);
+  assert(vis.length === 2 && vis[0].name === 'header' && vis[1].__main && vis[1].__main.parent && /c14d68ab/.test(vis[1].__main.parent.name), `empty：移除資料列、保留表頭、放 Core Alert（${vis.map((c) => c.name).join('、')}）`);
+  assert(empty.findOne((n) => n.name === 'pagination').visible === false && empty.findOne((n) => n.name === '操作').visible === false, 'empty：隱藏分頁與黏欄');
+  const dl = wrapsPc[2].children[1];
+  const ov = dl.findOne((n) => n.name === 'overlay');
+  const box = dl.children[dl.children.length - 1];
+  assert(ov && box.__main === dlgSet.children[0] && box.layoutPositioning === 'ABSOLUTE', 'dialog：遮罩＋候選彈窗（裝置=PC）');
+  assert(box.x === Math.round((dl.width - box.width) / 2) && box.y === Math.round((Math.min(dl.height, 1000) - box.height) / 2), 'dialog：水平置中、垂直置中於 min(畫面高, 1000)');
+  const dDark = hm.children[2].children[0].children[2].children[1];
+  const dOv = dDark.findOne((n) => n.name === 'overlay');
+  assert(/ — Dark$/.test(dDark.name) && dOv.fills[0].boundVariables.color.id === 'V:a771aea95afb11f5b90f8f5217e1a24e45559511', 'Dark：遮罩改 black-alpha-60');
+  const ex = JSON.parse(pc.getPluginData('bdhmExpectDiff'));
+  assert(ex.texts.includes('角色管理列表') && ex.rows.includes('列表'), 'ops 自動產生 expectDiff');
+
+  // 對照基底稿：產生的 PC 對模板，表格列數與文字是預期差異；把操作欄陰影拿掉應抓到錯誤
+  op.effects = [];
+  const cmp = await compareFingerprint(fp, [pc]);
+  assert(cmp.paired === 1, '對照：依裝置配到基底（狀態名稱不同時退回同裝置）');
+  assert(cmp.diffs.some((d) => d.level === '錯誤' && d.what.startsWith('effects 缺少')), '對照：抓到「操作欄沒有陰影」');
+  assert(cmp.errors === 1, `對照：其餘（rows 換元件、列數、文字）都歸預期差異，只剩 1 個錯誤（實際 ${cmp.errors}）`);
+  assert(!cmp.diffs.some((d) => d.level === '錯誤' && /列表 \/ platform-role-row#[2-9]/.test(d.path)), '對照：rows 增減不算錯誤');
+  op.effects = [{ type: 'DROP_SHADOW', visible: true }];
+
+  // ---------- 交付稿 ----------
+  const darkSec = new Node('SECTION', 'Dark--PC'); darkSec.modes = { 'col-color': '3876:1' }; page.appendChild(darkSec); darkSec.x = -6000;
+  const flowRef = new Node('SECTION', 'User Flows'); const stepTpl = frameN('step', 400, 200, [textN('舊步驟')]); flowRef.appendChild(stepTpl); page.appendChild(flowRef); flowRef.x = -9000;
+  const D = await SB.buildDeliverable({ mode: 'deliverable', backend: 'system', feature: '系統帳號-角色管理列表', date: '2026/12/07', screens: { selection: true }, dark: true,
+    userstory: [{ h: '角色管理列表' }, { p: '管理員可以檢視角色。' }], flows: [{ title: '點操作 → 權限概況', result: '操作 → 顯示權限概況' }] }, page, { selection: [hm] });
+  assert(D.errors.length === 0, '交付稿：沒有錯誤');
+  const hm2 = registry.get(D.sections.hm);
+  assert(hm2.name === 'HM_系統後台-系統帳號-角色管理列表--2026/12/07 修正' && hm2.children.length === 4, '交付稿：HM 命名照手做稿、Light／Dark 兩列');
+  const darkScr = hm2.children[2].children[0].children[0].children[1];
+  assert(darkScr.modes['col-color'] === '3876:1', '交付稿：Dark 依檔案既有 Dark Section 的變數模式');
+  const ar = registry.get(D.sections.archive);
+  assert(ar && ar.name.startsWith('_封存--') && ar.children[0] === hm, '交付稿：選取的舊 HM 移入 _封存--');
+  const tops = D.topIds.map((id) => registry.get(id));
+  assert(tops.map((t) => t.name.replace(/HM_.*/, 'HM')).join('｜') === '📌 userstory 系統後台 - 系統帳號-角色管理列表｜HM｜User Flows/Story-系統帳號-角色管理列表｜元件｜畫面內容組件', '交付稿：頂層順序 userstory → HM → User Flows → 元件 → 畫面內容組件');
+  assert(tops.every((t, k) => k === 0 || t.x === tops[k - 1].x + tops[k - 1].width + 256) && tops.every((t) => t.y === tops[0].y), '交付稿：獨立群組間距 256、頂部對齊');
+  const uf = registry.get(D.sections.userFlows).children[0];
+  assert(uf.name === 'User Flows' && uf.children[0].findOne((n) => n.type === 'TEXT').characters === '點操作 → 權限概況' && uf.children[0].children.length === 3, 'User Flows：複製既有 step、放 PC 與 Mobile 結果畫面');
+  const comp = registry.get(D.sections.components);
+  assert(comp.children.map((c) => c.name).join('、') === '元件--系統帳號-角色管理列表--Light、元件--系統帳號-角色管理列表--Dark' && D.componentCount >= 3, `元件區 Light／Dark，攤開 ${D.componentCount} 個元件`);
+  const cc = registry.get(D.sections.contentComponents);
+  const dash = cc.children[0].children[0];
+  assert(cc.children.map((c) => c.name).join('、') === '系統角色權限概況--Light、系統角色權限概況--Dark' && dash.children.length === 2 && JSON.stringify(dash.dashPattern) === '[10,5]' && dash.cornerRadius === 5 && dash.paddingTop === 20 && dash.itemSpacing === 36 && dash.name === '系統角色權限概況（候選）', '畫面內容組件：每個彈窗 Light／Dark 一個子 Section（各裝置 variant 同框）、虛線框 10/5、圓角 5、內距 20、間距 36、框名寫元件');
+  const qn = registry.get(D.sections.quickNav);
+  assert(qn.children.length === 5 && qn.children.every((t, k) => t.hyperlink.type === 'NODE' && t.hyperlink.value === tops[k].id) && qn.y + qn.height === tops[0].y - 256, '快捷導覽：連到各 Section、放在上方 256');
+
+  // ---------- QA 報告 ----------
+  const qa = await qaReport(page, [hm2.id]);
+  assert(typeof qa.errors === 'number' && qa.issues.every((x) => x.level), `QA 報告分級（錯誤 ${qa.errors}、全部 ${qa.total}）`);
+  assert(!qa.issues.some((x) => x.rule === '遮罩顏色'), 'QA：Light 遮罩 alpha-30、Dark 遮罩 alpha-60 都正確');
+  const badLink = textN('壞連結'); badLink.hyperlink = { type: 'NODE', value: '9:999999' }; page.appendChild(badLink);
+  const qa2 = await qaReport(page, [hm2.id]);
+  assert(qa2.issues.some((x) => x.rule === '快捷導覽連結失效'), 'QA：抓到快捷導覽連結失效');
+  badLink.remove();
+
+  // ---------- 排版整理 ----------
+  const H = new Node('SECTION', 'HM_系統後台-測試--2026/12/07'); page.appendChild(H); H.x = 90000; H.y = 0; H.width = 9000; H.height = 9000;
+  const mk = (name, x, y, w, h) => { const s = new Node('SECTION', name); H.appendChild(s); s.x = x; s.y = y; const f = frameN('box', w, h); s.appendChild(f); f.x = 140; f.y = 160; s.width = w + 400; s.height = h + 400; return s; };
+  const lp = mk('Light--PC', 0, 0, 1600, 900), lm = mk('Light--Mobile', 3000, 500, 360, 800), dp = mk('Dark--PC', 0, 2400, 1600, 900), dm = mk('Dark--Mobile', 2600, 2400, 360, 800);
+  const snap = () => JSON.stringify([...registry.values()].map((n) => [n.id, n.x, n.y, n.width, n.height]));
+  const before = snap();
+  const plan = await planLayout([page.id]);
+  assert(plan.moves.length > 0, `排版整理：產生計畫（${plan.summary}）`);
+  assert(before === JSON.stringify([...registry.values()].map((n) => [n.id, n.x, n.y, n.width, n.height])), '計畫階段不改任何節點');
+  const rep = await executeLayout(plan);
+  assert(lp.x === 100 && lp.y === 100 && lp.width === 1800 && lp.children[0].x === 100, '排版：Light--PC 在內距 100、尺寸貼齊內容');
+  assert(lm.x === lp.x + lp.width + 36 && lm.y === 100, '排版：Light 裝置間距 36、頂部對齊');
+  assert(dp.y === 100 + Math.max(lp.height, lm.height) + 128 && dp.x === lp.x && dm.x === lm.x, '排版：Dark 在下方 128、同裝置左側對齊');
+  assert(H.width === lm.x + lm.width + 100, '排版：HM 尺寸＝內容＋內距');
+  const again = await planLayout([page.id]);
+  assert(!again.moves.some((m) => [H.id, lp.id, lm.id, dp.id, dm.id].includes(m.id)), '排版：整理後再算一次計畫，HM 內 0 項');
+  assert(rep.written > 0 && rep.geometry, `排版：回報寫入／跳過與幾何驗證（${rep.writeSummary}）`);
+  console.log('✓ v1.4.0 第二批：從模板生成、交付稿、QA 報告、對照基底稿、排版整理');
+})().catch((e) => { console.error(e); process.exit(1); });

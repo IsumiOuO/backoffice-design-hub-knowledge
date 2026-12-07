@@ -4,7 +4,7 @@
 figma.showUI(__html__, { width: 460, height: 720, themeColors: true });
 
 const PLUGIN_NS = 'bdhm';
-const PLUGIN_VERSION = '1.3.4';
+const PLUGIN_VERSION = '1.4.4';
 const WINDOW_SIZE_KEY = 'bdhm-window-size';
 const SPLIT_PLAN_KEY = 'bdhm-last-split-plan';
 const GLOBAL_CATALOG_KEY = 'bdhm-global-family-catalog-v1';
@@ -244,7 +244,10 @@ figma.ui.onmessage = async (message) => {
         send({ type: 'library-index', components: await loadLibraryIndex() });
         break;
       case 'build-hub-swap-index':
-        await buildHubSwapIndex(message.scope === 'all' ? 'all' : 'page');
+        await buildHubSwapIndex(message.scope === 'all' ? 'all' : 'page', Boolean(message.force));
+        break;
+      case 'cancel-hub-swap-index':
+        HUB_SWAP_INDEX_CANCEL = true;
         break;
       case 'load-hub-swap-index':
         await loadHubSwapIndexInfo();
@@ -293,23 +296,77 @@ figma.ui.onmessage = async (message) => {
         const t0 = Date.now();
         SB.setProgress((step) => send({ type: 'sb-progress', text: `${step}（${Math.round((Date.now() - t0) / 1000)} 秒）` }));
         try {
-          // v1.3.0：可貼上畫面陣列（同一功能的多個狀態），依序建立並合併報告
+          // v1.3.0：可貼上畫面陣列（同一功能的多個狀態）
+          // v1.4.0：一律排成 HM Section（Light／Dark × PC／Tablet／Mobile，依畫布排版指南），完成後自動跑自我檢查
           const specs = Array.isArray(spec) ? spec : [spec];
-          const report = { errors: [], warnings: [], frameIds: [] };
-          for (const [n, one] of specs.entries()) {
-            const r = await SB.buildScreen(one, figma.currentPage);
-            const tag = specs.length > 1 ? '［' + (one.name || ('#' + (n + 1))) + '］' : '';
-            report.errors.push(...(r.errors || []).map(x => tag + x)); report.warnings.push(...(r.warnings || []).map(x => tag + x));
-            report.frameIds.push(...(r.frameIds || []));
+          const dialogOnly = specs.length === 1 && specs[0].dialog && !(specs[0].children && specs[0].children.length);
+          const mode = !Array.isArray(spec) && spec.mode;
+          const selection = figma.currentPage.selection.slice();
+          let report;
+          if (mode === 'from-template') {
+            report = await SB.buildFromTemplate(spec, figma.currentPage, { selection, dark: message.dark !== false });
+            // 有存基底指紋時，自動比對（SPEC §5-1 第 3 點）
+            const fp = await figma.clientStorage.getAsync(FP_STORE_KEY);
+            if (fp && report.hmId) { send({ type: 'sb-progress', text: '對照基底稿…' }); const hm = await figma.getNodeByIdAsync(report.hmId); if (hm) report.fingerprint = await compareFingerprint(fp, [hm]); }
+          } else if (mode === 'deliverable') {
+            report = await SB.buildDeliverable(spec, figma.currentPage, { selection });
+          } else if (mode) {
+            report = { errors: ['未知的 mode「' + mode + '」，可用：from-template、deliverable（從零生成不需要 mode）'], warnings: [] };
+          } else if (dialogOnly) {
+            const r = await SB.buildScreen(specs[0], figma.currentPage);
+            report = { errors: r.errors || [], warnings: r.warnings || [], frameIds: r.frameIds || [] };
+          } else {
+            report = await SB.buildBatch(specs, figma.currentPage, { dark: message.dark !== false });
+          }
+          if (report.hmId) {
+            send({ type: 'sb-progress', text: '自我檢查中…' });
+            report.qa = await qaReport(figma.currentPage, [report.hmId], { buildErrors: report.errors });
           }
           const nodes = [];
-          for (const id of report.frameIds || []) { const n = await figma.getNodeByIdAsync(id); if (n) nodes.push(n); }
+          for (const id of (report.hmId ? [report.hmId] : report.frameIds || [])) { const n = await figma.getNodeByIdAsync(id); if (n) nodes.push(n); }
           if (nodes.length) { figma.currentPage.selection = nodes; figma.viewport.scrollAndZoomIntoView(nodes); }
-          send({ type: 'sb-result', ok: report.errors.length === 0, report });
+          send({ type: 'sb-result', ok: report.errors.length === 0 && (!report.qa || report.qa.errors === 0), report });
         } catch (e) {
           const where = e && e.stack ? ' @ ' + String(e.stack).split('\n').slice(0, 3).join(' | ') : '';
           send({ type: 'sb-result', ok: false, report: { errors: ['建構中斷：' + (e && e.message ? e.message : String(e)) + where], warnings: [] } });
         }
+        break;
+      }
+      case 'sb-qa': {
+        // v1.4.0：對選取的 HM Section（或整頁的 HM_）手動重跑 QA 報告
+        const ids = (figma.currentPage.selection || []).filter((n) => n.type === 'SECTION').map((n) => n.id);
+        send({ type: 'sb-qa-result', qa: await qaReport(figma.currentPage, ids) });
+        break;
+      }
+      case 'fp-export': {
+        const sel = figma.currentPage.selection.slice();
+        if (!sel.length) { send({ type: 'fp-result', error: '請先選取基底畫面（可多選三裝置、多個狀態，或選取整個 HM Section）' }); break; }
+        const fp = await exportBaseFingerprint(sel);
+        await figma.clientStorage.setAsync(FP_STORE_KEY, fp);
+        send({ type: 'fp-exported', fingerprint: fp });
+        break;
+      }
+      case 'fp-compare': {
+        let fp = null;
+        if (message.json && message.json.trim()) { try { fp = JSON.parse(message.json); } catch (e) { send({ type: 'fp-result', error: '指紋 JSON 格式錯誤：' + e.message }); break; } await figma.clientStorage.setAsync(FP_STORE_KEY, fp); }
+        else fp = await figma.clientStorage.getAsync(FP_STORE_KEY);
+        if (!fp || fp.kind !== 'bdhm-base-fingerprint') { send({ type: 'fp-result', error: '沒有基底指紋：請貼上 base-fingerprint.json，或先在基底檔匯出' }); break; }
+        const sel = figma.currentPage.selection.slice();
+        if (!sel.length) { send({ type: 'fp-result', error: '請選取要檢查的畫面或整個 HM Section' }); break; }
+        send({ type: 'fp-result', report: await compareFingerprint(fp, sel) });
+        break;
+      }
+      case 'layout-plan': {
+        LAST_LAYOUT_PLAN = await planLayout(message.pageIds || [figma.currentPage.id]);
+        send({ type: 'layout-plan', plan: LAST_LAYOUT_PLAN });
+        break;
+      }
+      case 'layout-exec': {
+        if (!LAST_LAYOUT_PLAN) { send({ type: 'layout-done', error: '請先產生計畫' }); break; }
+        const rep = await executeLayout(LAST_LAYOUT_PLAN);
+        LAST_LAYOUT_PLAN = null;
+        figma.notify(rep.writeSummary);
+        send({ type: 'layout-done', report: rep });
         break;
       }
       case 'qa-run':
@@ -2039,7 +2096,7 @@ async function createMigrationPack(review, choices, settings, options) {
   section.name = `📦 ${feature.nameZh} / ${feature.nameEn}${options.nameSuffix || ''}`;
   section.x = viewportCenter().x;
   section.y = viewportCenter().y;
-  section.resizeWithoutConstraints(2600, 1800);
+  resizeSectionIfChanged(section, 2600, 1800);
   writeMetadata(section, {
     kind: 'migration-pack', canonicalId: feature.canonicalId, displayNameZh: feature.nameZh,
     displayNameEn: feature.nameEn, moduleZh: feature.moduleZh, moduleEn: feature.moduleEn,
@@ -2494,7 +2551,7 @@ function layoutFunctionSection(section, gap, padding) {
       try {
         const w = Number.isFinite(child.width) && child.width > 0 ? child.width : 100;
         const h = Number.isFinite(child.height) && child.height > 0 ? child.height : 100;
-        child.x = x; child.y = y;
+        moveIfChanged(child, x, y);
         y += h + gap;
         colWidth = Math.max(colWidth, w);
       } catch (_) { /* stale/removed node — leave it where it is and continue */ }
@@ -2503,7 +2560,7 @@ function layoutFunctionSection(section, gap, padding) {
     maxRight = Math.max(maxRight, x + colWidth);
     x += colWidth + gap;
   }
-  try { section.resizeWithoutConstraints(Math.max(300, maxRight + padding), Math.max(200, maxBottom + padding)); } catch (_) {}
+  try { resizeSectionIfChanged(section, Math.max(300, maxRight + padding), Math.max(200, maxBottom + padding)); } catch (_) {}
 }
 
 function metadataForReviewItem(feature, item, aliases, kind) {
@@ -2588,9 +2645,62 @@ function normalizeAliasList(list) {
   return out;
 }
 
+// v1.4.0（RQ-2026-12-03-07）：寫入前先比較。Figma 只要寫入（即使內容相同）就會把元件標成
+// 「已修改」，讓 Hub 發布視窗累積大量假變更。所有 pluginData／description／名稱的寫入都走下面
+// 這些 *IfChanged 函式；WRITE_STATS 以「節點」計算實際寫入與跳過，供各動作回報。
+const WRITE_STATS = { written: new Set(), seen: new Set() };
+function resetWriteStats() { WRITE_STATS.written = new Set(); WRITE_STATS.seen = new Set(); }
+function writeStatsSummary() {
+  const written = WRITE_STATS.written.size;
+  const skipped = [...WRITE_STATS.seen].filter((id) => !WRITE_STATS.written.has(id)).length;
+  return { written, skipped, text: `實際寫入 ${written} 個節點／跳過 ${skipped} 個未變更` };
+}
+function noteNodeWrite(node, changed) {
+  const id = node && node.id ? node.id : String(node);
+  WRITE_STATS.seen.add(id);
+  if (changed) WRITE_STATS.written.add(id);
+  return changed;
+}
+function setPluginDataIfChanged(node, key, value) {
+  // undefined 視為「空」：目前是空字串（或舊版留下的 "undefined"）就不寫，否則每次都會被判定為有變更
+  const current = node.getPluginData(key);
+  if (value === undefined) {
+    const emptyNow = current === '' || current === 'undefined';
+    if (!emptyNow) node.setPluginData(key, '');
+    return noteNodeWrite(node, !emptyNow);
+  }
+  const text = typeof value === 'string' ? value : JSON.stringify(value);
+  const changed = current !== text;
+  if (changed) node.setPluginData(key, text);
+  return noteNodeWrite(node, changed);
+}
+function setDescriptionIfChanged(node, text) {
+  const current = typeof node.description === 'string' ? node.description : '';
+  const changed = current !== text;
+  if (changed) node.description = text;
+  return noteNodeWrite(node, changed);
+}
+function setNameIfChanged(node, name) {
+  const changed = node.name !== name;
+  if (changed) node.name = name;
+  return noteNodeWrite(node, changed);
+}
+function moveIfChanged(node, x, y) {
+  let changed = false;
+  if (typeof x === 'number' && Math.abs(node.x - x) > 0.01) { node.x = x; changed = true; }
+  if (typeof y === 'number' && Math.abs(node.y - y) > 0.01) { node.y = y; changed = true; }
+  return noteNodeWrite(node, changed);
+}
+function resizeSectionIfChanged(node, w, h) {
+  const changed = Math.abs(node.width - w) > 0.01 || Math.abs(node.height - h) > 0.01;
+  if (changed) node.resizeWithoutConstraints(w, h);
+  return noteNodeWrite(node, changed);
+}
 function writeMetadata(node, metadata) {
-  for (const [key, value] of Object.entries(metadata)) node.setPluginData(key, typeof value === 'string' ? value : JSON.stringify(value));
-  node.setPluginData('metadataVersion', String(METADATA_SCHEMA_VERSION));
+  let changed = false;
+  for (const [key, value] of Object.entries(metadata)) changed = setPluginDataIfChanged(node, key, value) || changed;
+  changed = setPluginDataIfChanged(node, 'metadataVersion', String(METADATA_SCHEMA_VERSION)) || changed;
+  return noteNodeWrite(node, changed);
 }
 
 // Figma's official MCP tools (get_metadata / get_design_context) never expose pluginData —
@@ -2709,7 +2819,7 @@ function arrangeGrid(nodes, options) {
       if (count > 0 && (wrapByWidth || wrapByCount)) { x = padding; y += rowHeight + gapY; rowHeight = 0; count = 0; }
       // Shift the regular node origin when visible content extends above/left of it, so the
       // complete rendered asset begins at the requested padding and stays inside its Section.
-      child.x = x - metrics.left; child.y = y - metrics.top;
+      moveIfChanged(child, x - metrics.left, y - metrics.top);
       x += w + gapX; rowHeight = Math.max(rowHeight, h); count += 1;
       maxRight = Math.max(maxRight, x - gapX);
     } catch (_) { /* stale/removed node — leave it where it is and continue */ }
@@ -2765,7 +2875,7 @@ function arrangeSectionsByLayoutMode(outerSection, childSections, settings, opti
   else if (mode === 'horizontal') limits = {};
   else limits = resolveGridLimits(settings); // 'grid', or 'original' when creating brand-new content
   const size = arrangeGrid(childSections, { gapX, gapY, padding, ...limits });
-  try { outerSection.resizeWithoutConstraints(Math.max(600, size.width), Math.max(600, size.height)); } catch (_) {}
+  try { resizeSectionIfChanged(outerSection, Math.max(600, size.width), Math.max(600, size.height)); } catch (_) {}
   return size;
 }
 
@@ -2784,7 +2894,7 @@ function layoutChildren(section, gap, padding, sizeLimit, mode) {
   else if (mode === 'horizontal') limits = {};
   else limits = { maxRowWidth: Math.max(numberSetting(sizeLimit, LAYOUT_MAX_ROW_WIDTH), 300) };
   const size = arrangeGrid(section.children, { gapX: gap, gapY: gap, padding, ...limits });
-  try { section.resizeWithoutConstraints(Math.max(450, size.width), Math.max(240, size.height)); } catch (_) {}
+  try { resizeSectionIfChanged(section, Math.max(450, size.width), Math.max(240, size.height)); } catch (_) {}
 }
 
 async function initializeHub() {
@@ -2921,7 +3031,7 @@ async function createGuide(page) {
   text.fontSize = 20;
   text.resize(980, 620);
   section.appendChild(text);
-  section.resizeWithoutConstraints(1080, 720);
+  resizeSectionIfChanged(section, 1080, 720);
   text.x = 50; text.y = 50;
 }
 
@@ -3124,9 +3234,9 @@ function markFunctionSection(section, item) {
   // mistook the whole wrapper for one product screen; otherwise MD export counts both the
   // wrapper and its real children as assets.
   for (const key of ['canonicalId', 'variantKey', 'viewport', 'theme', 'state', 'differenceType', 'canonicalNodeId', 'role', 'sourceRef', 'legacySource']) {
-    try { section.setPluginData(key, ''); } catch (_) {}
+    try { setPluginDataIfChanged(section, key, ''); } catch (_) {}
   }
-  section.setPluginData('functionFamilyId', familyId);
+  setPluginDataIfChanged(section, 'functionFamilyId', familyId);
   writeMetadata(section, {
     schemaVersion: METADATA_SCHEMA_VERSION,
     kind: 'function-section', canonicalFamilyId: familyId, functionId: item && item.functionId || familyId,
@@ -3134,7 +3244,7 @@ function markFunctionSection(section, item) {
     displayNameEn: stripVariantSuffix(item && item.displayNameEn) || deriveFunctionLabel(familyId),
     moduleZh: item && item.moduleZh || '', moduleEn: item && item.moduleEn || ''
   });
-  section.name = functionSectionLabelFor(item);
+  setNameIfChanged(section, functionSectionLabelFor(item));
   return section;
 }
 
@@ -3152,7 +3262,7 @@ function ensureHubFunctionSection(moduleSection, item) {
     return existing;
   }
   const section = figma.createSection();
-  section.resizeWithoutConstraints(600, 400);
+  resizeSectionIfChanged(section, 600, 400);
   markFunctionSection(section, item);
   moduleSection.appendChild(section);
   return section;
@@ -3166,7 +3276,7 @@ function ensurePageFunctionSection(page, item) {
     return existing;
   }
   const section = figma.createSection();
-  section.resizeWithoutConstraints(600, 400);
+  resizeSectionIfChanged(section, 600, 400);
   markFunctionSection(section, item);
   page.appendChild(section);
   return section;
@@ -3277,11 +3387,11 @@ function variantGroupLabel(viewport, theme) {
 function markVariantGroup(section, viewport, theme) {
   const key = variantGroupKey(viewport, theme);
   for (const pluginKey of ['canonicalId', 'canonicalFamilyId', 'functionId', 'variantKey', 'state', 'sourceRef', 'legacySource']) {
-    try { section.setPluginData(pluginKey, ''); } catch (_) {}
+    try { setPluginDataIfChanged(section, pluginKey, ''); } catch (_) {}
   }
-  section.setPluginData('variantGroupKey', key);
+  setPluginDataIfChanged(section, 'variantGroupKey', key);
   writeMetadata(section, { schemaVersion: METADATA_SCHEMA_VERSION, kind: 'variant-group', viewport: viewportBucket(viewport), theme: themeBucket(theme) });
-  section.name = variantGroupLabel(viewport, theme);
+  setNameIfChanged(section, variantGroupLabel(viewport, theme));
   return section;
 }
 function familyAssets(section) {
@@ -3309,7 +3419,7 @@ function ensureVariantGroup(functionSection, viewport, theme) {
   });
   if (existing) return markVariantGroup(existing, viewport, theme);
   const group = figma.createSection();
-  group.resizeWithoutConstraints(360, 260);
+  resizeSectionIfChanged(group, 360, 260);
   markVariantGroup(group, viewport, theme);
   functionSection.appendChild(group);
   return group;
@@ -3321,7 +3431,7 @@ function ensureVariantGroup(functionSection, viewport, theme) {
 async function layoutPermanentFunctionSection(section, screenGap, settings, fontCache) {
   try {
     const sectionMeta = readMetadata(section);
-    section.name = functionSectionLabelFor({ nodeId: section.id, originalName: section.name, ...sectionMeta });
+    setNameIfChanged(section, functionSectionLabelFor({ nodeId: section.id, originalName: section.name, ...sectionMeta }));
   } catch (_) {}
   const assets = familyAssets(section);
   const assetMetadata = new Map();
@@ -3366,7 +3476,7 @@ async function layoutPermanentFunctionSection(section, screenGap, settings, font
       useVisualBounds: true
     });
     try {
-      group.resizeWithoutConstraints(
+      resizeSectionIfChanged(group, 
         Math.max(compactComponentFamily ? 240 : 360, size.width),
         Math.max(compactComponentFamily ? 180 : 240, size.height)
       );
@@ -3428,13 +3538,12 @@ async function layoutPermanentFunctionSection(section, screenGap, settings, font
   for (const group of orderedGroups) {
     let meta = {};
     try { meta = readMetadata(group); } catch (_) {}
-    group.x = xByViewport.get(viewportBucket(meta.viewport));
-    group.y = yByTheme.get(themeBucket(meta.theme));
+    moveIfChanged(group, xByViewport.get(viewportBucket(meta.viewport)), yByTheme.get(themeBucket(meta.theme)));
     maxRight = Math.max(maxRight, group.x + (Number(group.width) || 360));
     maxBottom = Math.max(maxBottom, group.y + (Number(group.height) || 240));
   }
   try {
-    section.resizeWithoutConstraints(
+    resizeSectionIfChanged(section, 
       Math.max(compactComponentFamily ? 320 : 520, maxRight + padding),
       Math.max(compactComponentFamily ? 260 : 360, maxBottom + padding)
     );
@@ -3671,7 +3780,9 @@ async function applyOrganization(items, settings) {
     gridMaxPerRow: settings.gridMaxPerRow, gridMaxRowWidth: settings.gridMaxRowWidth
   };
   const pages = new Map(figma.root.children.map((p) => [p.name, p]));
+  resetWriteStats();
   let moved = 0;
+  let unchangedPlacement = 0;
   const skipped = [];
   const substituted = [];
   const touched = new Set();
@@ -3714,7 +3825,7 @@ async function applyOrganization(items, settings) {
       // Mode, another designer's layer panel) without needing this plugin's pluginData or the
       // exported MD 智庫 open — it is the ONE Figma-native channel that always applies to both
       // screens and components (unlike `.description`, which only exists on components).
-      node.name = `[${item.canonicalId}] ${item.displayNameZh} / ${item.displayNameEn}`;
+      setNameIfChanged(node, `[${item.canonicalId}] ${item.displayNameZh} / ${item.displayNameEn}`);
       writeMetadata(node, {
         schemaVersion: METADATA_SCHEMA_VERSION,
         kind: item.kind, role: item.role || (item.kind === 'screen' ? 'product-screen' : 'component'), canonicalId: item.canonicalId, canonicalFamilyId: item.canonicalFamilyId || item.canonicalId,
@@ -3742,15 +3853,25 @@ async function applyOrganization(items, settings) {
       // any tool inspecting the component directly (Dev Mode, Assets panel, Figma MCP reading
       // component metadata) the function/definition text without going through pluginData.
       if (node.type === 'COMPONENT' || node.type === 'COMPONENT_SET') {
-        try { node.description = buildComponentDescription(item); } catch (_) { /* some component contexts (e.g. inside a remote library) may reject writes — non-fatal */ }
+        try { setDescriptionIfChanged(node, buildComponentDescription(item)); } catch (_) { /* some component contexts (e.g. inside a remote library) may reject writes — non-fatal */ }
       }
       const target = ensurePageFunctionSection(page, item);
-      target.appendChild(node);
       lastPlacedSection = target;
-      touched.add(page);
-      if (!touchedSectionsByPage.has(page)) touchedSectionsByPage.set(page, new Set());
-      touchedSectionsByPage.get(page).add(target);
-      moved += 1;
+      // v1.4.0：已經在目標 Family Section 裡就不重新 appendChild（會改變順序＝寫入），
+      // 也不把這個 Section 列入增量排版，重複套用同一份 Review 時寫入數為 0。
+      // 增量排版會把節點再放進 Family Section 內的「裝置 × Theme」子 Section，所以要看祖先而非直接父層。
+      let insideTarget = false;
+      for (let p = node.parent; p && p.type !== 'PAGE' && p.type !== 'DOCUMENT'; p = p.parent) { if (p === target) { insideTarget = true; break; } }
+      if (!insideTarget) {
+        target.appendChild(node);
+        noteNodeWrite(node, true);
+        touched.add(page);
+        if (!touchedSectionsByPage.has(page)) touchedSectionsByPage.set(page, new Set());
+        touchedSectionsByPage.get(page).add(target);
+        moved += 1;
+      } else {
+        unchangedPlacement += 1;
+      }
     } catch (error) {
       skipped.push({ nodeId: item.nodeId, name: item.originalName || item.displayNameZh || '', reason: friendlyError(error) });
     } finally {
@@ -3790,7 +3911,8 @@ async function applyOrganization(items, settings) {
   } else if (moved > 0) {
     directoryDeferred = true;
   }
-  figma.notify(`整理完成，已移動 ${moved} 個頂層節點${skipNote}${substituteNote}${wrapperNote}${directory ? '；已增量更新目前 Page 的功能目錄' : ''}${directoryDeferred ? '；已略過功能地圖更新，請稍後在目前 Page 執行增量更新' : ''}${directoryWarning ? '；功能目錄更新失敗，可稍後手動重試' : ''}。`, (skipped.length || substituted.length || directoryWarning || directoryDeferred) ? { timeout: 7000, error: moved === 0 } : undefined);
+  const ws = writeStatsSummary();
+  figma.notify(`整理完成，已移動 ${moved} 個頂層節點（${ws.text}）${skipNote}${substituteNote}${wrapperNote}${directory ? '；已增量更新目前 Page 的功能目錄' : ''}${directoryDeferred ? '；已略過功能地圖更新，請稍後在目前 Page 執行增量更新' : ''}${directoryWarning ? '；功能目錄更新失敗，可稍後手動重試' : ''}。`, (skipped.length || substituted.length || directoryWarning || directoryDeferred) ? { timeout: 7000, error: moved === 0 } : undefined);
   if (lastPlacedSection) {
     try {
       const owner = ownerPage(lastPlacedSection);
@@ -3799,7 +3921,7 @@ async function applyOrganization(items, settings) {
       figma.viewport.scrollAndZoomIntoView([lastPlacedSection]);
     } catch (_) {}
   }
-  send({ type: 'organization-applied', moved, skipped, substituted, wrappersRemoved, directory, directoryWarning, directoryDeferred, incremental: true, touchedFamilies: [...touchedSectionsByPage.values()].reduce((sum, set) => sum + set.size, 0) });
+  send({ type: 'organization-applied', moved, unchangedPlacement, written: ws.written, unchanged: ws.skipped, writeSummary: ws.text, skipped, substituted, wrappersRemoved, directory, directoryWarning, directoryDeferred, incremental: true, touchedFamilies: [...touchedSectionsByPage.values()].reduce((sum, set) => sum + set.size, 0) });
 }
 
 // Pages that make sense to re-layout: everything applyOrganization can ever place something
@@ -3889,7 +4011,7 @@ function ensureBilingualSection(page, nameZh, nameEn) {
   }
   const section = figma.createSection();
   section.name = name;
-  section.resizeWithoutConstraints(800, 600);
+  resizeSectionIfChanged(section, 800, 600);
   page.appendChild(section);
   section.setPluginData('moduleId', moduleId);
   writeMetadata(section, { kind: 'module-section', displayNameZh: zh, displayNameEn: en });
@@ -4391,7 +4513,7 @@ async function updateFileDirectoryIndex(options) {
   try { text.textAutoResize = 'HEIGHT'; } catch (_) {}
   text.x = 48;
   text.y = 48;
-  try { section.resizeWithoutConstraints(1376, Math.max(216, text.height + 96)); } catch (_) {}
+  try { resizeSectionIfChanged(section, 1376, Math.max(216, text.height + 96)); } catch (_) {}
   const families = model.families.length;
   const scannedPages = [...new Set([...Object.keys(stored.pages || {}), ...records.map((record) => record.page).filter(Boolean)])].sort();
   const result = { markdown, count: model.source.length, families, governance: model.governance.summary, cacheHit: scanMode !== 'current-page', scanMode, scannedPages, currentPageName: figma.currentPage.name, pageName: guide.name, nodeId: section.id, created: isNew };
@@ -5152,17 +5274,17 @@ async function renameCanonicalId(nodeId, rawCanonicalId) {
   // in sync — it's the one channel that stays visible to Figma MCP/Dev Mode without this
   // plugin's own pluginData or the MD export.
   if (/^\[[^\]]*\]\s*/.test(node.name || '')) {
-    node.name = node.name.replace(/^\[[^\]]*\]\s*/, `[${newId}] `);
+    setNameIfChanged(node, node.name.replace(/^\[[^\]]*\]\s*/, `[${newId}] `));
   }
   // Same idea for the native .description on components — only rewrite it if it still looks
   // like something THIS plugin generated (starts with the OLD canonicalId's own bracket), so a
   // description someone edited by hand afterwards is never silently overwritten.
   if ((node.type === 'COMPONENT' || node.type === 'COMPONENT_SET') && typeof node.description === 'string' && node.description.startsWith(`[${oldId}]`)) {
     try {
-      node.description = buildComponentDescription({
+      setDescriptionIfChanged(node, buildComponentDescription({
         canonicalId: newId, canonicalFamilyId: newFamilyId, displayNameZh: meta.displayNameZh, displayNameEn: meta.displayNameEn,
         functionSummary: meta.functionSummary, sourceLayer: meta.sourceLayer, status: meta.status
-      });
+      }));
     } catch (_) { /* remote/locked component contexts may reject writes — non-fatal */ }
   }
   figma.notify(`已將「${meta.displayNameZh || node.name}」的 canonicalId 改為「${newId}」。`);
@@ -5192,14 +5314,14 @@ function saveFunctionSummaryToNode(node, meta, summary) {
     try {
       if (current.includes(marker)) {
         const handwritten = current.slice(0, current.indexOf(marker)).trim();
-        node.description = `${handwritten}${marker}${buildComponentDescription({ ...meta, functionSummary: summary })}`;
+        setDescriptionIfChanged(node, `${handwritten}${marker}${buildComponentDescription({ ...meta, functionSummary: summary })}`);
         nativeDescriptionUpdated = true;
         nativeDescriptionPreserved = Boolean(handwritten);
       } else if (managedDescription) {
-        node.description = buildComponentDescription({ ...meta, functionSummary: summary });
+        setDescriptionIfChanged(node, buildComponentDescription({ ...meta, functionSummary: summary }));
         nativeDescriptionUpdated = true;
       } else {
-        node.description = `${current}${marker}${buildComponentDescription({ ...meta, functionSummary: summary })}`;
+        setDescriptionIfChanged(node, `${current}${marker}${buildComponentDescription({ ...meta, functionSummary: summary })}`);
         nativeDescriptionUpdated = true;
         nativeDescriptionPreserved = true;
       }
@@ -5307,6 +5429,7 @@ async function setFamiliesAiUsage(familyIds, aiUsage) {
   const updatesFullFileCache = !!(assetRecordCache && records === assetRecordCache.records);
   const matches = records.filter((record) => requested.has(record.canonicalFamilyId || record.canonicalId));
   const missingBefore = matches.filter((record) => !['allowed', 'reference-only', 'blocked'].includes(record.aiUsage)).length;
+  resetWriteStats();
   let count = 0;
   for (const record of matches) {
     const node = await figma.getNodeByIdAsync(record.nodeId);
@@ -5319,9 +5442,9 @@ async function setFamiliesAiUsage(familyIds, aiUsage) {
       try {
         if (current.includes(marker)) {
           const handwritten = current.slice(0, current.indexOf(marker)).trim();
-          node.description = `${handwritten}${marker}${buildComponentDescription({ ...meta, aiUsage })}`;
+          setDescriptionIfChanged(node, `${handwritten}${marker}${buildComponentDescription({ ...meta, aiUsage })}`);
         } else if (!current || current.startsWith(`[${meta.canonicalId || ''}]`) || /\nsourceLayer:\s*/.test(current)) {
-          node.description = buildComponentDescription({ ...meta, aiUsage });
+          setDescriptionIfChanged(node, buildComponentDescription({ ...meta, aiUsage }));
         }
       } catch (_) {}
     }
@@ -5337,8 +5460,9 @@ async function setFamiliesAiUsage(familyIds, aiUsage) {
   const pageCounts = {};
   for (const record of governance.records) pageCounts[record.page] = (pageCounts[record.page] || 0) + 1;
   send({ type: 'asset-index', records: governance.records, count: governance.records.length, pageCounts, duplicateCanonicalIds: findDuplicateCanonicalIds(updatedRecords), audit: governance.audit, governance: governance.summary });
-  figma.notify(`已將 ${requested.size} 個 Family、共 ${count} 筆資產標記為 ${aiUsage}。`);
-  send({ type: 'family-ai-usage-updated', familyId: requested.size === 1 ? [...requested][0] : '', familyCount: requested.size, aiUsage, count, missingBefore, remainingAffected: governance.summary.affected, remainingIssueCounts: governance.summary.issueCounts });
+  const ws = writeStatsSummary();
+  figma.notify(`已將 ${requested.size} 個 Family、共 ${count} 筆資產標記為 ${aiUsage}（${ws.text}）。`);
+  send({ type: 'family-ai-usage-updated', familyId: requested.size === 1 ? [...requested][0] : '', familyCount: requested.size, aiUsage, count, written: ws.written, unchanged: ws.skipped, writeSummary: ws.text, missingBefore, remainingAffected: governance.summary.affected, remainingIssueCounts: governance.summary.issueCounts });
 }
 
 // Explicit governance approval for assets that have already been moved to their correct Hub
@@ -5363,6 +5487,7 @@ async function approveFamilies(familyIds) {
   }
   if (blockers.length) throw new Error(`正式核准前仍有阻擋問題：${blockers.slice(0, 8).join('；')}${blockers.length > 8 ? `；另有 ${blockers.length - 8} 筆` : ''}`);
 
+  resetWriteStats();
   let count = 0;
   for (const record of matches) {
     const node = await figma.getNodeByIdAsync(record.nodeId);
@@ -5376,9 +5501,9 @@ async function approveFamilies(familyIds) {
       try {
         if (current.includes(marker)) {
           const handwritten = current.slice(0, current.indexOf(marker)).trim();
-          node.description = `${handwritten}${marker}${buildComponentDescription(approvedMeta)}`;
+          setDescriptionIfChanged(node, `${handwritten}${marker}${buildComponentDescription(approvedMeta)}`);
         } else if (!current || current.startsWith(`[${meta.canonicalId || ''}]`) || /\nsourceLayer:\s*/.test(current)) {
-          node.description = buildComponentDescription(approvedMeta);
+          setDescriptionIfChanged(node, buildComponentDescription(approvedMeta));
         }
       } catch (_) {}
     }
@@ -5395,8 +5520,9 @@ async function approveFamilies(familyIds) {
   const pageCounts = {};
   for (const record of governance.records) pageCounts[record.page] = (pageCounts[record.page] || 0) + 1;
   send({ type: 'asset-index', records: governance.records, count: governance.records.length, pageCounts, duplicateCanonicalIds: findDuplicateCanonicalIds(updatedRecords), audit: governance.audit, governance: governance.summary });
-  figma.notify(`已正式核准 ${requested.size} 個 Family、共 ${count} 筆資產。`);
-  send({ type: 'families-approved', familyCount: requested.size, count, remainingAffected: governance.summary.affected, remainingIssueCounts: governance.summary.issueCounts });
+  const ws = writeStatsSummary();
+  figma.notify(`已正式核准 ${requested.size} 個 Family、共 ${count} 筆資產（${ws.text}）。`);
+  send({ type: 'families-approved', familyCount: requested.size, count, written: ws.written, unchanged: ws.skipped, writeSummary: ws.text, remainingAffected: governance.summary.affected, remainingIssueCounts: governance.summary.issueCounts });
 }
 
 // --- 元件重用稽核 -------------------------------------------------------------------------
@@ -5902,31 +6028,92 @@ function swapVariantsOf(node) { return node.type === 'COMPONENT_SET' ? node.chil
 function hubSwapIndexSummary(index) {
   const pages = {};
   for (const set of index.sets) pages[set.page] = (pages[set.page] || 0) + 1;
-  return { count: index.sets.length, variants: index.sets.reduce((a, x) => a + x.variants.length, 0), hubFileName: index.hubFileName, builtAt: index.builtAt, pages };
+  // v1.4.0（RQ-2026-12-03-08）：每個 Page 的元件數與最後建立時間，開插件就顯示。
+  const pageMeta = {};
+  // 建過但 0 個元件的 Page 也要列出（例：元件沒有 canonicalId），不能直接消失
+  for (const name of Object.keys(index.pagesMeta || {})) if (!(name in pages)) pages[name] = 0;
+  for (const [name, count] of Object.entries(pages)) {
+    const m = (index.pagesMeta && index.pagesMeta[name]) || {};
+    pageMeta[name] = { count, builtAt: m.builtAt || index.builtAt || '', partial: Boolean(m.partial), candidates: m.candidates, fromName: m.fromName || 0, missing: m.missing || 0, missingNames: m.missingNames || [] };
+  }
+  return { count: index.sets.length, variants: index.sets.reduce((a, x) => a + x.variants.length, 0), hubFileName: index.hubFileName, builtAt: index.builtAt, pages, pageMeta };
 }
 
-async function buildHubSwapIndex(scope) {
+// 便宜的結構雜湊：不讀子層，只看每個元件組的 id／名稱／variant 數／尺寸。用來判斷「這頁索引是否已是最新」。
+function hubPageStructureHash(candidates) {
+  return swapHash(candidates.map((n) => `${n.id}|${n.name}|${n.type === 'COMPONENT_SET' ? n.children.length : 1}|${Math.round(n.width)}x${Math.round(n.height)}`).join('\n'));
+}
+function hubCanonicalIdFromName(node) {
+  const m = /^\s*\[([a-z0-9][a-z0-9-]*)\]/.exec(node.name || '') || /^\s*\[([a-z0-9][a-z0-9-]*)\]/.exec(String(node.description || ''));
+  return m ? m[1] : '';
+}
+function hubIndexCandidates(page) {
+  return page.findAllWithCriteria({ types: ['COMPONENT_SET', 'COMPONENT'] })
+    .filter((x) => (x.type === 'COMPONENT_SET' || (x.parent && x.parent.type !== 'COMPONENT_SET')) && !x.name.startsWith('_封存/'));
+}
+
+let HUB_SWAP_INDEX_CANCEL = false;
+async function buildHubSwapIndex(scope, force) {
+  HUB_SWAP_INDEX_CANCEL = false;
+  const t0 = Date.now();
   const previous = await figma.clientStorage.getAsync(HUB_SWAP_INDEX_KEY);
   const sameHub = previous && Array.isArray(previous.sets) && (!previous.hubFileKey || !figma.fileKey || previous.hubFileKey === figma.fileKey) && previous.hubFileName === figma.root.name;
-  const pages = scope === 'all' ? figma.root.children : [figma.currentPage];
-  const scanned = new Set(pages.map((p) => p.name));
-  const sets = sameHub ? previous.sets.filter((x) => !scanned.has(x.page)) : [];
-  for (let i = 0; i < pages.length; i += 1) {
-    const page = pages[i];
+  const pages = (scope === 'all' ? figma.root.children : [figma.currentPage]).filter((p) => !/候選|Candidate|封存|Archive/i.test(p.name));
+  const pagesMeta = sameHub && previous.pagesMeta ? { ...previous.pagesMeta } : {};
+  // 1) 先列出每頁的元件（只讀名稱與尺寸，很快），算出總數與結構雜湊
+  const plan = [];
+  for (const page of pages) {
     if (scope === 'all') await page.loadAsync();
-    progress('建立 Hub 指紋索引', i + 1, pages.length);
-    if (/候選|Candidate|封存|Archive/i.test(page.name)) continue;
-    for (const node of page.findAll((x) => x.type === 'COMPONENT_SET' || (x.type === 'COMPONENT' && x.parent && x.parent.type !== 'COMPONENT_SET'))) {
-      if (node.name.startsWith('_封存/')) continue;
-      const meta = readMetadata(node);
-      if (!meta.canonicalId) continue;
-      const variants = swapVariantsOf(node).map((v) => ({ name: v.name, fp: swapFingerprint(v), w: Math.round(v.width), h: Math.round(v.height) }));
-      sets.push({ key: node.key || '', name: node.name, canonicalId: meta.canonicalId, page: page.name, sourceNodeId: meta.sourceRef && meta.sourceRef.nodeId || '', sourceFile: meta.sourceRef && meta.sourceRef.fileName || '', variants });
+    const candidates = hubIndexCandidates(page);
+    plan.push({ page, candidates, hash: hubPageStructureHash(candidates) });
+  }
+  if (!force && sameHub) {
+    const upToDate = plan.filter((x) => pagesMeta[x.page.name] && pagesMeta[x.page.name].hash === x.hash && !pagesMeta[x.page.name].partial);
+    if (upToDate.length === plan.length && plan.length) {
+      send({ type: 'hub-swap-index-uptodate', pages: upToDate.map((x) => ({ name: x.page.name, builtAt: pagesMeta[x.page.name].builtAt, count: pagesMeta[x.page.name].count })) });
+      return;
     }
   }
-  const index = { format: 'bdhm-hub-swap-index', hubFileName: figma.root.name, hubFileKey: figma.fileKey || '', builtAt: new Date().toISOString(), sets };
+  const total = plan.reduce((a, x) => a + x.candidates.length, 0);
+  const scanned = new Set(plan.map((x) => x.page.name));
+  const previousIds = new Set(sameHub ? previous.sets.filter((x) => scanned.has(x.page)).map((x) => x.canonicalId) : []);
+  const kept = sameHub ? previous.sets.filter((x) => !scanned.has(x.page)) : [];
+  const fresh = [];
+  let done = 0, cancelled = false;
+  const report = (name) => send({ type: 'hub-swap-index-progress', done, total, current: name || '', elapsed: Math.round((Date.now() - t0) / 1000) });
+  report('');
+  for (const { page, candidates, hash } of plan) {
+    let pageCount = 0, fromName = 0;
+    const missing = [];
+    for (const node of candidates) {
+      if (HUB_SWAP_INDEX_CANCEL) { cancelled = true; break; }
+      const meta = readMetadata(node);
+      // v1.4.1：canonicalId 先讀 pluginData；沒有（例：用 MCP 收錄、沒經過「套用整理」）就從名稱「[canonicalId] …」讀
+      const cid = meta.canonicalId || hubCanonicalIdFromName(node);
+      if (cid) {
+        if (!meta.canonicalId) fromName += 1;
+        report(node.name);
+        await swapYield();   // 讓 UI 的「暫停／取消」訊息有機會進來
+        const variants = swapVariantsOf(node).map((v) => ({ name: v.name, fp: swapFingerprint(v), w: Math.round(v.width), h: Math.round(v.height) }));
+        fresh.push({ key: node.key || '', name: node.name, canonicalId: cid, page: page.name, sourceNodeId: meta.sourceRef && meta.sourceRef.nodeId || '', sourceFile: meta.sourceRef && meta.sourceRef.fileName || '', variants });
+        pageCount += 1;
+      } else missing.push(node.name.slice(0, 60));
+      done += 1;
+    }
+    pagesMeta[page.name] = { builtAt: new Date().toISOString(), count: pageCount, candidates: candidates.length, fromName, missing: missing.length, missingNames: missing.slice(0, 10), hash, partial: cancelled };
+    if (cancelled) break;
+  }
+  // 中斷時保留已完成的部分：本頁已處理的元件加上「這次沒碰到」的舊資料
+  let sets = kept.concat(fresh);
+  if (cancelled && sameHub) {
+    const freshIds = new Set(fresh.map((x) => x.canonicalId));
+    sets = sets.concat(previous.sets.filter((x) => scanned.has(x.page) && !freshIds.has(x.canonicalId)));
+  }
+  const index = { format: 'bdhm-hub-swap-index', hubFileName: figma.root.name, hubFileKey: figma.fileKey || '', builtAt: new Date().toISOString(), sets, pagesMeta };
   await figma.clientStorage.setAsync(HUB_SWAP_INDEX_KEY, index);
-  send({ type: 'hub-swap-index-built', scannedPages: [...scanned], added: sets.filter((x) => scanned.has(x.page)).length, ...hubSwapIndexSummary(index) });
+  const added = fresh.filter((x) => !previousIds.has(x.canonicalId)).length;
+  const updated = fresh.length - added;
+  send({ type: 'hub-swap-index-built', cancelled, scannedPages: [...scanned], added, updated, elapsed: Math.round((Date.now() - t0) / 1000), processed: done, total, ...hubSwapIndexSummary(index) });
 }
 
 async function loadHubSwapIndexInfo() {
@@ -6846,6 +7033,407 @@ async function archiveUnusedStatus(patternText) {
   send({ type: 'archive-unused-status', exists: Boolean(st), phase: st ? st.phase : '', pagesDone: st ? st.pagesDone.length : 0, pagesTotal: total, candidates: st && st.phase === 'done' ? st.candidates : null, updatedAt: st ? st.updatedAt : '' });
 }
 
+// ===== v1.4.0：生成後自我檢查（移植自 tools/figma-qa/qa-selfcheck.js；唯讀）=====
+// A：頂層／Section 內重疊、子層超出 Section、裝置框內畫面溢出。
+// B（每個 Light--／Dark-- 裝置 Section）：頁首外框裁切、遮罩顏色與尺寸、彈窗在排版流中、佔位字、平台後台禁用詞、
+//    PC 低於 900、Mobile 按鈕不等寬、文字超出卡片內距、浮動操作欄對齊與約束、表格區不可有白底。
+async function qaSelfcheck(page, sectionIds) {
+  const issues = [];
+  const add = (k, d) => issues.push({ rule: k, detail: d });
+  const hit = (a, b) => a.x < b.x + b.width - 0.5 && b.x < a.x + a.width - 0.5 && a.y < b.y + b.height - 0.5 && b.y < a.y + a.height - 0.5;
+  const visibleIn = (n, root) => { let q = n; while (q && q !== root) { if (!q.visible) return false; q = q.parent; } return true; };
+  const roots = [];
+  for (const id of sectionIds || []) { const n = await figma.getNodeByIdAsync(id); if (n && n.type === 'SECTION') roots.push(n); }
+  if (!roots.length) for (const n of page.children) if (n.type === 'SECTION') roots.push(n);
+  // A
+  const L0 = page.children.filter((n) => n.visible !== false && !/封存/.test(n.name));
+  for (const r of roots) for (const o of L0) if (o !== r && hit(r, o)) add('頂層重疊', `${r.name.slice(0, 24)} × ${o.name.slice(0, 24)}`);
+  for (const S of roots) {
+    for (const s of [S, ...S.findAllWithCriteria({ types: ['SECTION'] })]) {
+      const L = s.children.filter((n) => n.visible !== false);
+      for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) if (hit(L[i], L[j])) add('Section 內重疊', `${s.name.slice(0, 24)}：${L[i].name.slice(0, 16)} × ${L[j].name.slice(0, 16)}`);
+      for (const c of L) if (c.x < -0.5 || c.y < -0.5 || c.x + c.width > s.width + 0.5 || c.y + c.height > s.height + 0.5) add('超出 Section', `${s.name.slice(0, 24)}：${c.name.slice(0, 16)}`);
+      for (const f of L.filter((c) => c.type === 'FRAME' && c.layoutMode && c.layoutMode !== 'NONE' && !c.clipsContent)) {
+        const r = Math.max(0, ...f.children.filter((k) => k.visible).map((k) => k.x + k.width));
+        if (r > f.width + 0.5) add('裝置框內畫面溢出', `${s.name.slice(0, 24)}：${f.name.slice(0, 16)}（框 ${Math.round(f.width)} < 內容 ${Math.round(r)}，請改 Hug 或換行）`);
+      }
+    }
+  }
+  // B
+  for (const S of roots) {
+    for (const dev of S.findAllWithCriteria({ types: ['SECTION'] }).filter((d) => /^(Light|Dark)--/.test(d.name))) {
+      const dark = dev.name.startsWith('Dark');
+      for (const h of dev.findAllWithCriteria({ types: ['INSTANCE'] }).filter((x) => x.name === 'header')) {
+        const par = h.parent;
+        if (par && par.type === 'FRAME' && par.strokes && par.strokes.length && typeof par.cornerRadius === 'number' && par.cornerRadius > 0 && !par.clipsContent) add('頁首外框未裁切', `${dev.name} ${par.id}`);
+      }
+      for (const o of dev.findAllWithCriteria({ types: ['RECTANGLE'] }).filter((x) => x.name === 'overlay')) {
+        const f = o.fills && o.fills[0]; const bv = f && f.boundVariables && f.boundVariables.color;
+        const v = bv ? await figma.variables.getVariableByIdAsync(bv.id) : null;
+        const want = dark ? 'black-alpha-60' : 'black-alpha-30';
+        if (!v || !String(v.name).endsWith(want)) add('遮罩顏色', `${dev.name} ${o.id} ${v ? v.name : '未綁變數'}`);
+        const scr = o.parent;
+        if (Math.abs(o.width - scr.width) > 1 || Math.abs(o.height - scr.height) > 1 || Math.abs(o.x) > 1 || Math.abs(o.y) > 1) add('遮罩不符畫面', o.id);
+        for (const dl of scr.children.filter((k) => k !== o && k.type === 'INSTANCE' && k.width > 200 && k.layoutPositioning !== 'ABSOLUTE' && scr.children.indexOf(k) > scr.children.indexOf(o))) add('彈窗在排版流中', dl.id);
+      }
+      for (const t of dev.findAllWithCriteria({ types: ['TEXT'] })) {
+        if (/^(YYYY|MM|DD|name|mail|帳號類別)$|審核時間：/.test(t.characters) && visibleIn(t, dev)) add('佔位字', `${dev.name} ${t.characters.slice(0, 16)}`);
+        if (/平台後台/.test(S.name) && /審核|待審|商戶|未計入/.test(t.characters) && visibleIn(t, dev)) add('平台後台禁用詞', `${dev.name} ${t.characters.slice(0, 16)}`);
+      }
+      for (const f of dev.findAllWithCriteria({ types: ['FRAME'] })) {
+        const isPc = f.getPluginData('bdhmScreen') === 'pc' || (f.name === 'PC' && Math.round(f.width) === 1600 && f.parent.type !== 'INSTANCE');
+        if (isPc && f.height < 900) add('PC 低於 900', f.id);
+        if (/Group Button|button--group/.test(f.name) && f.layoutMode === 'HORIZONTAL' && /Mobile/.test(dev.name)) { const bs = f.children.filter((c) => c.type === 'INSTANCE' && c.visible); if (bs.length === 2 && Math.abs(bs[0].width - bs[1].width) > 2) add('按鈕不等寬', f.id); }
+      }
+      for (const t of dev.findAllWithCriteria({ types: ['TEXT'] })) {
+        if (!t.characters.trim() || !visibleIn(t, dev)) continue;
+        const rb = t.absoluteRenderBounds; if (!rb) continue;
+        let a = t.parent;
+        while (a && a !== dev && !(a.strokes && a.strokes.length && (a.paddingRight || 0) >= 8 && a.layoutMode && a.layoutMode !== 'NONE')) a = a.parent;
+        if (!a || a === dev || /button/i.test(a.name)) continue;
+        const b = a.absoluteBoundingBox; if (!b) continue;
+        if (rb.x + rb.width > b.x + b.width - a.paddingRight + 1) add('文字超出卡片內距', `${dev.name} ${t.characters.slice(0, 16)}`);
+      }
+      for (const op of dev.findAll((n) => n.layoutPositioning === 'ABSOLUTE' && /操作/.test(n.name) && n.type !== 'TEXT' && visibleIn(n, dev))) {
+        const hdr = op.parent.children.find((c) => c !== op && /header/i.test(c.name) && c.layoutPositioning !== 'ABSOLUTE' && c.visible);
+        if (hdr && Math.abs(op.y - hdr.y) > 0.5) add('浮動操作欄沒對齊表頭', `${dev.name} ${op.id}`);
+        if (hdr && op.constraints && op.constraints.vertical !== 'MIN') add('浮動操作欄垂直約束不是 Top', `${dev.name} ${op.id}`);
+      }
+      for (const sb of dev.findAllWithCriteria({ types: ['FRAME'] }).filter((f) => f.name === 'Sidebar' && f.parent && f.parent.layoutMode === 'HORIZONTAL')) {
+        const g = sb.parent.children.find((c) => c.type === 'FRAME' && c.name === 'Group');
+        if (g && g.fills !== figma.mixed && g.fills.some((f) => f.visible !== false)) add('表格區不可有白底', `${dev.name} ${g.id}`);
+      }
+    }
+  }
+  return { total: issues.length, issues: issues.slice(0, 80) };
+}
+
+// ===== v1.4.0：交付稿 QA 報告（SPEC §5）＝自我檢查（A／B）＋以下通用檢查；唯讀 =====
+const QA_OLD_WORDS_DEFAULT = { exact: ['name', 'mail', '帳號類別', 'YYYY', 'MM', 'DD'], contains: ['TH1', '商戶', '平台'] };
+function qaVisibleIn(n, root) { let q = n; while (q && q !== root) { if (q.visible === false) return false; q = q.parent; } return true; }
+function qaInside(n, re, root) { let p = n.parent; while (p && p !== root) { if (re.test(p.name)) return true; p = p.parent; } return false; }
+function qaStateOf(scr) {
+  const s = scr.getPluginData && scr.getPluginData('bdhmState');
+  if (s) return s;
+  const w = scr.parent; if (w && w.children && w.children.length === 2 && w.children[0].name === '說明標籤') return w.name;
+  const parts = String(scr.name).replace(/ — Dark$/, '').split(/\s+—\s+/); return parts.length > 2 ? parts[parts.length - 2] : scr.name;
+}
+function qaDeviceOfScreen(scr) { const d = scr.getPluginData && scr.getPluginData('bdhmScreen'); if (d) return d; return scr.width >= 1200 ? 'pc' : scr.width >= 600 ? 'tablet' : 'mobile'; }
+// HM 裡的每一張畫面：包裝框（說明標籤＋畫面）的第二個子層
+function qaScreensIn(sec) { return sec.findAll((n) => n.type === 'FRAME' && n.parent && n.parent.type === 'FRAME' && n.parent.children.length === 2 && n.parent.children[0].name === '說明標籤' && n.parent.children[1] === n); }
+async function qaReport(page, sectionIds, opts) {
+  opts = opts || {};
+  const base = await qaSelfcheck(page, sectionIds);
+  const issues = base.issues.map((x) => Object.assign({ level: '錯誤', source: '自我檢查' }, x));
+  const add = (level, rule, detail) => issues.push({ level, rule, detail, source: '交付稿 QA' });
+  const words = opts.oldWords || QA_OLD_WORDS_DEFAULT;
+  const roots = [];
+  for (const id of sectionIds || []) { const n = await figma.getNodeByIdAsync(id); if (n) roots.push(n); }
+  if (!roots.length) for (const n of page.children) if (n.type === 'SECTION' && /^HM_/.test(n.name)) roots.push(n);
+  for (const S of roots) {
+    const screens = qaScreensIn(S);
+    for (const scr of screens) {
+      const tag = `${qaStateOf(scr)}／${qaDeviceOfScreen(scr)}${/ — Dark$/.test(scr.name) ? '／Dark' : ''}`;
+      for (const t of scr.findAll((n) => n.type === 'TEXT')) {
+        if (!qaVisibleIn(t, scr) || !t.characters.trim()) continue;
+        const inInst = qaInside(t, /.*/, scr) && (() => { let p = t.parent; while (p && p !== scr) { if (p.type === 'INSTANCE') return true; p = p.parent; } return false; })();
+        // 文字超出所在按鈕／儲存格（裁切）
+        const rb = t.absoluteRenderBounds; let p = t.parent;
+        while (p && p !== scr && !(p.type === 'INSTANCE' && /button|cell|儲存格|按鈕/i.test(p.name))) p = p.parent;
+        if (rb && p && p !== scr) { const b = p.absoluteBoundingBox; if (b && rb.x + rb.width > b.x + b.width + 1) add('錯誤', '文字超出按鈕／儲存格', `${tag} 「${t.characters.slice(0, 16)}」`); }
+        if (!inInst && (!t.textStyleId || t.textStyleId === figma.mixed)) add('提醒', '未套 Core 文字樣式', `${tag} 「${t.characters.slice(0, 16)}」`);
+        const inNav = qaInside(t, /Sidebar|navigate/i, scr);
+        if (words.exact.includes(t.characters.trim())) add('錯誤', '佔位字', `${tag} 「${t.characters}」`);
+        else if (!inNav) for (const w of words.contains) if (t.characters.includes(w) && !(w === '平台' && /平台後台/.test(S.name))) { add('錯誤', '舊用語', `${tag} 「${t.characters.slice(0, 20)}」含「${w}」`); break; }
+      }
+      // 非 Library 的實例（main 不是 remote，且不是候選元件）
+      for (const inst of scr.findAll((n) => n.type === 'INSTANCE')) {
+        let q = inst.parent, nested = false; while (q && q !== scr) { if (q.type === 'INSTANCE') { nested = true; break; } q = q.parent; }
+        if (nested) continue;
+        const m = await inst.getMainComponentAsync(); if (!m || m.remote) continue;
+        const nm = m.parent && m.parent.type === 'COMPONENT_SET' ? m.parent.name : m.name;
+        if (!/候選/.test(nm)) add('錯誤', '非 Library 實例', `${tag} ${inst.name}（main：${nm}）`);
+      }
+      // Mobile 頁首按鈕組：兩顆等寬且合計等於容器寬
+      if (qaDeviceOfScreen(scr) === 'mobile') for (const g of scr.findAll((n) => n.type === 'FRAME' && /Group Button|button--group/.test(n.name) && n.layoutMode === 'HORIZONTAL')) {
+        const bs = g.children.filter((c) => c.visible !== false);
+        if (bs.length === 2) { const sum = bs[0].width + bs[1].width + (g.itemSpacing || 0) + (g.paddingLeft || 0) + (g.paddingRight || 0); if (Math.abs(sum - g.width) > 2) add('錯誤', 'Mobile 按鈕沒有滿版', `${tag} ${g.id}`); }
+      }
+    }
+    // 同一狀態 PC／Tablet／Mobile 的頁首外框一致（框線、圓角、Clip、填色）
+    const byState = {};
+    for (const scr of screens) if (!/ — Dark$/.test(scr.name)) (byState[qaStateOf(scr)] = byState[qaStateOf(scr)] || []).push(scr);
+    for (const [st, list] of Object.entries(byState)) {
+      const sig = list.map((scr) => { const h = scr.findOne((n) => n.type === 'INSTANCE' && n.name === 'header'); const f = h && h.parent; return f ? JSON.stringify([Boolean(f.strokes && f.strokes.length), f.cornerRadius, f.clipsContent, Boolean(f.fills && f.fills.length)]) : null; }).filter(Boolean);
+      if (new Set(sig).size > 1) add('提醒', '頁首外框三裝置不一致', st);
+    }
+    // 結果彈窗成功／失敗成對、列表有空狀態
+    const labels = new Set(screens.map(qaStateOf));
+    for (const l of labels) if (/成功/.test(l) && !labels.has(l.replace(/成功/g, '失敗'))) add('提醒', '結果彈窗沒有成對', `「${l}」沒有對應的「${l.replace(/成功/g, '失敗')}」`);
+    const hasList = screens.some((s) => s.findOne((n) => /table|row|表格|列表/i.test(n.name)));
+    if (hasList && ![...labels].some((l) => /空|無資料|無交易|查無/.test(l))) add('提醒', '列表沒有空狀態畫面', S.name);
+  }
+  // 快捷導覽連結
+  for (const t of page.findAll((n) => n.type === 'TEXT' && n.hyperlink && n.hyperlink.type === 'NODE')) {
+    const target = await figma.getNodeByIdAsync(t.hyperlink.value);
+    let archived = false; let q = target; while (q && q.type !== 'PAGE') { if (/^_封存/.test(q.name)) archived = true; q = q.parent; }
+    if (!target) add('錯誤', '快捷導覽連結失效', `「${t.characters.slice(0, 20)}」→ ${t.hyperlink.value}`);
+    else if (archived) add('錯誤', '快捷導覽連到封存', `「${t.characters.slice(0, 20)}」→ ${target.name}`);
+  }
+  const order = { 錯誤: 0, 提醒: 1 };
+  issues.sort((a, b) => order[a.level] - order[b.level]);
+  return { generatedAt: new Date().toISOString(), page: page.name, buildErrors: opts.buildErrors || [], total: issues.length, errors: issues.filter((x) => x.level === '錯誤').length, issues: issues.slice(0, 200) };
+}
+
+// ===== v1.4.0：基底指紋與比對（SPEC §5-1）；唯讀 =====
+const FP_STORE_KEY = 'bdhm-base-fingerprint';
+let LAST_LAYOUT_PLAN = null;
+function fpRound(n) { return Math.round(n * 100) / 100; }
+async function fingerprintScreen(scr) {
+  const items = {};
+  const seqs = {};
+  const walk = async (n, pathArr) => {
+    const kids = n.children || [];
+    const count = {};
+    for (const c of kids) {
+      count[c.name] = (count[c.name] || 0) + 1;
+      const p = pathArr.concat(`${c.name}#${count[c.name]}`);
+      const key = p.join(' / ');
+      if (c.type === 'INSTANCE' || c.type === 'FRAME') {
+        const it = {};
+        if (c.type === 'INSTANCE') {
+          const m = await c.getMainComponentAsync();
+          const set = m && m.parent && m.parent.type === 'COMPONENT_SET' ? m.parent : null;
+          it.set = set ? set.name : (m ? m.name : null); it.variant = set ? m.name : ''; it.key = m ? (set ? set.key : m.key) : null;
+          const props = {};
+          for (const [k, v] of Object.entries(c.componentProperties || {})) if (v.type === 'VARIANT' || v.type === 'BOOLEAN' || v.type === 'INSTANCE_SWAP') props[k.split('#')[0]] = v.value;
+          it.props = props;
+        }
+        if (c.layoutMode && c.layoutMode !== 'NONE') { it.layoutMode = c.layoutMode; it.itemSpacing = c.itemSpacing; it.padding = [c.paddingTop, c.paddingRight, c.paddingBottom, c.paddingLeft]; }
+        it.sizing = [c.layoutSizingHorizontal, c.layoutSizingVertical]; it.positioning = c.layoutPositioning;
+        it.w = fpRound(c.width); it.wRatio = n.width ? fpRound(c.width / n.width) : null;
+        it.effects = (c.effects || []).filter((e) => e.visible !== false).map((e) => e.type).join(',');
+        it.fillBound = Array.isArray(c.fills) && c.fills.some((f) => f.boundVariables && f.boundVariables.color);
+        it.clip = Boolean(c.clipsContent);
+        items[key] = it;
+      }
+      if (c.children && c.visible !== false) await walk(c, p);
+    }
+    // 同一容器內重複實例的 variant 序列（例：資料列 白→灰→白）
+    const insts = kids.filter((c) => c.type === 'INSTANCE');
+    if (insts.length >= 3) {
+      const vs = [];
+      for (const c of insts) { const m = await c.getMainComponentAsync(); vs.push(m ? m.name : ''); }
+      if (new Set(vs).size > 1) seqs[pathArr.join(' / ') || '(root)'] = vs.slice(0, 4);
+    }
+  };
+  await walk(scr, []);
+  return { state: qaStateOf(scr), device: qaDeviceOfScreen(scr), dark: / — Dark$/.test(scr.name), name: scr.name, items, seqs };
+}
+async function screensFromSelection(sel) {
+  const out = [];
+  for (const n of sel) {
+    if (n.type === 'SECTION') out.push(...qaScreensIn(n));
+    else if (n.type === 'FRAME' && n.children && n.children.length === 2 && n.children[0].name === '說明標籤') out.push(n.children[1]);
+    else if (n.type === 'FRAME') out.push(n);
+  }
+  return out;
+}
+async function exportBaseFingerprint(sel) {
+  const screens = await screensFromSelection(sel);
+  const out = [];
+  for (const s of screens) out.push(await fingerprintScreen(s));
+  return { kind: 'bdhm-base-fingerprint', version: 1, fileKey: figma.fileKey || null, exportedAt: new Date().toISOString(), screens: out };
+}
+async function compareFingerprint(base, sel, opts) {
+  opts = opts || {};
+  const diffs = [];
+  const add = (level, state, device, path, what, detail) => diffs.push({ level, state, device, path, what, detail });
+  const targets = await screensFromSelection(sel);
+  const baseBy = {};
+  for (const b of (base && base.screens) || []) baseBy[`${b.state}|${b.device}|${b.dark ? 1 : 0}`] = b;
+  const anyBy = {};
+  for (const b of (base && base.screens) || []) if (!anyBy[`${b.device}|${b.dark ? 1 : 0}`]) anyBy[`${b.device}|${b.dark ? 1 : 0}`] = b;
+  let paired = 0;
+  for (const scr of targets) {
+    const t = await fingerprintScreen(scr);
+    const b = baseBy[`${t.state}|${t.device}|${t.dark ? 1 : 0}`] || (opts.fallbackSameDevice !== false ? anyBy[`${t.device}|${t.dark ? 1 : 0}`] : null);
+    if (!b) { add('提醒', t.state, t.device, '', '沒有對應的基底畫面', '依「狀態名稱＋裝置」配對不到'); continue; }
+    paired++;
+    let expect = { texts: [], rows: [] };
+    try { const e = scr.getPluginData('bdhmExpectDiff'); if (e) expect = JSON.parse(e); } catch (_) {}
+    const expectRows = new Set(expect.rows || []);
+    const rowish = (p) => [...expectRows].some((r) => p.split(' / ').some((seg) => seg.startsWith(r + '#')));
+    for (const [p, bi] of Object.entries(b.items)) {
+      const ti = t.items[p];
+      if (!ti) { if (!rowish(p) && !/#([2-9]|\d{2,})$/.test(p)) add('預期差異', t.state, t.device, p, '基底有、目標沒有', bi.set || ''); continue; }
+      if (bi.set !== undefined && (bi.set !== ti.set)) add('錯誤', t.state, t.device, p, '元件組不同', `${bi.set} → ${ti.set}`);
+      else if (bi.set !== undefined && bi.variant !== ti.variant) {
+        const bv = Object.fromEntries(String(bi.variant).split(',').map((s) => s.split('=').map((x) => x.trim())));
+        const tv = Object.fromEntries(String(ti.variant).split(',').map((s) => s.split('=').map((x) => x.trim())));
+        const ks = Object.keys(bv).filter((k) => bv[k] !== tv[k]);
+        add(ks.every((k) => /State|狀態|背景|Striped|row/i.test(k)) ? '提醒' : '錯誤', t.state, t.device, p, 'variant 不同', ks.map((k) => `${k}: ${bv[k]} → ${tv[k]}`).join('；'));
+      }
+      for (const [k, v] of Object.entries(bi.props || {})) if (typeof v === 'boolean' && ti.props && ti.props[k] !== undefined && ti.props[k] !== v) add('錯誤', t.state, t.device, p, 'BOOLEAN 不同', `${k}: ${v} → ${ti.props[k]}`);
+      if (JSON.stringify(bi.sizing) !== JSON.stringify(ti.sizing)) add('錯誤', t.state, t.device, p, 'layoutSizing 不同', `${bi.sizing} → ${ti.sizing}`);
+      if (bi.positioning !== ti.positioning) add('錯誤', t.state, t.device, p, 'layoutPositioning 不同', `${bi.positioning} → ${ti.positioning}`);
+      if (bi.effects !== ti.effects) add('錯誤', t.state, t.device, p, bi.effects && !ti.effects ? 'effects 缺少（陰影）' : 'effects 不同', `${bi.effects || '無'} → ${ti.effects || '無'}`);
+      if (bi.clip !== ti.clip) add('錯誤', t.state, t.device, p, 'Clip content 不同', `${bi.clip} → ${ti.clip}`);
+      if (bi.fillBound && !ti.fillBound) add('錯誤', t.state, t.device, p, '填色沒綁變數', '');
+      if (bi.layoutMode && (bi.layoutMode !== ti.layoutMode || bi.itemSpacing !== ti.itemSpacing || JSON.stringify(bi.padding) !== JSON.stringify(ti.padding))) add('錯誤', t.state, t.device, p, 'Auto layout 不同', `${bi.layoutMode}/${bi.itemSpacing}/${bi.padding} → ${ti.layoutMode}/${ti.itemSpacing}/${ti.padding}`);
+      if (bi.sizing && bi.sizing[0] === 'FIXED' && Math.abs(bi.w - ti.w) >= 2) add('提醒', t.state, t.device, p, '寬度差 2px 以上', `${bi.w} → ${ti.w}`);
+    }
+    for (const p of Object.keys(t.items)) if (!b.items[p] && !rowish(p) && !/#([2-9]|\d{2,})$/.test(p)) add('預期差異', t.state, t.device, p, '目標多出', t.items[p].set || '');
+    for (const [p, seq] of Object.entries(b.seqs)) {
+      const ts = t.seqs[p];
+      if (!ts) add('錯誤', t.state, t.device, p, '重複序列不同（例：資料列沒有交錯）', `${seq.join('、')} → 單一 variant`);
+      else if (ts.slice(0, 2).join() !== seq.slice(0, 2).join()) add('錯誤', t.state, t.device, p, '重複序列不同', `${seq.join('、')} → ${ts.join('、')}`);
+    }
+  }
+  const lvl = { 錯誤: 0, 提醒: 1, 預期差異: 2 };
+  diffs.sort((a, b) => lvl[a.level] - lvl[b.level]);
+  return { comparedAt: new Date().toISOString(), screens: targets.length, paired, errors: diffs.filter((d) => d.level === '錯誤').length, warnings: diffs.filter((d) => d.level === '提醒').length, expected: diffs.filter((d) => d.level === '預期差異').length, diffs: diffs.slice(0, 300) };
+}
+
+// ===== v1.4.0：排版整理（SPEC §4-1，canvas-layout-guidelines §3–§7、§11、§13、§14）=====
+// Audit → Plan（只算座標，不寫入）→ Execute（只寫有變更的）→ Verify（重新讀取，檢查重疊）→ Report。
+// 只動：Section 的 X／Y／寬高、展示框的 X／Y、展示容器的 Auto Layout 間距、符合 §13 的操作欄；不改產品 UI 內部、不縮放、不改文字。
+function layoutSkipPage(p) { return /封存|歷史|history|sketch|wireframe/i.test(p.name); }
+function layoutPadOf(sec) {
+  const kids = sec.children.filter((c) => c.visible !== false);
+  if (!kids.length) return 100;
+  const minX = Math.min(...kids.map((c) => c.x)), minY = Math.min(...kids.map((c) => c.y));
+  return Math.abs(minX - 80) < 1 && Math.abs(minY - 80) < 1 ? 80 : 100;   // 原本 80 且有規律者維持（§4）
+}
+function layoutBox(n) { return { x: n.x, y: n.y, w: n.width, h: n.height }; }
+function planHmSection(hm, plan) {
+  const pad = layoutPadOf(hm);
+  const devs = hm.children.filter((c) => c.type === 'SECTION' && /^(Light|Dark)--(PC|Tablet|Mobile)/.test(c.name));
+  if (!devs.length) return null;
+  const order = ['PC', 'Tablet', 'Mobile'];
+  const box = {};
+  // 裝置 Section 本身：內容貼齊內距、尺寸＝內容＋內距
+  for (const d of devs) {
+    const dp = layoutPadOf(d);
+    const kids = d.children.filter((c) => c.visible !== false && !c.locked);
+    if (!kids.length) { box[d.id] = { w: d.width, h: d.height }; continue; }
+    const minX = Math.min(...kids.map((c) => c.x)), minY = Math.min(...kids.map((c) => c.y));
+    let r = 0, b = 0;
+    for (const c of kids) { const nx = c.x - minX + dp, ny = c.y - minY + dp; if (nx !== c.x || ny !== c.y) plan.moves.push({ id: c.id, name: c.name, kind: 'frame', to: { x: nx, y: ny } }); r = Math.max(r, nx + c.width); b = Math.max(b, ny + c.height); }
+    // 展示容器（§11）：Horizontal＋Wrap，Item／Row 36，Start／Start
+    for (const c of kids) if (c.type === 'FRAME' && c.layoutMode === 'HORIZONTAL' && c.layoutWrap === 'WRAP' && (c.itemSpacing !== 36 || c.counterAxisSpacing !== 36)) plan.moves.push({ id: c.id, name: c.name, kind: 'container', to: { itemSpacing: 36, counterAxisSpacing: 36 } });
+    box[d.id] = { w: r + dp, h: b + dp };
+    if (Math.round(box[d.id].w) !== Math.round(d.width) || Math.round(box[d.id].h) !== Math.round(d.height)) plan.moves.push({ id: d.id, name: d.name, kind: 'resize', to: { w: box[d.id].w, h: box[d.id].h } });
+  }
+  // Light 一列、Dark 一列；同列頂部對齊、間距 36；Dark 在下方 128；同裝置左側對齊（§6）
+  const rows = ['Light', 'Dark'].map((t) => order.map((o) => devs.find((d) => d.name.startsWith(t + '--' + o))).filter(Boolean));
+  const xOf = {}; let y = pad, right = 0;
+  for (const row of rows) {
+    if (!row.length) continue;
+    let x = pad, rowH = 0;
+    for (const d of row) {
+      const dev = d.name.split('--')[1];
+      if (xOf[dev] !== undefined) x = Math.max(x, xOf[dev]);
+      xOf[dev] = x;
+      if (d.x !== x || d.y !== y) plan.moves.push({ id: d.id, name: d.name, kind: 'section', to: { x, y } });
+      x += box[d.id].w + 36; rowH = Math.max(rowH, box[d.id].h); right = Math.max(right, x - 36);
+    }
+    y += rowH + 128;
+  }
+  // 第二輪：Light 的裝置若因 Dark 往右推，重新對齊（同裝置左側對齊）
+  for (const row of rows) for (const d of row) { const dev = d.name.split('--')[1]; const m = plan.moves.find((mv) => mv.id === d.id && mv.kind === 'section'); const x = xOf[dev]; if (m) m.to.x = x; else if (d.x !== x) plan.moves.push({ id: d.id, name: d.name, kind: 'section', to: { x, y: d.y } }); }
+  right = 0; for (const row of rows) for (const d of row) right = Math.max(right, xOf[d.name.split('--')[1]] + box[d.id].w);
+  const others = hm.children.filter((c) => !devs.includes(c) && c.visible !== false);
+  if (others.length) plan.unknown.push({ id: hm.id, name: hm.name, note: `HM 內有 ${others.length} 個非裝置 Section 的節點（${others.slice(0, 3).map((o) => o.name).join('、')}），維持原位，請人工確認` });
+  return { w: right + pad, h: y - 128 + pad };
+}
+function planSimpleSection(sec, plan) {
+  const pad = layoutPadOf(sec);
+  const kids = sec.children.filter((c) => c.visible !== false && !c.locked);
+  if (!kids.length) return { w: sec.width, h: sec.height };
+  // 子 Section 為 --Light／--Dark 成對：Dark 在 Light 下方 128、左側對齊（§9）
+  const pairs = kids.filter((c) => c.type === 'SECTION' && /--Light$/.test(c.name));
+  for (const l of pairs) { const d = kids.find((c) => c.name === l.name.replace(/--Light$/, '--Dark')); if (d && (d.x !== l.x || d.y !== l.y + l.height + 128)) plan.moves.push({ id: d.id, name: d.name, kind: 'section', to: { x: l.x, y: l.y + l.height + 128 } }); }
+  const pos = (c) => { const m = plan.moves.find((mv) => mv.id === c.id && mv.to.x !== undefined); return m ? m.to : { x: c.x, y: c.y }; };
+  const minX = Math.min(...kids.map((c) => pos(c).x)), minY = Math.min(...kids.map((c) => pos(c).y));
+  let r = 0, b = 0;
+  for (const c of kids) {
+    const p = pos(c); const nx = p.x - minX + pad, ny = p.y - minY + pad;
+    const m = plan.moves.find((mv) => mv.id === c.id && mv.to.x !== undefined);
+    if (m) { m.to.x = nx; m.to.y = ny; } else if (nx !== c.x || ny !== c.y) plan.moves.push({ id: c.id, name: c.name, kind: c.type === 'SECTION' ? 'section' : 'frame', to: { x: nx, y: ny } });
+    r = Math.max(r, nx + c.width); b = Math.max(b, ny + c.height);
+  }
+  return { w: r + pad, h: b + pad };
+}
+function planOperationColumns(page, plan) {
+  // §13：40 寬 Hug、ABSOLUTE、約束水平 Right（MAX）、垂直 Top（MIN）；X＝Content 寬−16−40；Y＝表頭 Y
+  for (const op of page.findAll((n) => n.layoutPositioning === 'ABSOLUTE' && /^操作/.test(n.name) && n.type !== 'TEXT')) {
+    const P = op.parent; if (!P || P.type === 'INSTANCE') continue;
+    const hdr = P.children.find((c) => c !== op && /header|表頭/i.test(c.name) && c.layoutPositioning !== 'ABSOLUTE' && c.visible !== false);
+    if (!hdr) continue;
+    const to = { x: Math.round(P.width - 16 - op.width), y: hdr.y, constraints: { horizontal: 'MAX', vertical: 'MIN' } };
+    if (Math.abs(op.x - to.x) > 0.5 || Math.abs(op.y - to.y) > 0.5 || !op.constraints || op.constraints.horizontal !== 'MAX' || op.constraints.vertical !== 'MIN') plan.moves.push({ id: op.id, name: op.name, kind: 'operation', to });
+  }
+}
+async function planLayout(pageIds) {
+  const plan = { createdAt: new Date().toISOString(), pages: [], moves: [], unknown: [] };
+  for (const id of pageIds || []) {
+    const page = await figma.getNodeByIdAsync(id); if (!page || page.type !== 'PAGE') continue;
+    if (layoutSkipPage(page)) { plan.unknown.push({ id: page.id, name: page.name, note: '封存／歷史／Sketch／Wireframe Page，跳過' }); continue; }
+    await page.loadAsync();
+    plan.pages.push({ id: page.id, name: page.name });
+    const tops = page.children.filter((n) => n.type === 'SECTION' && n.visible !== false && !n.locked && !/^_封存/.test(n.name));
+    const sizes = {};
+    for (const s of tops) {
+      const sz = s.children.some((c) => c.type === 'SECTION' && /^(Light|Dark)--/.test(c.name)) ? planHmSection(s, plan) : planSimpleSection(s, plan);
+      if (sz) { sizes[s.id] = sz; if (Math.round(sz.w) !== Math.round(s.width) || Math.round(sz.h) !== Math.round(s.height)) plan.moves.push({ id: s.id, name: s.name, kind: 'resize', to: { w: sz.w, h: sz.h } }); }
+    }
+    // 頂層：依原本的列分組（垂直重疊者同列），同列頂部對齊、獨立群組間距 256；保留原順序（§3、§5）
+    const sorted = tops.slice().sort((a, b) => a.y - b.y || a.x - b.x);
+    const rows = [];
+    for (const s of sorted) { const row = rows.find((r) => s.y < r.bottom && s.y + s.height > r.top); if (row) { row.items.push(s); row.bottom = Math.max(row.bottom, s.y + s.height); } else rows.push({ top: s.y, bottom: s.y + s.height, items: [s] }); }
+    const quick = page.children.find((n) => n.name === '快捷導覽');
+    const firstTop = rows.length ? rows[0].top : 0;
+    let y = firstTop;
+    for (const r of rows) {
+      r.items.sort((a, b) => a.x - b.x);
+      let x = r.items[0].x, h = 0;
+      for (const s of r.items) { const w = sizes[s.id] ? sizes[s.id].w : s.width; if (s.x !== x || s.y !== y) plan.moves.push({ id: s.id, name: s.name, kind: 'section', to: { x, y } }); x += w + 256; h = Math.max(h, sizes[s.id] ? sizes[s.id].h : s.height); }
+      y += h + 256;
+    }
+    if (quick && rows.length) { const to = { x: rows[0].items[0].x, y: firstTop - 256 - quick.height }; if (quick.x !== to.x || quick.y !== to.y) plan.moves.push({ id: quick.id, name: quick.name, kind: 'frame', to }); }
+    planOperationColumns(page, plan);
+  }
+  plan.summary = `${plan.pages.length} 個 Page，預計調整 ${plan.moves.length} 項，無法辨識 ${plan.unknown.length} 項`;
+  return plan;
+}
+async function executeLayout(plan) {
+  resetWriteStats();
+  const done = [];
+  for (const m of plan.moves || []) {
+    const n = await figma.getNodeByIdAsync(m.id); if (!n) continue;
+    const t = m.to;
+    if (m.kind === 'resize') resizeSectionIfChanged(n, t.w, t.h);
+    else if (m.kind === 'container') { const ch = n.itemSpacing !== t.itemSpacing || n.counterAxisSpacing !== t.counterAxisSpacing; if (ch) { n.itemSpacing = t.itemSpacing; n.counterAxisSpacing = t.counterAxisSpacing; } noteNodeWrite(n, ch); }
+    else {
+      moveIfChanged(n, t.x, t.y);
+      if (t.constraints) { const ch = !n.constraints || n.constraints.horizontal !== t.constraints.horizontal || n.constraints.vertical !== t.constraints.vertical; if (ch) n.constraints = t.constraints; noteNodeWrite(n, ch); }
+    }
+    done.push(m.id);
+  }
+  // Verify：重新讀取，檢查頂層與 Section 內重疊
+  const overlaps = [];
+  const hit = (a, b) => a.x < b.x + b.width - 0.5 && b.x < a.x + a.width - 0.5 && a.y < b.y + b.height - 0.5 && b.y < a.y + a.height - 0.5;
+  for (const p of plan.pages) {
+    const page = await figma.getNodeByIdAsync(p.id); if (!page) continue;
+    const check = (list, where) => { for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) if (hit(list[i], list[j])) overlaps.push(`${where}：${list[i].name.slice(0, 24)} × ${list[j].name.slice(0, 24)}`); };
+    check(page.children.filter((n) => n.visible !== false && !/^_封存/.test(n.name)), page.name);
+    for (const s of page.findAllWithCriteria({ types: ['SECTION'] })) check(s.children.filter((n) => n.visible !== false), s.name);
+  }
+  const ws = writeStatsSummary();
+  return { executedAt: new Date().toISOString(), applied: done.length, written: ws.written, skipped: ws.skipped, writeSummary: ws.text, geometry: { overlaps: overlaps.slice(0, 50), ok: overlaps.length === 0 }, needScreenshot: (plan.unknown || []).map((u) => `${u.name}：${u.note}`) };
+}
+
 // ===== v1.2.0：Screen Builder（畫面生成，原 Backoffice Screen Builder v0.6）=====
 // 包在 SB 命名空間，避免和 Hub Manager 的函式名稱衝突。原始碼：screen-builder/builder.js（改完執行 node screen-builder/sync.js）。
 const SB = (() => {
@@ -6868,14 +7456,24 @@ const REG = {
     s16: '269777aae02ec623873ce8543fbb81349bc955bb',
     s32: '8cb22523799d079a403723f2fe5c8a63c0692720',
     strong: 'e75cc85388160034ba9366b5b19ea7e99a7f5796',  // Base/base-700
-    title: '00bc519fd59478e872a2e6477b96fdea53499114'    // Base/base-800
+    title: '00bc519fd59478e872a2e6477b96fdea53499114',   // Base/base-800
+    muted: '67e7d8a9e5317de8e367272a3f55508e83550350',   // Base/base-500（儀表板說明文字、區塊副標）
+    skeleton: '8c1f718dd252406df7fc8b7035208cd84f2bd8ca' // Base/base-100（載入骨架）
   },
   styles: {
     group: '10a52a77209f6d72b48a5d50d62653cfccbf7cd2',   // Semi Bold 600/11
     caption: '09b1fe229599d9fafabc2862fa1f4a47309c1c18', // Medium 500/10
     filterTitle: '8dd7566bd48b8084450aeec90313dab2d1b41fd3', // Semi Bold 600/12
-    title: 'fc8922f4c34e36e77a7934c39650fa9e4ceb075e'        // Bold 700/12 (published)
+    title: 'fc8922f4c34e36e77a7934c39650fa9e4ceb075e',       // Bold 700/12 (published)
+    sectionTitle: 'a085b20fc341d539f1ef74260609a27333af47a5' // Semi Bold 600/14（儀表板區塊標題）
   },
+  // v1.4.0：表格改用 Hub 儲存格（表頭 700/12、內容 600/12），取代 DataTable（10px）。
+  hubTable: {
+    header: '8cb8d47f1d515b5209d72928ebed583814f61786',   // [report-column-header]（類別=…）
+    cell: 'ef5c107de52dc173f49cf75e463e945d9f1a390e'      // [report-identifier-and-value]（類型=名稱／數值／無數值…）
+  },
+  // v1.4.0：Light／Dark 成對生成。Dark 用 Color Mode 變數模式，設在畫面框上（不設在說明標籤上）。
+  colorMode: { varKey: '7f53dfba97683f80f0543125f325db05480a5eb6', light: '3876:0', dark: '3876:1' },
   buttons: {
     'button.primary': { key: '21ab50de4bb6e7cfaabf0f75b4fd67838d9330b3', label: true },
     'button.secondary': { key: 'd0f85395c5d7ddb39c7ff64ae2361ba5937441b9', label: true },
@@ -6939,6 +7537,7 @@ const REG = {
     outcomeSet: '81a4cf61b8acb33bc341e3cbba1f6402b6907c16',    // outcome--dialog
     buttonSet: 'e8856fe5c9781bde620526041ff95b1e5696b275',     // secondary button--dialog（type × status）
     overlay: 'b614bc8b6afd8988290c86e77769d231cf1eda24',       // Black/black-alpha-30
+    overlayDark: 'a771aea95afb11f5b90f8f5217e1a24e45559511',   // Black/black-alpha-60（Dark 遮罩，比 Light 深）
     shadow: 'd53f8f79e2fd4029970893fb540b8063f7446dec',        // Shadows/shadow-base
     danger: '3a5a991d4ba7f4f8c4fd8f8d047c1bc01f2985d4'         // Red/red-600
   },
@@ -7069,6 +7668,15 @@ const LIB = (() => {
     st: get('t', k => figma.importStyleByKeyAsync(k))
   };
 })();
+// v1.4.0：Hub 指紋索引（換成 Hub 用的那份，存在 clientStorage）也拿來解析 component.ref／hub
+let HUB_INDEX_CACHE = null;
+async function hubIndex() {
+  if (HUB_INDEX_CACHE) return HUB_INDEX_CACHE;
+  let idx = null;
+  try { idx = await figma.clientStorage.getAsync('bdhm-hub-swap-index'); } catch (_) { idx = null; }
+  HUB_INDEX_CACHE = idx && Array.isArray(idx.sets) ? idx.sets : [];
+  return HUB_INDEX_CACHE;
+}
 async function preloadLibrary() {
   const jobs = [];
   const add = (f, k) => { if (k) jobs.push(f(k).catch(() => null)); };
@@ -7076,6 +7684,7 @@ async function preloadLibrary() {
   Object.values(REG.styles).forEach(k => add(LIB.st, k));
   Object.values(REG.table).forEach(e => add(LIB.set, e.key));
   Object.values(REG.tabs).forEach(k => add(LIB.set, k));
+  Object.values(REG.hubTable).forEach(k => add(LIB.set, k));
   ['header', 'stripe', 'status', 'cell', 'expand', 'checkbox'].forEach(k => add(LIB.set, REG.cardTable[k]));
   add(LIB.comp, REG.cardTable.iconButton);
   Object.values(REG.comps).forEach(k => add(LIB.comp, k));
@@ -7103,7 +7712,7 @@ async function buildOne(spec, targetPage, D, anchorNode, R) {
   for (const [k, key] of Object.entries(REG.vars)) V[k] = await LIB.v(key);
   // Text styles: if a style can't be imported in this file (some files time out on specific styles),
   // fall back to a local style with the same name, then to the raw font so the build still finishes.
-  const STYLE_FALLBACK = { group: ['Semi Bold 600/11', 'Semi Bold', 11], caption: ['Medium 500/10', 'Medium', 10], filterTitle: ['Semi Bold 600/12', 'Semi Bold', 12], title: ['Bold 700/12', 'Bold', 12] };
+  const STYLE_FALLBACK = { group: ['Semi Bold 600/11', 'Semi Bold', 11], caption: ['Medium 500/10', 'Medium', 10], filterTitle: ['Semi Bold 600/12', 'Semi Bold', 12], title: ['Bold 700/12', 'Bold', 12], sectionTitle: ['Semi Bold 600/14', 'Semi Bold', 14] };
   const ST = {};
   for (const [k, key] of Object.entries(REG.styles)) {
     ST[k] = await LIB.st(key).catch(() => null);
@@ -7201,12 +7810,43 @@ async function buildOne(spec, targetPage, D, anchorNode, R) {
   const text = async (parent, value, style, w, color) => {
     const t = figma.createText();
     t.fontName = { family: 'Inter', style: style === 'caption' ? 'Medium' : style === 'title' ? 'Bold' : 'Semi Bold' };
+    if (style === 'sectionTitle') t.fontSize = 14;
     if (ST[style] && ST[style].id) await t.setTextStyleIdAsync(ST[style].id);
     else if (ST[style] && ST[style].fallback) { t.fontName = { family: 'Inter', style: ST[style].fallback[1] }; t.fontSize = ST[style].fallback[2]; }
     t.characters = String(value); t.fills = [paint(V[color || 'text'])];
     place(parent, t, w);
     return t;
   };
+
+  // v1.4.0：component.ref／hub 解析（見 render 的 component）
+  async function resolveRef(node, where) {
+    const idx = await hubIndex();
+    const importEntry = async (e) => {
+      if (!e || !e.key) return null;
+      try { return await LIB.set(e.key); } catch (_) { try { return await LIB.comp(e.key); } catch (__) { return null; } }
+    };
+    if (node.hub) {
+      const e = idx.find(x => x.canonicalId === node.hub);
+      const c = await importEntry(e);
+      if (c) { R.counts.hub = (R.counts.hub || 0) + 1; return c; }
+      if (!node.ref) { R.errors.push(where + '：Hub 指紋索引裡找不到「' + node.hub + '」或無法匯入（請在 Hub 檔把該頁加入指紋索引，並確認已發布）'); return null; }
+    }
+    const ref = String(node.ref || '');
+    const base = ref.replace(/（候選）|\(候選\)|（區域元件[^）]*）/g, '').trim();
+    if (base && !/區域元件/.test(ref)) {
+      const hits = idx.filter(x => x.canonicalId === base || x.canonicalId.endsWith('-' + base));
+      if (hits.length === 1) {
+        const c = await importEntry(hits[0]);
+        if (c) { R.counts.hub = (R.counts.hub || 0) + 1; return c; }
+      } else if (hits.length > 1) R.warnings.push(where + '：「' + ref + '」對到多個 Hub 元件（' + hits.map(h => h.canonicalId).join('、') + '），改用 hub 欄位指定 canonicalId');
+    }
+    const isMaster = n => n.type === 'COMPONENT_SET' || (n.type === 'COMPONENT' && !(n.parent && n.parent.type === 'COMPONENT_SET'));
+    const find = (name) => { const f = n => isMaster(n) && n.name === name; return page.findOne(f) || (figma.currentPage !== page ? figma.currentPage.findOne(f) : null); };
+    let c = find(ref);
+    if (!c) { c = find('_封存/' + ref); if (c) R.warnings.push(where + '：「' + ref + '」只找到已封存的本地元件，已暫用；建議改用 Hub 元件（hub 欄位）'); }
+    if (!c) R.errors.push(where + '：找不到元件「' + ref + '」：Hub 指紋索引沒有對應元件，目前頁也沒有同名的候選元件');
+    return c;
+  }
 
   // Lay out filter fields: PC as given; tablet 2 per row; mobile 1 per row (full width)
   async function renderFields(children, parent, where, pcWidth) {
@@ -7231,7 +7871,7 @@ async function buildOne(spec, targetPage, D, anchorNode, R) {
         // row.stack：手機版（或指定的裝置）改成直向堆疊；row.wrap：放不下時換行
         const stacked = node.type === 'row' && node.stack && (node.stack === true ? D === 'mobile' : [].concat(node.stack).includes(D));
         const dv = v => (v && typeof v === 'object' && !Array.isArray(v)) ? (v[D] !== undefined ? v[D] : v.pc) : v;   // { pc, tablet, mobile }
-        const f = place(parent, frame(node.type === 'row' && !stacked ? 'H' : 'V', node.name || node.type, { pad: dv(node.pad), gap: dv(node.gap) }), node.width || 'fill');
+        const f = place(parent, frame(node.type === 'row' && !stacked ? 'H' : 'V', node.name || node.type, { pad: dv(node.pad), gap: dv(node.gap) != null ? dv(node.gap) : (stacked ? 16 : undefined) }), node.width || 'fill');
         if (node.type === 'row' && node.wrap && !stacked) { f.layoutWrap = 'WRAP'; f.primaryAxisSizingMode = 'FIXED'; f.layoutSizingHorizontal = 'FILL'; f.counterAxisSpacing = dv(node.gap) || 0; const sv = spaceVar(dv(node.gap)); if (sv) f.setBoundVariable('counterAxisSpacing', sv); }
         if (node.align === 'center' && !stacked) f.counterAxisAlignItems = 'CENTER';
         // 兩端對齊：間距必須是 Auto（不能綁 spacing 變數），否則 Figma 重新排版時會退回靠左；直向堆疊時不套用
@@ -7242,7 +7882,15 @@ async function buildOne(spec, targetPage, D, anchorNode, R) {
       case 'block': {          // 白底區塊（儀表板區塊）：外框＋圓角 6，內距 PC 20／手機 16，間距 16
         const f = place(parent, frame('V', node.name || 'Block', { fill: 'bg', border: 'all', radius: 6, pad: D === 'mobile' ? 16 : 20, gap: node.gap || 16 }), node.width || 'fill');
         f.clipsContent = false;
-        for (const [i, ch] of (node.children || []).entries()) await render(ch, f, where + '[' + i + ']');
+        // v1.4.0：開頭的「區塊標題＋說明」合成一組（間距 2），和交付稿的區塊標題一致
+        const kidsB = (node.children || []).slice();
+        let lead = 0;
+        while (lead < kidsB.length && kidsB[lead].type === 'text' && (lead === 0 ? kidsB[lead].style === 'section-title' : kidsB[lead].style === 'caption')) lead++;
+        if (lead) {
+          const head = place(f, frame('V', '區塊標題', { gap: 2 }), 'fill');
+          for (let i = 0; i < lead; i++) await render(kidsB[i], head, where + '[' + i + ']');
+        }
+        for (let i = lead; i < kidsB.length; i++) await render(kidsB[i], f, where + '[' + i + ']');
         break;
       }
       case 'component': {      // 引用元件：key（Library componentKey／componentSetKey）或 ref（本檔元件名稱，如候選元件）
@@ -7250,11 +7898,15 @@ async function buildOne(spec, targetPage, D, anchorNode, R) {
         if (node.key) {
           try { c = await LIB.set(node.key); } catch (e) { try { c = await LIB.comp(node.key); } catch (e2) { c = null; } }
           if (!c) { R.errors.push(where + '：無法匯入元件 key ' + node.key + '（未發布或 Library 未啟用）'); break; }
-        } else if (node.ref) {
-          const byName = n => (n.type === 'COMPONENT_SET' || (n.type === 'COMPONENT' && !(n.parent && n.parent.type === 'COMPONENT_SET'))) && n.name === node.ref;
-          c = page.findOne(byName) || (figma.currentPage !== page ? figma.currentPage.findOne(byName) : null);
-          if (!c) { R.errors.push(where + '：在目前頁找不到元件「' + node.ref + '」（候選元件要和畫面在同一頁）'); break; }
-        } else { R.errors.push(where + '：component 需要 key 或 ref'); break; }
+        } else if (node.ref || node.hub) {
+          // v1.4.0：ref／hub 解析順序
+          //  1. hub: '<canonicalId>' → Hub 指紋索引裡的 key（在 Hub 檔建過索引就讀得到）
+          //  2. ref 的候選元件已收錄進 Hub（例：overview-kpi-card（候選）→ platform-overview-kpi-card）→ 用 Hub
+          //  3. 同頁的本地元件（名稱完全相同）
+          //  4. 已封存的本地元件（_封存/<名稱>），會列警告
+          c = await resolveRef(node, where);
+          if (!c) break;
+        } else { R.errors.push(where + '：component 需要 key、hub 或 ref'); break; }
         let comp = c;
         if (c.type === 'COMPONENT_SET') {
           const want = Object.assign({}, node.variant || {});
@@ -7265,6 +7917,16 @@ async function buildOne(spec, targetPage, D, anchorNode, R) {
         const i = inst(comp); place(parent, i, node.width);
         for (const [k, v] of Object.entries(node.props || {})) setProp(i, k, v);
         for (const [n2, v] of Object.entries(node.texts || {})) { const t = i.findOne(x => x.type === 'TEXT' && x.name === n2); if (t) await setNestedText(t, v); else R.warnings.push(where + '：元件內沒有文字圖層「' + n2 + '」'); }
+        // v1.4.3：直向容器裡元件比可用寬度還寬時（例：手機的「更新失敗，目前顯示…」），改滿版並讓文字換行，不要超出卡片內距
+        if (parent.layoutMode === 'VERTICAL' && node.width == null) {
+          const inner = parent.width - (parent.paddingLeft || 0) - (parent.paddingRight || 0);
+          if (i.width > inner + 0.5) {
+            i.layoutSizingHorizontal = 'FILL';
+            for (const t of i.findAll(x => x.type === 'TEXT' && x.textAutoResize === 'WIDTH_AND_HEIGHT')) {
+              try { if (t.parent.layoutMode && t.parent.layoutMode !== 'NONE') t.layoutSizingHorizontal = 'FILL'; t.textAutoResize = 'HEIGHT'; } catch (_) {}
+            }
+          }
+        }
         break;
       }
       case 'breadcrumb': {
@@ -7377,7 +8039,12 @@ async function buildOne(spec, targetPage, D, anchorNode, R) {
             }
           }
         }
-        const body = place(card, frame(node.direction === 'column' || stacked ? 'V' : 'H', 'Card Body'), 'fill');
+        // v1.4.0：儀表板卡片（直向、內含 block）內距與間距 PC／平板 20、手機 16；也可用 card.pad／gap 指定
+        const dash = node.direction === 'column' && kidsC.some(ch => ch.type === 'block');
+        const dvC = v => (v && typeof v === 'object' && !Array.isArray(v)) ? (v[D] !== undefined ? v[D] : v.pc) : v;
+        const bodyPad = node.pad != null ? dvC(node.pad) : (dash ? (D === 'mobile' ? 16 : 20) : undefined);
+        const bodyGap = node.gap != null ? dvC(node.gap) : (dash ? (D === 'mobile' ? 16 : 20) : undefined);
+        const body = place(card, frame(node.direction === 'column' || stacked ? 'V' : 'H', 'Card Body', { pad: bodyPad, gap: bodyGap }), 'fill');
         for (const [i, ch] of kidsC.entries()) await render(ch, body, where + '[' + i + ']');
         break;
       }
@@ -7471,7 +8138,8 @@ async function buildOne(spec, targetPage, D, anchorNode, R) {
       }
       case 'search': case 'select': {
         const c = await imp(REG.comps[node.type], node.type === 'search' ? 'Input + Select (Default)' : 'Input + Select (Filled)'); if (!c) break;
-        const i = inst(c); place(parent, i, node.width || 'fill');
+        // v1.4.0：放在橫向列裡（例：統計日期＋更新時間）預設 240 寬，手機改滿版
+        const i = inst(c); place(parent, i, node.width || (parent.layoutMode === 'HORIZONTAL' && D !== 'mobile' ? 240 : 'fill'));
         for (const b of ['Show Required', 'Show Add Text Top', 'Show Add Text Bottom', 'Show Left Icon', 'Show Right Icon', 'Show Top Icon']) setProp(i, b, false, true);
         if (node.type === 'search') {
           setProp(i, 'Show Top', !!node.label, true); if (node.label) setProp(i, 'Label Text', node.label); setProp(i, 'Text', node.placeholder || '');
@@ -7497,13 +8165,17 @@ async function buildOne(spec, targetPage, D, anchorNode, R) {
         break;
       }
       case 'text': {
-        await text(parent, node.text || '', node.style === 'group' ? 'group' : 'caption');
+        // v1.4.0：style＝section-title（儀表板區塊標題 600/14，base-800）、caption（說明 500/10，base-500）、group
+        const st = { group: 'group', 'section-title': 'sectionTitle', caption: 'caption' }[node.style] || 'caption';
+        const color = node.style === 'section-title' ? 'title' : node.style === 'caption' ? 'muted' : 'text';
+        const t = await text(parent, node.text || '', st, parent.layoutMode === 'VERTICAL' ? 'fill' : undefined, color);
+        if (t.layoutSizingHorizontal === 'FILL') t.textAutoResize = 'HEIGHT';
         break;
       }
       case 'table': await renderTable(node, parent, where); break;
       case 'cardtable': await renderCardTable(node, parent, where); break;
       case 'pagination': {
-        if (/card|block|main/.test(path)) R.warnings.push(where + '：pagination 應放在根 children、card 之後（放在卡片內會緊貼表格）');
+        if (!node._inTable && /card|block|main/.test(path)) R.warnings.push(where + '：pagination 應放在根 children、card 之後（放在卡片內會緊貼表格）');
         if (D === 'mobile') {
           const f = place(parent, frame('H', 'Pagination', { align: 'CENTER' }), 'fill'); f.primaryAxisAlignItems = 'CENTER';
           const c = await imp(REG.comps.pagination, 'pagination');
@@ -7528,6 +8200,12 @@ async function buildOne(spec, targetPage, D, anchorNode, R) {
         const rightSide = place(f, frame('H', 'Summary', { align: 'CENTER' }), 'fill');
         rightSide.primaryAxisAlignItems = 'MAX';
         if (node.summary) await text(rightSide, node.summary, 'caption');
+        break;
+      }
+      case 'empty': {          // v1.4.0：空狀態（rules「內容不足時撐滿、空狀態置中」）：撐滿剩餘高度，文字水平垂直置中
+        const f = place(parent, frame('V', node.name || '空狀態', { gap: 8 }), 'fill', 'fill');
+        f.primaryAxisAlignItems = 'CENTER'; f.counterAxisAlignItems = 'CENTER'; f.minHeight = node.minHeight || 240;
+        await text(f, node.text || '目前沒有資料', 'caption', undefined, 'muted');
         break;
       }
       default:
@@ -7704,7 +8382,157 @@ async function buildOne(spec, targetPage, D, anchorNode, R) {
     }
   }
 
+  // ---------- v1.4.0：Hub 表格（表頭 report-column-header 700/12、內容 report-identifier-and-value 600/12） ----------
+  // 規則（rules v1.0.8「表格字級與列高」、SPEC §8-2）：
+  //  - 表頭：類別＝欄名的 variant；沒有對應值時用同一對齊方式的 variant 覆寫文字，並列為「共用層代用」。
+  //  - 金額：類型＝數值，「58,188.00」拆成 數值 58,188＋數值2 00；筆數：數值且 Show 小數後四位＝false；空值：無數值（-）。
+  //  - 表格區開 clip；PC／平板欄寬平分（FILL），手機依內容量欄寬、放得下時補滿可視寬度，放不下就裁切成橫向捲動。
+  //  - 超過 pageSize（預設 10）筆：只顯示第一頁，表格下方加 Core 分頁（rules v1.0.6 預設做法）。
+  //  - loading：表頭保留，資料列換成骨架；emptyRow：保留表頭，一列「-」。
+  const HUB_HEADER_RIGHT_FALLBACK = '投分', HUB_HEADER_LEFT_FALLBACK = '商戶';
+  function splitAmount(v) {
+    const t = String(v).trim();
+    const m = /^([+-]?)([\d,]+)(?:\.(\d+))?$/.exec(t);
+    if (!m) return null;
+    return { sign: m[1], int: m[2], dec: m[3] };
+  }
+  async function renderHubTable(node, parent, where) {
+    const hset = await LIB.set(REG.hubTable.header).catch(() => null);
+    const cset = await LIB.set(REG.hubTable.cell).catch(() => null);
+    if (!hset || !cset) { R.errors.push(where + '：無法匯入 Hub 表格元件（report-column-header／report-identifier-and-value），請確認此檔案已啟用 Core Components Hub Library'); return; }
+    const cols = node.columns || [];
+    if (!cols.length) { R.errors.push(where + '：表格沒有 columns'); return; }
+    const pageSize = node.pageSize || 10;
+    let rows = node.rows || [];
+    const total = node.total || rows.length;
+    if (rows.length > pageSize) rows = rows.slice(0, pageSize);
+    if (!rows.length && node.emptyRow) rows = [Object.fromEntries(cols.map(c => [c.key, '-']))];
+    if (!rows.length && !node.loading) R.warnings.push(where + '：表格沒有資料列（空狀態請用 emptyRow: true 保留表頭並顯示「-」）');
+    const tbl = place(parent, frame('V', node.name || '表格'), 'fill'); tbl.clipsContent = true;
+    const right = c => c.kind === 'number' || c.kind === 'profit';
+    const headerVariant = (c) => {
+      const exact = hset.children.find(v => v.name === '類別=' + (c.title || ''));
+      if (exact) return { v: exact, override: false };
+      const fb = right(c) ? HUB_HEADER_RIGHT_FALLBACK : HUB_HEADER_LEFT_FALLBACK;
+      return { v: hset.children.find(v => v.name === '類別=' + fb), override: true };
+    };
+    const hr = place(tbl, frame('H', '表頭'), 'fill'); hr.clipsContent = true;
+    const headCells = [];
+    for (const c of cols) {
+      const { v, override } = headerVariant(c); if (!v) { R.errors.push(where + '：report-column-header 沒有可用的 variant'); return; }
+      const i = inst(v); hr.appendChild(i); i.layoutSizingHorizontal = 'HUG';
+      if (override) {
+        const t = i.findOne(n => n.type === 'TEXT'); if (t) await setNestedText(t, c.title || '');
+        R.warnings.push('共用層代用：表頭「' + (c.title || '') + '」沒有專屬 variant，用「類別=' + (right(c) ? HUB_HEADER_RIGHT_FALLBACK : HUB_HEADER_LEFT_FALLBACK) + '」覆寫文字（' + where + '）');
+      }
+      headCells.push(i);
+    }
+    const cellFor = async (c, raw) => {
+      const val = raw === undefined || raw === null || raw === '' ? '-' : (typeof raw === 'object' ? raw.text : raw);
+      const pickV = (name) => cset.children.find(v => v.name === '類型=' + name);
+      const missing = { createInstance: () => { throw new Error('report-identifier-and-value 沒有 variant'); } };
+      const pick = (name) => { const v = pickV(name); if (!v) R.errors.push(where + '：report-identifier-and-value 沒有「類型=' + name + '」'); return v || missing; };
+      let i;
+      if (c.kind === 'number' || c.kind === 'profit') {
+        const a = val === '-' ? null : splitAmount(val);
+        if (!a) { i = inst(pick(c.kind === 'profit' ? '無盈虧' : '無數值')); return i; }
+        if (c.kind === 'profit' && (a.sign === '+' || a.sign === '-')) {
+          i = inst(pick(a.sign === '+' ? '盈虧-正' : '盈虧-負'));
+          setProp(i, a.sign === '+' ? '正數' : '負數', a.int, true);
+        } else {
+          i = inst(pick('數值'));
+          setProp(i, '數值', a.int, true);
+        }
+        setProp(i, 'Show 小數後四位', a.dec != null, true);
+        if (a.dec != null) setProp(i, '數值2', a.dec, true);
+        return i;
+      }
+      if (c.kind === 'datetime' && val !== '-') {
+        const m = /^(\d{4})-(\d{2})-(\d{2})(?:\s+(\d{2}):(\d{2})(?::(\d{2}))?)?/.exec(String(val));
+        if (m) {
+          i = inst(pick('時間'));
+          [['年', m[1]], ['月', m[2]], ['日', m[3]], ['時', m[4] || '00'], ['分', m[5] || '00'], ['秒', m[6] || '00']].forEach(([k, v]) => setProp(i, k, v, true));
+          return i;
+        }
+      }
+      if (val === '-') return inst(pick('無名稱'));
+      i = inst(pick('名稱')); setProp(i, '名稱', String(val), true);
+      return i;
+    };
+    const bodyRows = [];
+    if (node.loading && node.skeleton) {
+      // v1.4.2：表頭照常，資料列換成指定的骨架元件（例：platform-overview-table-skeleton）
+      await render(Object.assign({ width: 'fill' }, node.skeleton), tbl, where + '/skeleton');
+    } else if (node.loading) {
+      // 骨架：3 列，每格一條 base-100 圓角條，寬度隨欄位填滿
+      for (let r = 0; r < 3; r++) {
+        const row = place(tbl, frame('H', '骨架列', { pad: [12, 8, 12, 8], gap: 16 }), 'fill');
+        for (const c of cols) { const bar = figma.createRectangle(); bar.name = 'skeleton'; bar.resize(60, 16); bar.cornerRadius = 4; bar.fills = [paint(V.skeleton)]; place(row, bar, 'fill'); }
+      }
+    } else {
+      for (const [ri, row] of rows.entries()) {
+        const rf = place(tbl, frame('H', '列'), 'fill'); rf.clipsContent = true;
+        const cells = [];
+        for (const c of cols) { const i = await cellFor(c, row[c.key]); if (!i) continue; rf.appendChild(i); i.layoutSizingHorizontal = 'HUG'; cells.push(i); R.counts.tableCells++; }
+        bodyRows.push({ rf, cells }); R.counts.tableRows++;
+      }
+    }
+    // 欄寬：先依內容量（HUG），再決定 FILL（PC／平板）或固定寬（手機）
+    // 欄寬需求＝可見文字的實際字寬＋左右內距＋間距。儲存格裡的文字圖層常是固定寬（例：名稱 73），
+    // 不能直接用儲存格 HUG 寬，所以用一個暫時文字量字寬（v1.4.3）。
+    const measure = async (t) => {
+      if (t.fontName === figma.mixed || t.textAutoResize === 'WIDTH_AND_HEIGHT') return t.width;
+      try { await figma.loadFontAsync(t.fontName); const m = figma.createText(); m.fontName = t.fontName; m.fontSize = t.fontSize; if (t.letterSpacing !== figma.mixed) m.letterSpacing = t.letterSpacing; m.characters = t.characters; const w = m.width; m.remove(); return w; } catch (_) { return t.width; }
+    };
+    // 依 auto layout 結構遞迴計算：橫向＝內距＋子層合計＋間距；直向＝內距＋最寬子層；文字＝實際字寬
+    const need = async (n) => {
+      if (n.type === 'TEXT') return n.characters ? await measure(n) : 0;
+      if (!n.children || !n.layoutMode || n.layoutMode === 'NONE') return n.width;
+      const kids = n.children.filter(c => c.visible && c.layoutPositioning !== 'ABSOLUTE');
+      const ws = []; for (const c of kids) ws.push(await need(c));
+      const pad = (n.paddingLeft || 0) + (n.paddingRight || 0);
+      return n.layoutMode === 'HORIZONTAL' ? pad + ws.reduce((a, b) => a + b, 0) + Math.max(0, kids.length - 1) * (n.itemSpacing || 0) : pad + Math.max(0, ...ws);
+    };
+    const natural = [];
+    for (const [k] of cols.entries()) {
+      let m = await need(headCells[k]);
+      for (const r of bodyRows) if (r.cells[k]) m = Math.max(m, await need(r.cells[k]));
+      natural.push(Math.max(node.minColWidth || 72, Math.ceil(m)));
+    }
+    const avail = tbl.width;
+    const sum = natural.reduce((a, b) => a + b, 0);
+    const setW = (i, w) => { i.resize(w, i.height); i.layoutSizingHorizontal = 'FIXED'; };
+    if (D !== 'mobile' && sum <= avail) {
+      headCells.forEach(i => { i.layoutSizingHorizontal = 'FILL'; });
+      bodyRows.forEach(r => r.cells.forEach(i => { i.layoutSizingHorizontal = 'FILL'; }));
+    } else {
+      // 放得下時，多出的寬度只分給數值欄（依需求比例），文字欄維持需求寬（對照 MCP 版 72／104／76）
+      const widths = natural.slice();
+      if (sum < avail) {
+        const grow = cols.map((c, k) => (right(c) ? k : -1)).filter(k => k >= 0);
+        const idx = grow.length ? grow : cols.map((_, k) => k);
+        const base = idx.reduce((a, k) => a + natural[k], 0);
+        let extra = avail - sum;
+        idx.forEach((k, j) => { const add = j === idx.length - 1 ? extra : Math.floor((avail - sum) * natural[k] / base); widths[k] += add; extra -= add; });
+      }
+      headCells.forEach((i, k) => setW(i, widths[k]));
+      bodyRows.forEach(r => r.cells.forEach((i, k) => setW(i, widths[k])));
+      if (sum > avail) {
+        hr.layoutSizingHorizontal = 'HUG'; bodyRows.forEach(r => { r.rf.layoutSizingHorizontal = 'HUG'; });
+        R.warnings.push(where + '：欄寬合計 ' + sum + 'px 超過可視寬度 ' + Math.round(avail) + 'px，表格區裁切成橫向捲動');
+      } else { hr.layoutSizingHorizontal = 'HUG'; bodyRows.forEach(r => { r.rf.layoutSizingHorizontal = 'HUG'; }); }
+    }
+    headCells.forEach(i => { i.resize(i.width, 40); i.layoutSizingVertical = 'FIXED'; });
+    if ((node.rows || []).length > pageSize) {
+      await render({ type: 'pagination', summary: '顯示第 1－' + pageSize + ' 筆，共 ' + total + ' 筆', _inTable: true }, parent, where + '/pagination');
+    }
+  }
+
   async function renderTable(node, parent, where) {
+    // v1.4.0：預設用 Hub 儲存格；欄位有 status／badge、或指定 source: 'datatable' 時才走舊的 DataTable（10px）
+    const legacy = node.source === 'datatable' || (node.columns || []).some(c => c.kind === 'status' || c.kind === 'badge') || node.select || node.actions;
+    if (!legacy) return renderHubTable(node, parent, where);
+    R.warnings.push(where + '：表格含狀態／標籤欄、勾選或操作欄，仍使用 DataTable（10px）；表格字級規則要求 12px，請改用對應的 Hub 表格元件');
     for (const k of Object.keys(REG.table)) if (!T[k]) { R.errors.push('找不到表格元件：' + REG.table[k].name + '（請確認此檔案已啟用 Constructor X - Core Library）'); return; }
     const cols = node.columns || [];
     if (!cols.length) { R.errors.push(where + '：表格沒有 columns'); return; }
@@ -7875,6 +8703,16 @@ async function buildOne(spec, targetPage, D, anchorNode, R) {
 
   // ---------- Dialog (overlay + centered dialog on top of the screen) ----------
   const DLG_TONES = ['default', 'active', 'warning'];
+  // 彈窗擺法（SPEC §4）：水平置中；垂直置中於 min(畫面高, 1000)（Mobile 800）；彈窗比畫面高時畫面改固定高（彈窗高＋80）
+  function centerDialog(root, box) {
+    if (box.height + 80 > root.height) {
+      root.primaryAxisSizingMode = 'FIXED'; root.resize(root.width, box.height + 80);
+      const ov = root.findChild(n => n.name === 'overlay'); if (ov) ov.resize(root.width, root.height);
+    }
+    const frameH = Math.min(root.height, D === 'mobile' ? 800 : 1000);
+    box.x = Math.round((root.width - box.width) / 2); box.y = Math.max(0, Math.round((frameH - box.height) / 2));
+    box.constraints = { horizontal: 'CENTER', vertical: 'MIN' };
+  }
   async function addDialog(root, dl, where) {
     const K = REG.dialog;
     const setCache = {};
@@ -7893,6 +8731,15 @@ async function buildOne(spec, targetPage, D, anchorNode, R) {
     ov.constraints = { horizontal: 'STRETCH', vertical: 'STRETCH' };
     try { ov.fills = [paint(await LIB.v(K.overlay))]; }
     catch (e) { ov.fills = [{ type: 'SOLID', color: { r: 0, g: 0, b: 0 }, opacity: 0.3 }]; }
+
+    // v1.4.0：dialog.node＝現成的彈窗元件（例：系統角色權限概況（候選）），直接放上去置中
+    if (dl.node) {
+      const before = root.children.length;
+      await render(dl.node, root, where + '.node');
+      const added = root.children.slice(before);
+      for (const n of added) { n.layoutPositioning = 'ABSOLUTE'; centerDialog(root, n); }
+      return;
+    }
 
     // Dialog shell
     const box = frame('V', '彈窗-' + (dl.title || 'Dialog'), { fill: 'bg', radius: 6 });
@@ -7999,12 +8846,44 @@ async function buildOne(spec, targetPage, D, anchorNode, R) {
       }
     }
 
-    // Center over the screen
-    box.x = Math.round((root.width - box.width) / 2); box.y = Math.round((root.height - box.height) / 2);
-    box.constraints = { horizontal: 'CENTER', vertical: 'CENTER' };
+    centerDialog(root, box);
   }
 
   // Dialog on top of an existing screen (selection): clone it, then add the dialog
+  // v1.4.0：從模板生成的 ops 會借用這裡的 render（insert／nav／dialog），在既有畫面上局部修改
+  if (spec._edit) return applyEdit(spec._edit);
+  async function applyEdit(E) {
+    if (E.kind === 'insert') {
+      const P = E.parent; const before = P.children.length;
+      await render(E.node, P, 'insert');
+      const added = P.children.slice(before);
+      if (E.index != null) added.forEach((n, k) => P.insertChild(E.index + k, n));
+      return added;
+    }
+    if (E.kind === 'dialog') { await addDialog(E.root, E.dialog, 'dialog'); return E.root; }
+    if (E.kind === 'nav') {
+      const root = E.root;
+      if (!current) return null;
+      // 側欄：保留使用者資訊卡，其餘選單重建
+      const side = root.findOne(n => n.type === 'FRAME' && n.name === 'Sidebar');
+      if (side) {
+        for (const ch of side.children.slice()) if (!/user-information/.test(ch.name)) ch.remove();
+        if (!(await renderNamedSidebar(side, current, (spec.shell || {}).type || E.shellType))) await renderSidebarNav(side, current);
+      } else if (D === 'pc') R.warnings.push('nav：畫面裡找不到名稱為「Sidebar」的側欄框，側欄未更新');
+      // 麵包屑：換成新的（Mobile 沒有）
+      const old = root.findOne(n => n.type === 'INSTANCE' && /^Breadcrumb/.test(n.name));
+      if (old && D !== 'mobile') {
+        const P = old.parent, idx = P.children.indexOf(old);
+        const before = P.children.length;
+        await render({ type: 'breadcrumb', items: [current.group.crumb || current.group.group, current.page.label] }, P, 'nav');
+        const nb = P.children.slice(before)[0];
+        if (nb) { P.insertChild(idx, nb); if (old.layoutPositioning === 'ABSOLUTE') { nb.layoutPositioning = 'ABSOLUTE'; nb.x = old.x; nb.y = old.y; } old.remove(); }
+      }
+      return root;
+    }
+    return null;
+  }
+
   if (spec._base) {
     const root = spec._base.clone(); page.appendChild(root);
     root.name = spec.name || (spec._base.name + ' — 彈窗-' + ((spec.dialog && spec.dialog.title) || ''));
@@ -8129,6 +9008,646 @@ async function buildScreen(spec, targetPage) {
   return R;
 }
 
+// ===== v1.4.0：多狀態 × 多裝置 × Light／Dark，依畫布排版指南排成整組 Section =====
+// canvas-layout-guidelines：裝置 Section 內距 100、Light--PC → Tablet → Mobile 間距 36、Light 與 Dark 之間 128；
+// Section 內每張畫面上方是情境標籤（92 高、Semi Bold 18、base-800），畫面之間 36、超過欄數自動換行。
+const BATCH_COLS = { pc: 2, tablet: 4, mobile: 7 };
+function todayStamp() { const d = new Date(); return d.getFullYear() + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + String(d.getDate()).padStart(2, '0'); }
+function pageLabelOf(spec) {
+  const tree = (spec.shell && spec.shell.type === 'platform-backend') ? REG.platformNavTree : REG.navTree;
+  for (const g of tree) for (const p of g.pages) if (p.id === spec.page) return p.label;
+  return spec.page || '';
+}
+function stateLabelOf(spec, d) {
+  if (spec.labelShort && spec.labelShort[d]) return spec.labelShort[d];
+  if (spec.label) return spec.label;
+  const parts = String(spec.name || '').split(/\s+—\s+/);
+  return parts.length > 1 ? parts[parts.length - 1] : (spec.name || '畫面');
+}
+async function setColorMode(node, mode, R) {
+  try {
+    const v = await LIB.v(REG.colorMode.varKey);
+    const col = await figma.variables.getVariableCollectionByIdAsync(v.variableCollectionId);
+    node.setExplicitVariableModeForCollection(col, mode === 'dark' ? REG.colorMode.dark : REG.colorMode.light);
+  } catch (e) { R.errors.push('無法套用 Color Mode「' + mode + '」（請確認 Core 變數可用）'); }
+}
+async function darkenOverlays(root, R) {
+  const ovs = root.findAll(n => n.type === 'RECTANGLE' && n.name === 'overlay');
+  if (!ovs.length) return;
+  try {
+    const v = await LIB.v(REG.dialog.overlayDark);
+    for (const o of ovs) o.fills = [figma.variables.setBoundVariableForPaint({ type: 'SOLID', color: { r: 0, g: 0, b: 0 } }, 'color', v)];
+  } catch (e) { R.errors.push('無法匯入 Black/black-alpha-60（Dark 遮罩）'); }
+}
+async function labelFrame(text, width) {
+  await figma.loadFontAsync({ family: 'Inter', style: 'Semi Bold' });
+  const f = figma.createFrame(); f.name = '說明標籤'; f.layoutMode = 'HORIZONTAL'; f.fills = [];
+  f.primaryAxisSizingMode = 'FIXED'; f.counterAxisSizingMode = 'FIXED'; f.resize(width, 92);
+  f.primaryAxisAlignItems = 'CENTER'; f.counterAxisAlignItems = 'CENTER';
+  const t = figma.createText(); t.fontName = { family: 'Inter', style: 'Semi Bold' }; t.fontSize = 18; t.characters = text;
+  try { const v = await LIB.v(REG.vars.title); t.fills = [figma.variables.setBoundVariableForPaint({ type: 'SOLID', color: { r: 0, g: 0, b: 0 } }, 'color', v)]; } catch (_) {}
+  f.appendChild(t);
+  return f;
+}
+function wrapperFor(name) {
+  const w = figma.createFrame(); w.name = name; w.layoutMode = 'VERTICAL'; w.fills = [];
+  w.primaryAxisSizingMode = 'AUTO'; w.counterAxisSizingMode = 'AUTO'; w.itemSpacing = 0; w.clipsContent = false;
+  return w;
+}
+
+// v1.4.0：Dark 複本。darkModes（{ collectionId: modeId }，交付稿模式從檔案既有的 Dark Section 讀）優先，否則用 Core Color Mode＝Dark
+async function makeDarkCopies(page, built, R, darkModes) {
+  const out = { pc: [], tablet: [], mobile: [] };
+  for (const d of Object.keys(built)) for (const wrap of built[d]) {
+    const dup = wrap.clone(); page.appendChild(dup);
+    const scr = dup.children[dup.children.length - 1];
+    if (!/ — Dark$/.test(scr.name)) scr.name = scr.name + ' — Dark';
+    if (darkModes && Object.keys(darkModes).length) {
+      for (const [cid, mid] of Object.entries(darkModes)) {
+        try { const col = await figma.variables.getVariableCollectionByIdAsync(cid); if (col) scr.setExplicitVariableModeForCollection(col, mid); } catch (e) { R.errors.push('無法套用 Dark 變數模式（collection ' + cid + '）'); }
+      }
+    } else await setColorMode(scr, 'dark', R);
+    await darkenOverlays(scr, R);
+    out[d].push(dup);
+  }
+  return out;
+}
+// v1.4.0：依畫布排版指南把「說明標籤＋畫面」包裝框排成 HM Section（§6、§7、§11）
+function layoutHM(page, hmName, built, darkBuilt, R, place) {
+  const hm = figma.createSection(); hm.name = hmName; page.appendChild(hm);
+  const rows = [['Light', built]].concat(darkBuilt ? [['Dark', darkBuilt]] : []);
+  let y = 100, right = 0;
+  const xByDevice = {};
+  for (const [theme, set] of rows) {
+    let x = 100, rowH = 0;
+    for (const d of ['pc', 'tablet', 'mobile']) {
+      const items = set[d]; if (!items.length) continue;
+      if (xByDevice[d] !== undefined) x = Math.max(x, xByDevice[d]);
+      const sec = figma.createSection(); sec.name = theme + '--' + DEVICES[d].label; hm.appendChild(sec);
+      // 換行容器：先固定寬度（欄數 × 畫面寬）再開 WRAP，最後放入畫面，高度跟著內容
+      const cols = Math.min(items.length, BATCH_COLS[d]);
+      const w = Math.max(...items.map(it => it.width));
+      const box = figma.createFrame(); box.name = DEVICES[d].label; box.fills = []; box.clipsContent = false;
+      box.layoutMode = 'HORIZONTAL'; box.primaryAxisSizingMode = 'FIXED'; box.counterAxisSizingMode = 'AUTO';
+      box.resize(cols * w + (cols - 1) * 36, 100);
+      box.layoutWrap = 'WRAP'; box.itemSpacing = 36; box.counterAxisSpacing = 36;
+      sec.appendChild(box); box.x = 100; box.y = 100;
+      for (const it of items) box.appendChild(it);
+      sec.resizeWithoutConstraints(box.width + 200, box.height + 200);
+      sec.x = x; sec.y = y;
+      xByDevice[d] = x;
+      x = sec.x + sec.width + 36; rowH = Math.max(rowH, sec.height); right = Math.max(right, sec.x + sec.width);
+      R.frameIds.push(sec.id);
+    }
+    y += rowH + 128;
+  }
+  hm.resizeWithoutConstraints(right + 100, y - 128 + 100);
+  if (place !== false) {
+    // 放在頁面現有內容右邊（獨立群組間距 256），頂端對齊最上方的內容
+    let pageRight = 0, pageTop = null;
+    for (const n of page.children) if (n !== hm) { pageRight = Math.max(pageRight, n.x + n.width); pageTop = pageTop === null ? n.y : Math.min(pageTop, n.y); }
+    hm.x = pageRight ? pageRight + 256 : 0; hm.y = pageTop || 0;
+  }
+  R.hmId = hm.id; R.frameId = hm.id; R.frameIds.unshift(hm.id);
+  return hm;
+}
+
+async function buildBatch(specs, targetPage, opts) {
+  opts = opts || {};
+  HUB_INDEX_CACHE = null;
+  const page = targetPage || figma.currentPage;
+  const R = { errors: [], warnings: [], counts: { frames: 0, instances: 0, library: 0, local: 0, hub: 0, tableRows: 0, tableCells: 0 }, frameId: null, frameIds: [], hmId: null };
+  const first = specs[0] || {};
+  const themes = (first.themes && first.themes.length ? first.themes : (opts.dark ? ['light', 'dark'] : ['light'])).filter(t => t === 'light' || t === 'dark');
+  if (!themes.includes('light')) themes.unshift('light');
+  PROGRESS('載入 Library 元件…'); await preloadLibrary();
+  // 1) Light：每個狀態、每個裝置各一張
+  const built = { pc: [], tablet: [], mobile: [] };
+  for (const [n, spec] of specs.entries()) {
+    const devices = (spec.devices && spec.devices.length ? spec.devices : ['pc']).filter(d => DEVICES[d]);
+    for (const d of devices) {
+      PROGRESS('［' + (n + 1) + '/' + specs.length + '］' + DEVICES[d].label + '：' + stateLabelOf(spec, d));
+      const tag = specs.length > 1 ? '［' + (spec.name || ('#' + (n + 1))) + '］' : '';
+      const sub = { errors: [], warnings: [], counts: R.counts, frameId: null, frameIds: [] };
+      const root = await buildOne(Object.assign({}, spec, { name: (spec.name || 'Screen') + ' — ' + DEVICES[d].label }), page, d, null, sub);
+      R.errors.push(...sub.errors.map(x => tag + x));
+      for (const w of sub.warnings.map(x => tag + x)) if (!R.warnings.includes(w)) R.warnings.push(w);
+      const wrap = wrapperFor(stateLabelOf(spec, d)); page.appendChild(wrap);
+      wrap.appendChild(await labelFrame(stateLabelOf(spec, d), root.width));
+      wrap.appendChild(root);
+      root.setPluginData('bdhmScreen', d);
+      await setColorMode(root, 'light', R);   // Light 也明確指定，避免放進 Dark Section 時跟著父層變色
+      built[d].push(wrap);
+    }
+  }
+  // 2) Dark：複製 Light，畫面框切 Color Mode＝Dark，遮罩換 black-alpha-60
+  const darkBuilt = themes.includes('dark') ? await makeDarkCopies(page, built, R, opts.darkModes) : null;
+  // 3) 排成 HM Section
+  const shellType = first.shell && first.shell.type;
+  const backend = shellType === 'platform-backend' ? '平台後台' : '系統後台';
+  const hmName = opts.hmName || first.hm || ('HM_' + backend + '-' + pageLabelOf(first) + '--' + todayStamp() + ' 修正');
+  layoutHM(page, hmName, built, darkBuilt, R);
+  R.themes = themes;
+  return R;
+}
+
+
+// ===== v1.4.0：從模板生成（SPEC §2）=====
+// 模板必須在目前檔案；每個裝置各自 clone 一份再套 ops。find 找不到或數量不符就停止該狀態（不猜）。
+const CORE_ALERT_SET = 'c14d68ab37e6633a0165202b3b66edfb5cd382a5';   // Constructor X - Core「Alert」（空狀態）
+function deviceOfWidth(w) { return w >= 1200 ? 'pc' : w >= 600 ? 'tablet' : 'mobile'; }
+function hasInstanceAncestor(n, stop) { let p = n.parent; while (p && p !== stop) { if (p.type === 'INSTANCE') return true; p = p.parent; } return false; }
+function ancestorNamed(n, name, stop) { let p = n.parent; while (p && p !== stop) { if (p.name === name) return true; p = p.parent; } return false; }
+async function mainInfo(inst) {
+  const m = await inst.getMainComponentAsync(); if (!m) return null;
+  const set = m.parent && m.parent.type === 'COMPONENT_SET' ? m.parent : null;
+  return { main: m, set, key: m.key, setKey: set ? set.key : null, setName: set ? set.name : m.name, variant: set ? m.name : '' };
+}
+async function findTargets(root, f, R, where) {
+  if (!f) { R.errors.push(where + '：缺少 find'); return null; }
+  let keys = null;
+  if (f.canonicalId) {
+    const e = (await hubIndex()).find(x => x.canonicalId === f.canonicalId);
+    if (!e) { R.errors.push(where + '：Hub 指紋索引沒有 canonicalId「' + f.canonicalId + '」'); return null; }
+    keys = [e.key];
+  }
+  const out = [];
+  for (const n of root.findAll(() => true)) {
+    if (!f.nested && hasInstanceAncestor(n, root)) continue;
+    if (f.within && !ancestorNamed(n, f.within, root)) continue;
+    if (f.componentSetKey || f.componentKey || keys) {
+      if (n.type !== 'INSTANCE') continue;
+      const mi = await mainInfo(n); if (!mi) continue;
+      const ok = (f.componentKey && mi.key === f.componentKey) || (f.componentSetKey && mi.setKey === f.componentSetKey) || (keys && (keys.includes(mi.key) || keys.includes(mi.setKey)));
+      if (!ok) continue;
+      if (f.name && n.name !== f.name) continue;
+    } else if (f.name) { if (n.name !== f.name) continue; }
+    else { R.errors.push(where + '：find 需要 componentSetKey／componentKey／canonicalId／name'); return null; }
+    out.push(n);
+  }
+  let hits = f.index != null ? (out[f.index] ? [out[f.index]] : []) : out;
+  if (!hits.length) { R.errors.push(where + '：找不到 ' + JSON.stringify(f)); return null; }
+  if (f.expect != null && hits.length !== f.expect) { R.errors.push(where + '：' + JSON.stringify(f) + ' 找到 ' + hits.length + ' 個，預期 ' + f.expect); return null; }
+  return hits;
+}
+async function loadTextFonts(t) {
+  if (t.fontName === figma.mixed) { for (const f of t.getRangeAllFontNames(0, t.characters.length)) await figma.loadFontAsync(f); }
+  else await figma.loadFontAsync(t.fontName);
+}
+function propKeyOf(inst, base) { return Object.keys(inst.componentProperties || {}).find(k => k === base || k.split('#')[0] === base); }
+async function setRowData(row, data, R, where) {
+  for (const [k, v] of Object.entries(data)) {
+    const pk = propKeyOf(row, k);
+    if (pk) { try { row.setProperties({ [pk]: v }); } catch (e) { R.errors.push(where + '：屬性「' + k + '」無法設定為 ' + JSON.stringify(v)); } continue; }
+    const t = row.findOne(n => n.type === 'TEXT' && n.name === k);
+    if (t) { await loadTextFonts(t); t.characters = String(v); continue; }
+    R.errors.push(where + '：資料列沒有屬性或文字圖層「' + k + '」');
+  }
+}
+async function swapKeep(inst, comp) {
+  // swapComponent／resetOverrides 會把 layoutPositioning 等重設，換前記錄、換後還原（SPEC §2 注意事項）
+  const keep = {};
+  for (const k of ['layoutPositioning', 'x', 'y', 'layoutGrow', 'layoutAlign', 'layoutSizingHorizontal', 'layoutSizingVertical', 'minWidth', 'maxWidth', 'minHeight', 'maxHeight', 'constraints']) { try { keep[k] = inst[k]; } catch (_) {} }
+  const w = inst.width, h = inst.height;
+  inst.swapComponent(comp);
+  try { inst.layoutPositioning = keep.layoutPositioning; } catch (_) {}
+  for (const k of ['layoutGrow', 'layoutAlign', 'minWidth', 'maxWidth', 'minHeight', 'maxHeight', 'constraints']) { try { if (keep[k] !== undefined) inst[k] = keep[k]; } catch (_) {} }
+  try { if (keep.layoutSizingHorizontal === 'FIXED' || keep.layoutSizingVertical === 'FIXED' || keep.layoutPositioning === 'ABSOLUTE') inst.resize(keep.layoutSizingHorizontal === 'FIXED' || keep.layoutPositioning === 'ABSOLUTE' ? w : inst.width, keep.layoutSizingVertical === 'FIXED' ? h : inst.height); } catch (_) {}
+  for (const k of ['layoutSizingHorizontal', 'layoutSizingVertical']) { try { if (keep[k]) inst[k] = keep[k]; } catch (_) {} }
+  if (keep.layoutPositioning === 'ABSOLUTE') { inst.x = keep.x; inst.y = keep.y; }
+}
+async function runOps(scr, ops, ctx) {
+  const { R, D, spec, page, where0, expect } = ctx;
+  for (const [i, op] of (ops || []).entries()) {
+    const where = where0 + '.ops[' + i + ']/' + op.op;
+    switch (op.op) {
+      case 'texts': {
+        const scope = op.find ? await findTargets(scr, op.find, R, where) : [scr]; if (!scope) return false;
+        let n = 0;
+        for (const sc of scope) for (const t of (sc.type === 'TEXT' ? [sc] : sc.findAll(x => x.type === 'TEXT'))) {
+          if (!t.visible) continue;
+          let s = t.characters, changed = false;
+          for (const [from, to] of Object.entries(op.map || {})) if (s.includes(from)) { s = s.split(from).join(to); changed = true; }
+          if (changed) { await loadTextFonts(t); t.characters = s; n++; }
+        }
+        if (!n) R.warnings.push(where + '：沒有任何文字被替換');
+        expect.texts.push(...Object.values(op.map || {}));
+        break;
+      }
+      case 'nav': {
+        await buildOne({ _edit: { kind: 'nav', root: scr }, page: op.page, shell: spec.shell || { type: op.shell || (String(op.page).startsWith('platform') ? 'platform-backend' : 'system-backend') } }, page, D, null, R);
+        break;
+      }
+      case 'swap': {
+        const hits = await findTargets(scr, op.find, R, where); if (!hits) return false;
+        const to = op.to || {};
+        let c = null; try { c = await LIB.set(to.key); } catch (_) { try { c = await LIB.comp(to.key); } catch (__) {} }
+        if (!c) { R.errors.push(where + '：無法匯入 ' + to.key); return false; }
+        for (const h of hits) {
+          let comp = c;
+          if (c.type === 'COMPONENT_SET') {
+            let want = {};
+            if (to.keepVariant) { const mi = await mainInfo(h); if (mi && mi.variant) mi.variant.split(',').forEach(p => { const [k, v] = p.split('=').map(x => x.trim()); want[k] = v; }); }
+            if (to.variant) want = Object.assign(want, typeof to.variant === 'string' ? Object.fromEntries(to.variant.split(',').map(p => p.split('=').map(x => x.trim()))) : to.variant);
+            const match = (v) => { const m = {}; v.name.split(',').forEach(p => { const [k, val] = p.split('=').map(x => x.trim()); m[k] = val; }); return Object.entries(want).every(([k, val]) => m[k] === undefined || m[k] === val); };
+            comp = c.children.find(match) || c.defaultVariant;
+            if (!c.children.find(match)) R.warnings.push(where + '：新元件沒有相同 variant ' + JSON.stringify(want) + '，改用預設');
+          }
+          await swapKeep(h, comp);
+        }
+        break;
+      }
+      case 'props': {
+        const hits = await findTargets(scr, op.find, R, where); if (!hits) return false;
+        for (const h of hits) for (const [k, v] of Object.entries(op.set || {})) {
+          const pk = propKeyOf(h, k);
+          if (!pk) { R.errors.push(where + '：' + h.name + ' 沒有屬性「' + k + '」'); return false; }
+          h.setProperties({ [pk]: v });
+        }
+        break;
+      }
+      case 'rows': {
+        const hits = await findTargets(scr, op.find, R, where); if (!hits) return false;
+        const P = hits[0].parent;
+        const rows = hits.filter(h => h.parent === P);
+        const data = op.data || [];
+        if (!data.length) { R.errors.push(where + '：data 是空的，空資料請用 empty'); return false; }
+        // 增減：多的刪掉，不夠就依原本的列循環複製（保留白灰交錯等序列）
+        const pattern = rows.slice();
+        // 找出最短的重複單位（例：白、灰、白 → 週期 2），新列照週期複製
+        const mains = []; for (const r of pattern) { const mi = await mainInfo(r); mains.push(mi ? mi.main : null); }
+        let period = pattern.length;
+        for (let q = 1; q < pattern.length; q++) if (mains.every((m, k) => m === mains[k % q])) { period = q; break; }
+        while (rows.length > data.length) rows.pop().remove();
+        for (let k = rows.length; k < data.length; k++) { const src = pattern[k % period]; const cl = src.clone(); P.insertChild(P.children.indexOf(rows[rows.length - 1]) + 1, cl); rows.push(cl); }
+        for (const [k, row] of rows.entries()) await setRowData(row, data[k], R, where + '[' + k + ']');
+        expect.rows.push(P.name);
+        break;
+      }
+      case 'remove': {
+        const hits = await findTargets(scr, op.find, R, where); if (!hits) return false;
+        for (const h of hits) h.remove();
+        break;
+      }
+      case 'insert': {
+        const anchorF = op.after || op.before || op.into;
+        const hits = await findTargets(scr, anchorF, R, where); if (!hits) return false;
+        const a = hits[0];
+        const parent = op.into ? a : a.parent;
+        const index = op.into ? null : parent.children.indexOf(a) + (op.after ? 1 : 0);
+        await buildOne({ _edit: { kind: 'insert', node: op.node, parent, index }, shell: spec.shell }, page, D, null, R);
+        break;
+      }
+      case 'empty': {
+        const hits = await findTargets(scr, op.find, R, where); if (!hits) return false;
+        const box = hits[0];
+        for (const ch of box.children.slice()) if (!/header|表頭|標頭|title/i.test(ch.name) && ch.layoutPositioning !== 'ABSOLUTE') ch.remove();   // 黏欄（ABSOLUTE）只隱藏
+        let set = null; try { set = await LIB.set(CORE_ALERT_SET); } catch (_) {}
+        if (set) {
+          const al = set.defaultVariant.createInstance(); box.appendChild(al);
+          try { al.layoutSizingHorizontal = 'FILL'; } catch (_) {}
+          const ts = al.findAll(n => n.type === 'TEXT');
+          const texts = [op.title, op.desc].filter(x => x != null);
+          for (let k = 0; k < Math.min(ts.length, texts.length); k++) { await loadTextFonts(ts[k]); ts[k].characters = String(texts[k]); }
+        } else R.errors.push(where + '：無法匯入 Core Alert（空狀態）');
+        for (const n of scr.findAll(n => /pagination|分頁/i.test(n.name) && !hasInstanceAncestor(n, scr))) n.visible = false;
+        for (const n of scr.findAll(n => n.layoutPositioning === 'ABSOLUTE' && /操作/.test(n.name))) n.visible = false;
+        expect.rows.push(box.name);
+        break;
+      }
+      case 'dialog': {
+        const dl = op.node ? { node: deviceNode(op.node, D) } : op.dialog || op;
+        await buildOne({ _edit: { kind: 'dialog', root: scr, dialog: dl }, shell: spec.shell }, page, D, null, R);
+        break;
+      }
+      case 'label': ctx.label = op.text; break;
+      default: R.errors.push(where + '：未知的 op「' + op.op + '」'); return false;
+    }
+  }
+  return true;
+}
+// variantByDevice 的值可以是 "裝置=PC" 這種字串
+function deviceNode(node, D) {
+  const n = Object.assign({}, node);
+  if (n.variantByDevice && typeof n.variantByDevice[D] === 'string') {
+    n.variantByDevice = Object.assign({}, n.variantByDevice, { [D]: Object.fromEntries(n.variantByDevice[D].split(',').map(p => p.split('=').map(x => x.trim()))) });
+  }
+  return n;
+}
+async function templateNodes(spec, selection, R) {
+  const t = spec.template || {};
+  const out = {};
+  if (t.selection) {
+    for (const n of selection || []) {
+      // 選到包裝框（說明標籤＋畫面）時取裡面的畫面
+      const scr = n.type === 'FRAME' && n.children && n.children.length === 2 && n.children[0].name === '說明標籤' ? n.children[1] : n;
+      const d = deviceOfWidth(scr.width);
+      if (out[d]) R.warnings.push('模板：選取了多個 ' + DEVICES[d].label + ' 畫面，使用第一個');
+      else out[d] = scr;
+    }
+  } else if (t.nodeIds || t.nodeId) {
+    const ids = t.nodeIds || { pc: t.nodeId };
+    for (const [d, id] of Object.entries(ids)) { const n = await figma.getNodeByIdAsync(id); if (n) out[d] = n; else R.errors.push('模板：找不到節點 ' + id); }
+  } else R.errors.push('template 需要 selection: true 或 nodeId／nodeIds');
+  return out;
+}
+async function buildFromTemplate(spec, targetPage, opts) {
+  opts = opts || {};
+  HUB_INDEX_CACHE = null;
+  const page = targetPage || figma.currentPage;
+  const R = { errors: [], warnings: [], counts: { frames: 0, instances: 0, library: 0, local: 0, hub: 0, tableRows: 0, tableCells: 0 }, frameId: null, frameIds: [], hmId: null, states: [], expectDiff: [] };
+  const tpl = await templateNodes(spec, opts.selection, R);
+  if (R.errors.length) return R;
+  const devices = (spec.devices || Object.keys(tpl)).filter(d => DEVICES[d]);
+  for (const d of devices) if (!tpl[d]) R.errors.push('模板：沒有 ' + DEVICES[d].label + ' 畫面（選取時依寬度判斷裝置：≥1200 PC、≥600 Tablet、其他 Mobile）');
+  if (R.errors.length) return R;
+  PROGRESS('載入 Library 元件…'); await preloadLibrary();
+  const produced = {};        // 狀態名稱 → { 裝置: 畫面 }
+  const built = { pc: [], tablet: [], mobile: [] };
+  for (const [si, st] of (spec.states || []).entries()) {
+    const where0 = 'states[' + si + ']（' + (st.name || '') + '）';
+    const outs = {};
+    let ok = true;
+    for (const d of devices) {
+      PROGRESS('［' + (si + 1) + '/' + spec.states.length + '］' + DEVICES[d].label + '：' + (st.name || ''));
+      const base = st.base ? (produced[st.base] || {})[d] : tpl[d];
+      if (!base) { R.errors.push(where0 + '：base「' + st.base + '」沒有 ' + DEVICES[d].label + ' 畫面（base 必須是前面已產生的狀態）'); ok = false; break; }
+      const scr = base.clone(); page.appendChild(scr);
+      scr.name = (spec.feature || pageLabelOf({ page: spec.page, shell: spec.shell }) || 'Screen') + ' — ' + (st.name || ('#' + (si + 1))) + ' — ' + DEVICES[d].label;
+      const expect = { texts: [], rows: [] };
+      const ctx = { R, D: d, spec, page, where0: where0 + '[' + d + ']', expect, label: null };
+      const errsBefore = R.errors.length;
+      const fine = await runOps(scr, st.ops, ctx);
+      if (!fine || R.errors.length > errsBefore) { scr.remove(); ok = false; break; }
+      try { scr.setPluginData('bdhmScreen', d); scr.setPluginData('bdhmState', st.name || ''); scr.setPluginData('bdhmExpectDiff', JSON.stringify(expect)); } catch (_) {}
+      await setColorMode(scr, 'light', R);
+      outs[d] = { scr, label: ctx.label || (st.labelShort && st.labelShort[d]) || st.label || st.name || '' };
+      R.expectDiff.push({ state: st.name, device: d, expect });
+    }
+    if (!ok) { for (const o of Object.values(outs)) o.scr.remove(); R.states.push({ name: st.name, ok: false }); continue; }
+    produced[st.name] = Object.fromEntries(Object.entries(outs).map(([d, o]) => [d, o.scr]));
+    for (const [d, o] of Object.entries(outs)) {
+      const wrap = wrapperFor(o.label); page.appendChild(wrap);
+      wrap.appendChild(await labelFrame(o.label, o.scr.width));
+      wrap.appendChild(o.scr);
+      built[d].push(wrap);
+    }
+    R.states.push({ name: st.name, ok: true });
+  }
+  if (!built.pc.length && !built.tablet.length && !built.mobile.length) return R;
+  const dark = spec.dark !== undefined ? spec.dark : opts.dark !== false;
+  const darkBuilt = dark ? await makeDarkCopies(page, built, R, opts.darkModes) : null;
+  const backend = spec.backend === 'platform' || (spec.shell && spec.shell.type === 'platform-backend') ? '平台後台' : '系統後台';
+  const hmName = spec.hm || ('HM_' + backend + '-' + (spec.feature || pageLabelOf({ page: spec.page, shell: spec.shell })) + '--' + todayStamp() + ' 修正');
+  layoutHM(page, hmName, built, darkBuilt, R);
+  R.themes = dark ? ['light', 'dark'] : ['light'];
+  return R;
+}
+
+// ===== v1.4.0：交付稿整套 Section（SPEC §3）=====
+// 產出 HM（Light／Dark）、User Flows/Story、元件、畫面內容組件、userstory、快捷導覽，舊 Section 移入 _封存--；
+// 頂層排法：快捷導覽在最上方（下方 256），userstory → HM → User Flows → 元件 → 畫面內容組件，獨立群組間距 256、頂部對齊。
+function dashedFrame(name) {
+  const f = figma.createFrame(); f.name = name; f.fills = [];
+  f.layoutMode = 'HORIZONTAL'; f.layoutWrap = 'WRAP'; f.primaryAxisSizingMode = 'FIXED'; f.counterAxisSizingMode = 'AUTO';
+  f.paddingTop = f.paddingRight = f.paddingBottom = f.paddingLeft = 20; f.itemSpacing = 36; f.counterAxisSpacing = 36;
+  f.cornerRadius = 5; f.strokes = [{ type: 'SOLID', color: { r: 0.6, g: 0.6, b: 0.6 } }]; f.strokeWeight = 1; f.dashPattern = [10, 5];
+  return f;
+}
+function fitSection(sec, pad) {
+  pad = pad == null ? 100 : pad;
+  let r = 0, b = 0;
+  for (const c of sec.children) { r = Math.max(r, c.x + c.width); b = Math.max(b, c.y + c.height); }
+  sec.resizeWithoutConstraints(Math.max(r + pad, 200), Math.max(b + pad, 200));
+}
+function stackInSection(sec, nodes, gap, pad) {
+  let y = pad == null ? 100 : pad;
+  for (const n of nodes) { sec.appendChild(n); n.x = pad == null ? 100 : pad; n.y = y; y += n.height + gap; }
+  fitSection(sec, pad);
+}
+async function existingDarkModes(page) {
+  const sec = page.findOne(n => n.type === 'SECTION' && /^Dark--/.test(n.name) && n.explicitVariableModes && Object.keys(n.explicitVariableModes).length);
+  if (sec) return Object.assign({}, sec.explicitVariableModes);
+  // 也可能設在 Dark 畫面框上
+  const fr = page.findOne(n => n.type === 'FRAME' && / — Dark$/.test(n.name) && n.explicitVariableModes && Object.keys(n.explicitVariableModes).length);
+  return fr ? Object.assign({}, fr.explicitVariableModes) : null;
+}
+async function textBlock(paras, width) {
+  // userstory：H＝Bold 700/12、P＝Medium 500/12（Core 文字樣式；匯入不到時用同字型）
+  const f = figma.createFrame(); f.name = 'userstory'; f.fills = [{ type: 'SOLID', color: { r: 1, g: 1, b: 1 } }];
+  f.layoutMode = 'VERTICAL'; f.primaryAxisSizingMode = 'AUTO'; f.counterAxisSizingMode = 'FIXED'; f.resize(width, 100);
+  f.paddingTop = f.paddingRight = f.paddingBottom = f.paddingLeft = 32; f.itemSpacing = 12; f.cornerRadius = 6;
+  const st = await LIB.st(REG.styles.title).catch(() => null);
+  await figma.loadFontAsync({ family: 'Inter', style: 'Bold' }); await figma.loadFontAsync({ family: 'Inter', style: 'Medium' });
+  for (const p of paras) {
+    const t = figma.createText();
+    const isH = p.h != null;
+    t.fontName = { family: 'Inter', style: isH ? 'Bold' : 'Medium' }; t.fontSize = 12;
+    if (isH && st) await t.setTextStyleIdAsync(st.id);
+    t.characters = String(isH ? p.h : (p.p != null ? p.p : p));
+    f.appendChild(t); t.layoutSizingHorizontal = 'FILL'; t.textAutoResize = 'HEIGHT';
+  }
+  return f;
+}
+async function collectUsedMains(roots) {
+  // 畫面實際用到的元件：最外層 Instance（祖先不是 Instance）的 main，依元件組去重，保留出現順序
+  const seen = new Map();
+  for (const r of roots) for (const n of r.findAll(x => x.type === 'INSTANCE' && !hasInstanceAncestor(x, r))) {
+    const mi = await mainInfo(n); if (!mi) continue;
+    const k = (mi.setKey || mi.key || mi.main.id) + '|' + mi.variant;
+    if (!seen.has(k)) seen.set(k, mi.main);
+  }
+  return [...seen.values()];
+}
+async function buildDeliverable(spec, targetPage, opts) {
+  opts = opts || {};
+  const page = targetPage || figma.currentPage;
+  const R = { errors: [], warnings: [], counts: { frames: 0, instances: 0, library: 0, local: 0, hub: 0, tableRows: 0, tableCells: 0 }, frameId: null, frameIds: [], hmId: null, sections: {} };
+  const backend = spec.backend === 'platform' ? '平台後台' : '系統後台';
+  const feature = spec.feature || '功能';
+  const date = spec.date || todayStamp();
+  const suffix = spec.suffix == null ? '修正' : spec.suffix;
+  // 1) 畫面：選取的畫面或包裝框（或 screens.nodeIds），依寬度判斷裝置，依位置排序
+  let picked = [];
+  if (spec.screens && spec.screens.selection) picked = (opts.selection || []).slice();
+  else if (spec.screens && spec.screens.nodeIds) for (const id of spec.screens.nodeIds) { const n = await figma.getNodeByIdAsync(id); if (n) picked.push(n); else R.errors.push('screens：找不到節點 ' + id); }
+  const archive = (spec.archive || []).slice();
+  if (picked.length === 1 && picked[0].type === 'SECTION') {
+    const S = picked[0];
+    const isWrap = n => n.type === 'FRAME' && n.children && n.children.length === 2 && n.children[0].name === '說明標籤';
+    const lights = S.findAll(n => n.type === 'SECTION' && /^Light--/.test(n.name));
+    // 選的是已排好的 HM（例：從模板生成的結果）：只取 Light 畫面重新組，原 Section（含舊 Dark）移入封存
+    if (lights.length) { picked = [].concat(...lights.map(l => l.findAll(isWrap))); if (!archive.includes(S.id)) archive.push(S.id); }
+    else picked = S.findAll(isWrap);
+  }
+  if (!picked.length) { R.errors.push('沒有畫面：請選取要放進交付稿的畫面（可多選三裝置、多個狀態），或選取一個含包裝框的 Section'); return R; }
+  picked.sort((a, b) => (a.absoluteBoundingBox.y - b.absoluteBoundingBox.y) || (a.absoluteBoundingBox.x - b.absoluteBoundingBox.x));
+  const built = { pc: [], tablet: [], mobile: [] };
+  const screens = [];
+  for (const n of picked) {
+    let wrap = n;
+    const isWrap = n.type === 'FRAME' && n.children && n.children.length === 2 && n.children[0].name === '說明標籤';
+    if (!isWrap) {
+      const label = n.getPluginData && n.getPluginData('bdhmState') || String(n.name).split(/\s+—\s+/).slice(-2, -1)[0] || n.name;
+      wrap = wrapperFor(label); page.appendChild(wrap);
+      wrap.appendChild(await labelFrame(label, n.width));
+      wrap.appendChild(n);
+    }
+    const scr = wrap.children[1];
+    const d = deviceOfWidth(scr.width);
+    built[d].push(wrap); screens.push(scr);
+    await setColorMode(scr, 'light', R);
+  }
+  // 2) Dark
+  let darkBuilt = null;
+  if (spec.dark !== false) {
+    const modes = await existingDarkModes(page);
+    if (!modes) R.warnings.push('這個檔案沒有既有的 Dark Section，Dark 改用 Core Color Mode＝Dark');
+    darkBuilt = await makeDarkCopies(page, built, R, modes);
+  }
+  const hmName = 'HM_' + backend + '-' + feature + '--' + date + (suffix ? ' ' + suffix : '');
+  const hm = layoutHM(page, hmName, built, darkBuilt, R, false);
+  R.sections.hm = hm.id;
+  const extras = spec.extras || ['user-flows', 'components', 'content-components', 'userstory', 'quick-nav'];
+  const tops = [];   // 依序水平排列的頂層 Section
+  // 3) userstory（放最左）
+  let us = null;
+  if (extras.includes('userstory')) {
+    us = figma.createSection(); us.name = '📌 userstory ' + backend + ' - ' + feature; page.appendChild(us);
+    const paras = spec.userstory || [{ h: feature }, { p: '（請在 JSON 的 userstory 提供 [{ "h": "標題" }, { "p": "內文" }]）' }];
+    if (!spec.userstory) R.warnings.push('userstory：JSON 沒有提供內容，已放標題與提示，請補文字');
+    stackInSection(us, [await textBlock(paras, 1600)], 36);
+    tops.push(us); R.sections.userstory = us.id;
+  }
+  tops.push(hm);
+  // 4) User Flows/Story：照同檔既有 User Flow 的 step 複製；沒有範本就用簡單的 step 卡
+  if (extras.includes('user-flows')) {
+    const uf = figma.createSection(); uf.name = 'User Flows/Story-' + feature; page.appendChild(uf);
+    const inner = figma.createSection(); inner.name = 'User Flows'; uf.appendChild(inner);
+    const ref = page.findOne(n => n.type === 'SECTION' && n.name === 'User Flows' && n !== inner && n.children.length);
+    const stepTpl = ref ? ref.children.find(c => c.type === 'FRAME') : null;
+    const steps = [];
+    for (const [k, fl] of (spec.flows || [{ title: feature + '流程（請在 JSON 的 flows 提供步驟）' }]).entries()) {
+      let st;
+      if (stepTpl) {
+        st = stepTpl.clone();
+        const t = st.findOne(n => n.type === 'TEXT'); if (t) { await loadTextFonts(t); t.characters = fl.title || ''; }
+      } else {
+        st = figma.createFrame(); st.name = 'step ' + (k + 1); st.layoutMode = 'VERTICAL'; st.primaryAxisSizingMode = 'AUTO'; st.counterAxisSizingMode = 'AUTO'; st.itemSpacing = 36; st.fills = [];
+        await figma.loadFontAsync({ family: 'Inter', style: 'Semi Bold' });
+        const t = figma.createText(); t.fontName = { family: 'Inter', style: 'Semi Bold' }; t.fontSize = 18; t.characters = fl.title || ''; st.appendChild(t);
+      }
+      // 結果彈窗：flows[].result 指向本批畫面的狀態名稱，PC&Tablet、Mobile 各放一張複本
+      if (fl.result) for (const d of ['pc', 'mobile']) {
+        const src = screens.find(s => s.getPluginData('bdhmState') === fl.result && s.getPluginData('bdhmScreen') === d) || screens.find(s => s.name.includes(fl.result) && deviceOfWidth(s.width) === d);
+        if (src) { const c = src.clone(); st.appendChild(c); }
+      }
+      steps.push(st);
+    }
+    if (!stepTpl) R.warnings.push('User Flows：同檔沒有既有的 User Flow step 可複製，已用簡單 step 卡');
+    stackInSection(inner, steps, 128);
+    inner.x = 100; inner.y = 100; fitSection(uf);
+    tops.push(uf); R.sections.userFlows = uf.id;
+  }
+  // 5) 元件--<功能>--Light／Dark：攤開畫面實際用到的 Hub／Core 與候選元件
+  if (extras.includes('components')) {
+    const cs = figma.createSection(); cs.name = '元件'; page.appendChild(cs);
+    const mains = await collectUsedMains(screens);
+    const mk = async (theme) => {
+      const sec = figma.createSection(); sec.name = '元件--' + feature + '--' + theme; cs.appendChild(sec);
+      const box = figma.createFrame(); box.name = '元件'; box.fills = []; box.layoutMode = 'HORIZONTAL'; box.layoutWrap = 'WRAP';
+      box.primaryAxisSizingMode = 'FIXED'; box.counterAxisSizingMode = 'AUTO'; box.resize(3200, 100); box.itemSpacing = 36; box.counterAxisSpacing = 36;
+      sec.appendChild(box); box.x = 100; box.y = 100;
+      for (const m of mains) box.appendChild(m.createInstance());
+      if (theme === 'Dark') { const modes = await existingDarkModes(page); if (modes) for (const [cid, mid] of Object.entries(modes)) { const col = await figma.variables.getVariableCollectionByIdAsync(cid); if (col) box.setExplicitVariableModeForCollection(col, mid); } else await setColorMode(box, 'dark', R); }
+      else await setColorMode(box, 'light', R);
+      fitSection(sec);
+      return sec;
+    };
+    const l = await mk('Light'); l.x = 100; l.y = 100;
+    if (spec.dark !== false) { const d = await mk('Dark'); d.x = 100; d.y = l.y + l.height + 128; }
+    fitSection(cs);
+    tops.push(cs); R.sections.components = cs.id; R.componentCount = mains.length;
+  }
+  // 6) 畫面內容組件：每個彈窗一個子 Section，內含虛線框（dash 10/5、圓角 5、內距 20、間距 36），框名寫用到的元件
+  if (extras.includes('content-components')) {
+    const cc = figma.createSection(); cc.name = '畫面內容組件'; page.appendChild(cc);
+    const subs = [];
+    const dialogs = [];
+    for (const s of screens) {
+      const ov = s.findChild(n => n.name === 'overlay'); if (!ov) continue;
+      const idx = s.children.indexOf(ov);
+      for (const dl of s.children.slice(idx + 1)) if (dl.layoutPositioning === 'ABSOLUTE') dialogs.push({ dl, scr: s });
+    }
+    // 依元件組分組：同一個彈窗的各裝置 variant 放在同一個虛線框
+    const groups = new Map();
+    for (const { dl } of dialogs) {
+      const mi = dl.type === 'INSTANCE' ? await mainInfo(dl) : null;
+      const gname = mi ? mi.setName : dl.name.replace(/^彈窗-/, '');
+      const vkey = mi ? mi.variant || mi.main.id : dl.name + '|' + Math.round(dl.width);
+      if (!groups.has(gname)) groups.set(gname, new Map());
+      if (!groups.get(gname).has(vkey)) groups.get(gname).set(vkey, dl);
+    }
+    for (const [gname, vs] of groups) {
+      for (const theme of spec.dark !== false ? ['Light', 'Dark'] : ['Light']) {
+        const sub = figma.createSection(); sub.name = gname.replace(/（候選）|\(候選\)/g, '').trim() + '--' + theme; cc.appendChild(sub);
+        const list = [...vs.values()];
+        const box = dashedFrame(gname); box.resize(list.reduce((a, d) => a + d.width, 0) + 36 * (list.length - 1) + 40, 100);
+        sub.appendChild(box); box.x = 100; box.y = 100;
+        for (const dl of list) { const c = dl.clone(); box.appendChild(c); c.layoutPositioning = 'AUTO'; }
+        if (theme === 'Dark') { const modes = await existingDarkModes(page); if (modes) for (const [cid, mid] of Object.entries(modes)) { const col = await figma.variables.getVariableCollectionByIdAsync(cid); if (col) box.setExplicitVariableModeForCollection(col, mid); } else await setColorMode(box, 'dark', R); }
+        fitSection(sub); subs.push(sub);
+      }
+    }
+    if (!subs.length) R.warnings.push('畫面內容組件：畫面裡沒有彈窗；下拉展開等請另外放');
+    let x = 100; for (let k = 0; k < subs.length; k += 2) { subs[k].x = x; subs[k].y = 100; if (subs[k + 1]) { subs[k + 1].x = x; subs[k + 1].y = 100 + subs[k].height + 128; } x += Math.max(subs[k].width, subs[k + 1] ? subs[k + 1].width : 0) + 36; }
+    fitSection(cc);
+    tops.push(cc); R.sections.contentComponents = cc.id;
+  }
+  // 頂層排列：獨立群組間距 256、頂部對齊；放在頁面現有內容右邊
+  let pageRight = 0, pageTop = null;
+  const mine = new Set(tops);
+  for (const n of page.children) if (!mine.has(n) && !/^_封存--/.test(n.name)) { pageRight = Math.max(pageRight, n.x + n.width); pageTop = pageTop === null ? n.y : Math.min(pageTop, n.y); }
+  let x = pageRight ? pageRight + 256 : 0; const top = pageTop || 0;
+  for (const t of tops) { t.x = x; t.y = top; x += t.width + 256; }
+  // 7) 快捷導覽：沿用同檔既有的快捷導覽（複製一份改連結）；沒有就建 auto layout 文字連結
+  if (extras.includes('quick-nav')) {
+    const links = tops.map(t => ({ name: t.name.replace(/^📌 /, ''), id: t.id }));
+    const old = page.findOne(n => n.name === '快捷導覽' && !mine.has(n));
+    const qn = figma.createFrame(); qn.name = '快捷導覽'; qn.layoutMode = 'HORIZONTAL'; qn.primaryAxisSizingMode = 'AUTO'; qn.counterAxisSizingMode = 'AUTO';
+    qn.itemSpacing = 36; qn.paddingTop = qn.paddingBottom = qn.paddingLeft = qn.paddingRight = 32; qn.fills = [{ type: 'SOLID', color: { r: 1, g: 1, b: 1 } }]; qn.cornerRadius = 6;
+    page.appendChild(qn);
+    const sample = old ? old.findOne(n => n.type === 'TEXT' && n.hyperlink) : null;
+    await figma.loadFontAsync({ family: 'Inter', style: 'Semi Bold' });
+    for (const l of links) {
+      const t = sample ? sample.clone() : figma.createText();
+      if (sample) await loadTextFonts(t); else { t.fontName = { family: 'Inter', style: 'Semi Bold' }; t.fontSize = 18; }
+      qn.appendChild(t);
+      t.characters = l.name;
+      t.hyperlink = { type: 'NODE', value: l.id };
+      t.textDecoration = 'UNDERLINE';
+    }
+    if (!old) R.warnings.push('快捷導覽：Core 沒有發布「快捷導覽」元件，同檔也沒有可沿用的快捷導覽，已用 auto layout 文字連結');
+    qn.x = tops[0].x; qn.y = top - 256 - qn.height;
+    R.sections.quickNav = qn.id;
+  }
+  // 8) 封存舊 Section：移入 _封存--<說明>，放到頁面最右側
+  if (archive.length) {
+    const ar = figma.createSection(); ar.name = '_封存--' + (spec.archiveNote || (feature + ' 舊版 ' + date)); page.appendChild(ar);
+    let y = 100;
+    for (const id of archive) {
+      const n = await figma.getNodeByIdAsync(id); if (!n) { R.warnings.push('archive：找不到 ' + id); continue; }
+      ar.appendChild(n); n.x = 100; n.y = y; y += n.height + 128;
+    }
+    fitSection(ar);
+    let right = 0; for (const n of page.children) if (n !== ar) right = Math.max(right, n.x + n.width);
+    ar.x = right + 256; ar.y = top;
+    R.sections.archive = ar.id;
+  }
+  R.topIds = tops.map(t => t.id);
+  return R;
+}
+
 // Health check: verify every Library key the builder depends on can still be imported in this file.
 async function checkRegistry() {
   const items = [];
@@ -8169,5 +9688,5 @@ async function checkRegistry() {
   return { checked: items.length, failed, tableMissing, headerOutdated };
 }
 
-return { buildScreen, checkRegistry, setProgress: (f) => { PROGRESS = f; } };
+return { buildScreen, buildBatch, buildFromTemplate, buildDeliverable, checkRegistry, setProgress: (f) => { PROGRESS = f; } };
 })();

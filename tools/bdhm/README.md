@@ -10,9 +10,39 @@
 2. 開啟 Figma Desktop。
 3. 進入 `Plugins → Development → Import plugin from manifest…`。
 4. 選擇資料夾內的 `manifest.json`。
-5. 之後可從 `Plugins → Development → Backoffice Design Hub Manager v1.3.4` 啟動。
+5. 之後可從 `Plugins → Development → Backoffice Design Hub Manager v1.4.4` 啟動。
 
 插件視窗標題、Development Plugin 名稱與每份 `ai-review-package.json` 的 `generator.version` 都會顯示目前版本。若仍看到沒有版本號的舊名稱，請到 Manage plugins in development 移除舊項目、重新匯入這一版 manifest，並重啟 Figma。
+
+## v1.4.0：從模板生成、交付稿整套 Section、排版整理、對照基底稿
+
+**從模板生成**（「生成畫面」分頁）
+1. 把模板畫面複製到目前檔案（插件不能跨檔讀取），在畫布選取模板（PC／Tablet／Mobile 可一起選）。
+2. 貼上 `"mode": "from-template"` 的 JSON（格式見 `asset-studio-screen-spec.md` v0.9）→「建立畫面」。
+3. 插件為每個狀態、每個裝置複製模板、套用 ops，排成 HM（Light／Dark）。報告列出未產生的狀態與原因、QA 結果；有基底指紋時另列對照結果。
+
+**交付稿整套 Section**
+1. 選取要交付的畫面，或直接選取從模板生成的 HM Section。
+2. 貼上 `"mode": "deliverable"` 的 JSON →「建立畫面」。
+3. 產出 HM、User Flows/Story、元件、畫面內容組件、userstory、快捷導覽，舊版移入 `_封存--`。
+
+**對照基底稿**（「生成畫面」分頁下方）：在基底檔選取基底畫面 →「匯出基底指紋」；回到目標檔選取畫面或 HM →「比對」。
+
+**排版整理**（「設計 QA」分頁第 4 張卡）：勾選 Page →「產生計畫」看預計調整的項目 →「執行計畫」→ 看幾何驗證。
+
+## v1.4.0-beta.1：生成畫面整組交付、寫入前比較、指紋索引進度
+
+**生成畫面分頁**
+1. 貼上畫面 JSON（單一畫面或同一功能的狀態陣列，格式見 `asset-studio-screen-spec.md` v0.9）。
+2. 需要 Dark 就保留「同時產生 Dark」（JSON 根層有 `themes` 時以 JSON 為準）。
+3. 按「建立畫面」。插件會在目前頁面最右側（現有內容右邊 256）建立 `HM_<後台>-<頁名>--<日期> 修正`，裡面依排版指南排好 Light／Dark × PC／Tablet／Mobile，每張畫面上方有說明標籤。
+4. 完成後報告顯示：錯誤、自我檢查結果（應為 0）、警告（例如「共用層代用」）與 Instance 統計；「複製報告 JSON」可直接貼給 Claude。
+5. 手動調整後，選取 HM Section 按「對選取的 Section 重跑自我檢查」。
+- 表格預設用 Hub `report-column-header`／`report-identifier-and-value`（12px）。`component.ref` 的候選元件若已收錄進 Hub，會自動改用 Hub，前提是 Hub 那一頁已加入指紋索引。
+
+**寫入前比較**：Hub 的「套用整理」「套用 aiUsage」「正式核准」都只寫有變更的節點，完成時顯示「實際寫入 N 個節點／跳過 M 個未變更」。同一份 Review 再套一次應為寫入 0，Publish 清單不會多出假的變更。
+
+**Hub 指紋索引**：第 1 張卡顯示每個 Page 的元件數與建立時間；建立時有逐筆進度與「取消」；結構沒變會先詢問是否重建；60 秒沒有進度會警告。
 
 ## v1.1.34：設計 QA、Page 複選
 
