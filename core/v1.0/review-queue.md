@@ -61,7 +61,7 @@
 ### RQ-2026-12-03-08：「建立 Hub 指紋索引」看不出進度與結果
 
 - 嚴重度：Medium
-- 狀態：待插件修正（併入 v1.4.0，`tools/bdhm/SPEC-v1.4.0.md` §10）
+- 狀態：已在插件 v1.4.4 修正（2026-12-07，`handoff/2026-12-07-bdhm-v1.4/PLUGIN-v1.4.0-REPORT.md`）；Daigu 已實測營運總覽生成（錯誤 0、QA 0）
 - 現象（v1.3.4，Hub 的 04_功能元件頁）：
   1. 按下建立後，畫面只顯示「建立中…」，停在 1/1 好幾分鐘都沒有進度，看不出是還在跑還是卡住；也沒有取消鈕。
   2. 重開插件後，看不出索引到底有沒有建好、涵蓋哪些 Page、什麼時候建的。
@@ -70,7 +70,7 @@
 ### RQ-2026-12-03-07：插件寫入沒有變化的值，造成 Hub 出現大量假「待發布」
 
 - 嚴重度：Medium
-- 狀態：待插件修正（併入 v1.4.0，`tools/bdhm/SPEC-v1.4.0.md` §9）
+- 狀態：已在插件 v1.4.4 修正（2026-12-07，`handoff/2026-12-07-bdhm-v1.4/PLUGIN-v1.4.0-REPORT.md`）；Daigu 已實測營運總覽生成（錯誤 0、QA 0）
 - 現象：Hub 發布視窗累積 236 筆 Modified，大多不是本次修改。抽樣 8 筆比對已發布版本：7 筆完全相同，`review-dialog-data-cell` 只有寬度 255→256。
 - 根因：`code.js` 在套用整理、補功能說明、套用 AI 使用資格、核准 Family 時，沒有先和現值比較，就直接重寫 `node.description` 和 pluginData（已確認，例如 3745 行、5160～5205 行）；增量排版也可能對沒有變動的 Component Set 做 resize 或 layout。Figma 只要寫入就會把元件標成已修改。
 - 暫時處理：Daigu 先只發布本批 5 個元件；其餘約 228 筆經抽樣確認沒有實質差異，可以一次發布清空。插件修好之前，做批次核准或套用 AI 使用資格前，一律先搜尋縮小範圍。
@@ -78,7 +78,7 @@
 ### RQ-2026-12-03-05：插件「生成畫面」未依最新規則（Dark、表格 12px、規格未定預設）
 
 - 嚴重度：High
-- 狀態：待處理（併入插件 v1.4.0，`tools/bdhm/SPEC-v1.4.0.md` §8）
+- 狀態：已在插件 v1.4.4 修正（2026-12-07，`handoff/2026-12-07-bdhm-v1.4/PLUGIN-v1.4.0-REPORT.md`）；Daigu 已實測營運總覽生成（錯誤 0、QA 0）
 - 影響範圍：BDHM v1.3.4「生成畫面」與 `asset-studio-screen-spec.md` v0.8。營運總覽這次因此改用 MCP 直接補畫面，插件 JSON 只留紀錄。
 - 問題與要改的事：
   1. **不支援 Dark**：只產 Light。要能一次產 Light／Dark（Dark 用 Color Mode 變數模式 Dark，設在畫面框上，不設在說明標籤上），排法照 canvas-layout-guidelines（裝置 Section 內距 100、裝置間距 36、Light／Dark 128）。遮罩 Light `Black/black-alpha-30`、Dark `Black/black-alpha-60`。

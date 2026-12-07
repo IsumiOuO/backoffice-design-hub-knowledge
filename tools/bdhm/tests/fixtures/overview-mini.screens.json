@@ -1,0 +1,22 @@
+[
+  { "name": "營運總覽 — 今日", "label": "今日", "page": "platform.overview", "devices": ["pc", "mobile"], "themes": ["light", "dark"],
+    "shell": { "type": "platform-backend" },
+    "children": [ { "type": "card", "direction": "column", "children": [
+      { "type": "text", "text": "營運總覽供營運觀察，正式對帳以對帳月報為準", "style": "caption" },
+      { "type": "block", "name": "營運概況", "children": [
+        { "type": "text", "text": "營運概況", "style": "section-title" },
+        { "type": "row", "stack": ["mobile"], "children": [
+          { "type": "component", "ref": "overview-kpi-card（候選）", "variant": { "狀態": "Default" }, "variantByDevice": { "pc": { "裝置": "PC" }, "mobile": { "裝置": "Mobile" } }, "width": { "pc": 280, "mobile": "fill" } } ] } ] },
+      { "type": "block", "name": "站點表現", "children": [
+        { "type": "text", "text": "站點表現", "style": "section-title" },
+        { "type": "table", "name": "站點表格", "minColWidth": 72, "columns": [
+          { "key": "site", "title": "站點", "kind": "text" }, { "key": "amt", "title": "交易總額", "kind": "number" },
+          { "key": "cnt", "title": "交易筆數", "kind": "number" }, { "key": "avg", "title": "平均單筆", "kind": "number" } ],
+          "rows": [ { "site": "站點 A", "amt": "58,188.00", "cnt": "1,455", "avg": "" }, { "site": "站點 B", "amt": "53,712.00", "cnt": "1,339", "avg": "40.11" } ] } ] } ] } ] },
+  { "name": "營運總覽 — 無交易", "label": "無交易", "labelShort": { "mobile": "空" }, "page": "platform.overview", "devices": ["pc", "mobile"],
+    "shell": { "type": "platform-backend" },
+    "children": [ { "type": "card", "direction": "column", "children": [
+      { "type": "block", "name": "站點表現", "children": [
+        { "type": "text", "text": "站點表現", "style": "section-title" },
+        { "type": "table", "name": "站點表格", "emptyRow": true, "columns": [ { "key": "site", "title": "站點", "kind": "text" } ], "rows": [] } ] } ] } ] }
+]

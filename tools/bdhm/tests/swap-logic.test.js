@@ -135,14 +135,37 @@ function last(type) { const m = [...posted].reverse().find((x) => x.type === typ
   sandbox.figma.fileKey = 'hub-file';
   sandbox.figma.currentPage = hubPage;
   await buildHubSwapIndex('page');
-  await buildHubSwapIndex('page'); // 同一頁重按應覆蓋，不重複累加
+  // v1.4.0（RQ-2026-12-03-08）：逐筆進度、完成統計、每頁建立時間
+  const prog = posted.filter((m) => m.type === 'hub-swap-index-progress');
+  assert(prog.length >= 3 && prog[prog.length - 1].total === 3, `應逐筆回報進度（已處理 x／y），實際 ${JSON.stringify(prog.slice(-1))}`);
+  assert(prog.some((m) => /Button/.test(m.current)), '進度應帶目前處理的元件名稱');
+  let first = last('hub-swap-index-built');
+  assert(first.added === 3 && first.updated === 0 && typeof first.elapsed === 'number', `完成時應回報加入／更新／耗時：${JSON.stringify(first)}`);
+  assert(first.pageMeta && first.pageMeta['04_功能元件 / Feature Components'] && first.pageMeta['04_功能元件 / Feature Components'].builtAt, '索引摘要應包含每頁最後建立時間');
+  const builtCount = posted.filter((m) => m.type === 'hub-swap-index-built').length;
+  await buildHubSwapIndex('page'); // 結構沒變：只提示「已是最新」，不重建
+  assert(last('hub-swap-index-uptodate').pages[0].count === 3, '結構沒變時應提示索引已是最新');
+  assert(posted.filter((m) => m.type === 'hub-swap-index-built').length === builtCount, '已是最新時不應重建');
+  await buildHubSwapIndex('page', true); // 使用者確認後強制重建：同一頁覆蓋，不重複累加
   let built = last('hub-swap-index-built');
-  assert(built.count === 3 && built.variants === 5, `Hub 指紋索引數量不正確：${JSON.stringify(built)}`);
+  assert(built.count === 3 && built.variants === 5 && built.added === 0 && built.updated === 3, `Hub 指紋索引數量不正確：${JSON.stringify(built)}`);
   hubPage2.loadAsync = async () => {};
   sandbox.figma.currentPage = hubPage2;
   await buildHubSwapIndex('page');
   built = last('hub-swap-index-built');
   assert(built.count === 4 && built.added === 1 && Object.keys(built.pages).length === 2, `切頁後應逐頁累加：${JSON.stringify(built)}`);
+  // v1.4.1：用 MCP 收錄、沒有 pluginData 的元件，canonicalId 從名稱「[…]」讀；兩者都沒有的列為「沒有 canonicalId」，Page 仍要列出
+  const hubPage7 = makePage('04_功能元件 / Feature Components · 分頁 7');
+  hubPage7.appendChild(makeSet('[cross-site-test-dialog] 測試彈窗 / Test Dialog', [{ name: '裝置=PC', extra: '分頁7 專用' }], { key: 'hub-p7' }));
+  hubPage7.appendChild(makeSet('沒有編號的元件', [{ name: 'Type=A', extra: '無編號' }], { key: 'hub-p7-noid' }));
+  sandbox.figma.root = { name: 'Core Components Hub', children: [hubPage, hubPage2, hubPage7] };
+  sandbox.figma.currentPage = hubPage7;
+  await buildHubSwapIndex('page');
+  built = last('hub-swap-index-built');
+  const m7 = built.pageMeta['04_功能元件 / Feature Components · 分頁 7'];
+  assert(built.added === 1 && m7.count === 1 && m7.fromName === 1 && m7.missing === 1 && m7.candidates === 2, `沒有 pluginData 時應從名稱讀 canonicalId，並回報缺少的數量：${JSON.stringify(m7)}`);
+  sandbox.figma.root = { name: 'Core Components Hub', children: [hubPage, hubPage2] };
+  sandbox.figma.currentPage = hubPage2;
 
   // --- 交付稿 -------------------------------------------------------------------------
   const compPage = makePage('Components');
