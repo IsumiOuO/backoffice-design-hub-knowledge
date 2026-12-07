@@ -811,7 +811,7 @@ const testResolveUniqueCanonicalIdsDisambiguatesSameViewportState = (async funct
     assert(records[0].figmaUrl.includes('test-file-key') && records[0].figmaUrl.includes('set-filter'), '每筆資產應自動產生可定位的 Figma URL');
 
     const manifest = buildHubManifest(records);
-    assert(manifest.fileKey === 'test-file-key' && manifest.pluginVersion === '1.4.11', 'Hub manifest 應帶入 fileKey 與插件版本');
+    assert(manifest.fileKey === 'test-file-key' && manifest.pluginVersion === '1.4.12', 'Hub manifest 應帶入 fileKey 與插件版本');
     assert(manifest.libraryReadiness.keyedComponents === 2 && manifest.libraryReadiness.publishStatusChecked === false, 'Library readiness 應統計 Key 並明確標示未檢查發布狀態');
     assert(manifest.modules[0].families[0].variants.every((item) => item.componentKey || item.componentSetKey), '模組 Family variants 也應保留 Library Key，避免跨檔總索引遺失調用資料');
 

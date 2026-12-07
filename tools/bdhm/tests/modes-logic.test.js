@@ -233,6 +233,7 @@ const spec = {
   const D = await SB.buildDeliverable({ mode: 'deliverable', backend: 'system', feature: '系統帳號-角色管理列表', date: '2026/12/07', screens: { selection: true }, dark: true,
     userstory: [{ h: '角色管理列表' }, { p: '管理員可以檢視角色。' }], flows: [{ title: '點操作 → 權限概況', result: '操作 → 顯示權限概況' }] }, page, { selection: [hm] });
   assert(D.errors.length === 0, '交付稿：沒有錯誤');
+  assert(D.hmId === D.sections.hm, '交付稿 v1.4.12：回傳 hmId，跑完自動 QA');
   const hm2 = registry.get(D.sections.hm);
   assert(hm2.name === 'HM_系統後台-系統帳號-角色管理列表--2026/12/07 修正' && hm2.children.length === 4, '交付稿：HM 命名照手做稿、Light／Dark 兩列');
   const darkScr = hm2.children[2].children[0].children[0].children[1];
@@ -278,5 +279,54 @@ const spec = {
   const again = await planLayout([page.id]);
   assert(!again.moves.some((m) => [H.id, lp.id, lm.id, dp.id, dm.id].includes(m.id)), '排版：整理後再算一次計畫，HM 內 0 項');
   assert(rep.written > 0 && rep.geometry, `排版：回報寫入／跳過與幾何驗證（${rep.writeSummary}）`);
+  // v1.4.12：功能頁頂層照標準頁排成一列：userstory → HM → User Flows → 元件 → 畫面內容組件，間距 128、頂部對齊
+  const pg = new Node('PAGE', 'Key Screens 測試'); pg.loadAsync = async () => {};
+  const mkT = (nm, x, y, w, h) => { const s2 = new Node('SECTION', nm); pg.appendChild(s2); s2.x = x; s2.y = y; s2.width = w; s2.height = h; return s2; };
+  const hA = mkT('HM_系統後台-甲--2026/12/02 修正', 0, 6300, 7116, 9168), hB = mkT('HM_系統後台-乙--2026/12/02 修正', 7264, 6320, 3000, 30000);
+  const uF = mkT('User Flows/Story-甲', 0, 15724, 2600, 1948), cP = mkT('畫面內容組件', 0, 17928, 3000, 2000), eL = mkT('元件--甲--Light', 0, 20184, 2000, 2000), uS = mkT('📌 userstory 系統後台 - 甲', 0, 22440, 1400, 1168);
+  const aR = mkT('_封存--舊', 12000, 6300, 3000, 3000);
+  aR.visible = false;   // 隱藏的封存也要避開
+  const p3 = await planLayout([pg.id]);
+  const at = (n) => { const m = p3.moves.find((mv) => mv.id === n.id && mv.kind === 'section'); return m ? m.to : { x: n.x, y: n.y }; };
+  const seq = [uS, hA, hB, uF, eL, cP];
+  assert(seq.every((n, k) => at(n).y === 6300 && (k === 0 || at(n).x === at(seq[k - 1]).x + seq[k - 1].width + 128)), '排版 v1.4.12：頂層排成一列（userstory → HM → User Flows → 元件 → 畫面內容組件），間距 128、頂部對齊');
+  assert(at(aR).x === at(cP).x + cP.width + 256 && at(aR).y === 6300, '排版 v1.4.12：和新排列重疊的 _封存-- 移到最右側 256');
+  assert(!p3.unknown.some((u) => /重疊/.test(u.note)), '排版 v1.4.12：排完沒有重疊');
+  // v1.4.12：多功能頁（每列都有 HM）每個功能一列，各列各自排，不把不同功能混成一列
+  const pg2 = new Node('PAGE', 'Key Screens 多功能'); pg2.loadAsync = async () => {};
+  const mk2 = (nm, x, y, w, h) => { const s2 = new Node('SECTION', nm); pg2.appendChild(s2); s2.x = x; s2.y = y; s2.width = w; s2.height = h; return s2; };
+  const a1 = mk2('HM_系統後台-甲--2026/12/02 修正', 15116, 9344, 10082, 2960), a2 = mk2('User Flows/Story-甲', 25198, 9344, 1936, 1072), a3 = mk2('其他狀態呈現', 27534, 9344, 2000, 2254), a4 = mk2('元件', 29734, 9344, 3596, 3836);
+  const b1 = mk2('HM_系統後台-乙--2026/12/02 修正', 15116, 13980, 6560, 7700), b2 = mk2('畫面內容組件', 25127, 13980, 6644, 13320), b3 = mk2('User Flows/Story-乙', 21676, 13980, 1136, 1296);
+  const c1 = mk2('HM_系統後台-丙--2026/12/02 新增', 15116, 50234, 16908, 32608), c2 = mk2('📌 userstory 系統後台 - 丙', 35310, 49934, 1400, 960);
+  const p6 = await planLayout([pg2.id]);
+  const at2 = (n) => { const m = p6.moves.find((mv) => mv.id === n.id && mv.kind === 'section'); return m ? m.to : { x: n.x, y: n.y }; };
+  assert([a1, a2, a3, a4].every((n) => at2(n).y === 9344) && at2(a2).x === 15116 + 10082 + 128 && at2(a3).x === at2(a2).x + 1936 + 128 && at2(a4).x === at2(a3).x + 2000 + 128, '排版 v1.4.12：多功能頁第一列 HM → User Flows → 其他狀態呈現 → 元件，間距 128');
+  assert([b1, b2, b3].every((n) => at2(n).y === 13980) && at2(b3).x === 15116 + 6560 + 128 && at2(b2).x === at2(b3).x + 1136 + 128, '排版 v1.4.12：第二列各自排，不和第一列混在一起');
+  assert(at2(c2).x === 15116 && at2(c2).y === 49934 && at2(c1).x === 15116 + 1400 + 128 && at2(c1).y === 49934, '排版 v1.4.12：第三列 userstory 在最左、頂部對齊');
+  assert(!p6.unknown.length, '排版 v1.4.12：其他狀態呈現是標準頂層，不列人工確認');
+  // v1.4.12：畫面內容組件 Light／Dark 左右排列時保留
+  const CC = new Node('SECTION', '畫面內容組件'); page.appendChild(CC); CC.x = 300000; CC.y = 0; CC.width = 5000; CC.height = 2000;
+  const mkS = (nm, x, y, w, h) => { const s2 = new Node('SECTION', nm); CC.appendChild(s2); s2.x = x; s2.y = y; s2.width = w; s2.height = h; return s2; };
+  const aL = mkS('操作選單--Light', 100, 100, 930, 506), aD = mkS('操作選單--Dark', 1158, 100, 930, 506);
+  const bL = mkS('權限概況--Light', 100, 734, 2832, 1000), bD = mkS('權限概況--Dark', 3000, 734, 2832, 1000);
+  const p4 = await planLayout([page.id]);
+  assert(!p4.moves.some((m) => m.id === aD.id) && p4.moves.some((m) => m.id === bD.id && m.to.x === 100 + 2832 + 128 && m.to.y === 734), '排版 v1.4.12：畫面內容組件 Dark 在 Light 右側時保留左右排列（間距 128）');
+  CC.remove();
+  // v1.4.12：Light 區塊在上、Dark 區塊在下（整塊對應）時保留，不改成每組各自上下
+  const EL = new Node('SECTION', '元件'); page.appendChild(EL); EL.x = 500000; EL.y = 0; EL.width = 3596; EL.height = 3836;
+  const mkE = (nm, x, y, w, h) => { const s2 = new Node('SECTION', nm); EL.appendChild(s2); s2.x = x; s2.y = y; s2.width = w; s2.height = h; return s2; };
+  mkE('詳細--Light', 2699, 100, 797, 1240); const tL = mkE('表格--Light', 100, 100, 2563, 1030); mkE('篩選--Light', 100, 1166, 2062, 688);
+  const dD = mkE('詳細--Dark', 2699, 1982, 797, 1240), tD = mkE('表格--Dark', 100, 1982, 2563, 1030), fD = mkE('篩選--Dark', 100, 3048, 2062, 688);
+  const p7 = await planLayout([page.id]);
+  assert(![dD, tD, fD].some((n) => p7.moves.some((m) => m.id === n.id)), '排版 v1.4.12：Light 區塊在上、Dark 區塊在下時保留整塊對應（不疊在一起）');
+  EL.remove();
+  // v1.4.12：同一個 Section 混用（多組左右並排＋最後一組上下）時逐組保留
+  const MX = new Node('SECTION', '畫面內容組件'); page.appendChild(MX); MX.x = 600000; MX.y = 0; MX.width = 8000; MX.height = 3600;
+  const mkM = (nm, x, y, w, h) => { const s2 = new Node('SECTION', nm); MX.appendChild(s2); s2.x = x; s2.y = y; s2.width = w; s2.height = h; return s2; };
+  mkM('角色篩選--Light', 100, 100, 2091, 494); const mD1 = mkM('角色篩選--Dark', 2319, 100, 2091, 494);
+  mkM('必填--Light', 100, 722, 4654, 368); const mD2 = mkM('必填--Dark', 100, 1218, 4654, 368);
+  const p8 = await planLayout([page.id]);
+  assert(![mD1, mD2].some((n) => p8.moves.some((m) => m.id === n.id)), '排版 v1.4.12：左右並排與上下混用時逐組保留');
+  MX.remove();
   console.log('✓ v1.4.0 第二批：從模板生成、交付稿、QA 報告、對照基底稿、排版整理');
 })().catch((e) => { console.error(e); process.exit(1); });

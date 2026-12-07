@@ -2086,6 +2086,8 @@ async function collectUsedMains(roots) {
   }
   return [...seen.values()];
 }
+// v1.4.12：「[canonicalId] 中文 / English」→「中文」，和手做稿的子 Section 命名一致
+function shortSetName(n) { return String(n).replace(/（候選）|\(候選\)/g, '').replace(/^\s*\[[^\]]+\]\s*/, '').split(/\s+\/\s+/)[0].trim(); }
 async function buildDeliverable(spec, targetPage, opts) {
   opts = opts || {};
   const page = targetPage || figma.currentPage;
@@ -2134,7 +2136,7 @@ async function buildDeliverable(spec, targetPage, opts) {
   }
   const hmName = 'HM_' + backend + '-' + feature + '--' + date + (suffix ? ' ' + suffix : '');
   const hm = layoutHM(page, hmName, built, darkBuilt, R, false);
-  R.sections.hm = hm.id;
+  R.sections.hm = hm.id; R.hmId = hm.id;   // v1.4.12：交付稿跑完也自動 QA
   const extras = spec.extras || ['user-flows', 'components', 'content-components', 'userstory', 'quick-nav'];
   const tops = [];   // 依序水平排列的頂層 Section
   // 3) userstory（放最左）
@@ -2217,7 +2219,7 @@ async function buildDeliverable(spec, targetPage, opts) {
     }
     for (const [gname, vs] of groups) {
       for (const theme of spec.dark !== false ? ['Light', 'Dark'] : ['Light']) {
-        const sub = figma.createSection(); sub.name = gname.replace(/（候選）|\(候選\)/g, '').trim() + '--' + theme; cc.appendChild(sub);
+        const sub = figma.createSection(); sub.name = shortSetName(gname) + '--' + theme; cc.appendChild(sub);
         const list = [...vs.values()];
         const box = dashedFrame(gname); box.resize(list.reduce((a, d) => a + d.width, 0) + 36 * (list.length - 1) + 40, 100);
         sub.appendChild(box); box.x = 100; box.y = 100;
