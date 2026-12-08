@@ -2229,16 +2229,26 @@ async function buildDeliverable(spec, targetPage, opts) {
       }
     }
     if (!subs.length) R.warnings.push('畫面內容組件：畫面裡沒有彈窗；下拉展開等請另外放');
-    let x = 100; for (let k = 0; k < subs.length; k += 2) { subs[k].x = x; subs[k].y = 100; if (subs[k + 1]) { subs[k + 1].x = x; subs[k + 1].y = 100 + subs[k].height + 128; } x += Math.max(subs[k].width, subs[k + 1] ? subs[k + 1].width : 0) + 36; }
+    // v1.4.13：Light 一列（間距 36）、Dark 一列在 Light 區塊下方 128，同組 Dark 對齊自己的 Light（排版整理的「上下整塊」）
+    const lSubs = subs.filter((x2) => /--Light$/.test(x2.name)), dSubs = subs.filter((x2) => /--Dark$/.test(x2.name));
+    const lMaxH = lSubs.length ? Math.max(...lSubs.map((x2) => x2.height)) : 0;
+    let x = 100;
+    for (const l of lSubs) {
+      const d = dSubs.find((x2) => x2.name === l.name.replace(/--Light$/, '--Dark'));
+      l.x = x; l.y = 100;
+      if (d) { d.x = x; d.y = 100 + lMaxH + 128; }
+      x += Math.max(l.width, d ? d.width : 0) + 36;
+    }
     fitSection(cc);
     tops.push(cc); R.sections.contentComponents = cc.id;
   }
-  // 頂層排列：獨立群組間距 256、頂部對齊；放在頁面現有內容右邊
+  // 頂層排列：同一功能 128、頂部對齊；整組放在頁面現有內容右邊 256（不同功能之間）
   let pageRight = 0, pageTop = null;
   const mine = new Set(tops);
-  for (const n of page.children) if (!mine.has(n) && !/^_封存--/.test(n.name)) { pageRight = Math.max(pageRight, n.x + n.width); pageTop = pageTop === null ? n.y : Math.min(pageTop, n.y); }
+  // v1.4.13：右界也要算進既有的 _封存--（含隱藏），否則新 Section 會壓在舊封存上；頂端仍以非封存內容為準；本次要移入封存的節點不算
+  for (const n of page.children) if (!mine.has(n) && !archive.includes(n.id)) { pageRight = Math.max(pageRight, n.x + n.width); if (!/^_封存--/.test(n.name)) pageTop = pageTop === null ? n.y : Math.min(pageTop, n.y); }
   let x = pageRight ? pageRight + 256 : 0; const top = pageTop || 0;
-  for (const t of tops) { t.x = x; t.y = top; x += t.width + 256; }
+  for (const t of tops) { t.x = x; t.y = top; x += t.width + 128; }   // v1.4.13：同一功能的頂層 128（和排版整理、標準頁一致）；與既有內容之間 256
   // 7) 快捷導覽：沿用同檔既有的快捷導覽（複製一份改連結）；沒有就建 auto layout 文字連結
   if (extras.includes('quick-nav')) {
     const links = tops.map(t => ({ name: t.name.replace(/^📌 /, ''), id: t.id }));

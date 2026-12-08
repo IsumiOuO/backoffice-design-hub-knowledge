@@ -108,6 +108,12 @@
 6. 快捷導覽：auto layout，用 Core「快捷導覽」元件；每項文字 `hyperlink={type:'NODE', value:<本頁 Section id>}`；放在所有 Section 上方。
 7. `archive`：舊 Section 移入 `_封存--<說明>`，放到頁面最右側。
 
+排列（v1.4.13 修訂，Daigu 2026-12-07）：
+- 頂層由左到右 `📌 userstory` → `HM_` → `User Flows/Story` → `元件` → `畫面內容組件`，彼此間距 **128**、頂部對齊，和排版整理（§4-1）與標準頁「跨站賠付報表」一致。
+- **256** 只用在：整組與頁面既有內容（不同功能）之間、`_封存--` 與左側內容之間、快捷導覽與下方 Section 之間。
+- `畫面內容組件` 內：Light 子 Section 一列（間距 36），Dark 子 Section 在 Light 區塊下方 128，每組 Dark 對齊自己的 Light。
+- 驗收：交付稿產出後再跑排版整理應為 0 項。
+
 ## 4. 排版規則（依 `policies/v1.0/canvas-layout-guidelines.md`）
 
 畫布排版一律依《Backoffice Canvas Layout Guidelines v1.0》（智庫 `policies/v1.0/canvas-layout-guidelines.md`）；本節只列插件實作要用到的數值，衝突時以該文件為準。產生前仍先量同頁手做 Section（`reference`），手做稿有明確規律的例外（例：80 內距、60／63／111 特殊間距）照抄。

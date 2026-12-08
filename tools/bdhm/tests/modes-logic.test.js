@@ -230,6 +230,8 @@ const spec = {
   // ---------- 交付稿 ----------
   const darkSec = new Node('SECTION', 'Dark--PC'); darkSec.modes = { 'col-color': '3876:1' }; page.appendChild(darkSec); darkSec.x = -6000;
   const flowRef = new Node('SECTION', 'User Flows'); const stepTpl = frameN('step', 400, 200, [textN('舊步驟')]); flowRef.appendChild(stepTpl); page.appendChild(flowRef); flowRef.x = -9000;
+  const oldAr = new Node('SECTION', '_封存--上一版'); page.appendChild(oldAr); oldAr.visible = false;
+  oldAr.x = Math.max(...page.children.filter((n) => n !== oldAr).map((n) => n.x + n.width)) + 256; oldAr.y = 0; oldAr.width = 9000; oldAr.height = 7000;
   const D = await SB.buildDeliverable({ mode: 'deliverable', backend: 'system', feature: '系統帳號-角色管理列表', date: '2026/12/07', screens: { selection: true }, dark: true,
     userstory: [{ h: '角色管理列表' }, { p: '管理員可以檢視角色。' }], flows: [{ title: '點操作 → 權限概況', result: '操作 → 顯示權限概況' }] }, page, { selection: [hm] });
   assert(D.errors.length === 0, '交付稿：沒有錯誤');
@@ -242,7 +244,7 @@ const spec = {
   assert(ar && ar.name.startsWith('_封存--') && ar.children[0] === hm, '交付稿：選取的舊 HM 移入 _封存--');
   const tops = D.topIds.map((id) => registry.get(id));
   assert(tops.map((t) => t.name.replace(/HM_.*/, 'HM')).join('｜') === '📌 userstory 系統後台 - 系統帳號-角色管理列表｜HM｜User Flows/Story-系統帳號-角色管理列表｜元件｜畫面內容組件', '交付稿：頂層順序 userstory → HM → User Flows → 元件 → 畫面內容組件');
-  assert(tops.every((t, k) => k === 0 || t.x === tops[k - 1].x + tops[k - 1].width + 256) && tops.every((t) => t.y === tops[0].y), '交付稿：獨立群組間距 256、頂部對齊');
+  assert(tops.every((t, k) => k === 0 || t.x === tops[k - 1].x + tops[k - 1].width + 128) && tops.every((t) => t.y === tops[0].y), '交付稿 v1.4.13：同一功能頂層間距 128、頂部對齊');
   const uf = registry.get(D.sections.userFlows).children[0];
   assert(uf.name === 'User Flows' && uf.children[0].findOne((n) => n.type === 'TEXT').characters === '點操作 → 權限概況' && uf.children[0].children.length === 3, 'User Flows：複製既有 step、放 PC 與 Mobile 結果畫面');
   const comp = registry.get(D.sections.components);
@@ -253,6 +255,19 @@ const spec = {
   const qn = registry.get(D.sections.quickNav);
   assert(qn.children.length === 5 && qn.children.every((t, k) => t.hyperlink.type === 'NODE' && t.hyperlink.value === tops[k].id) && qn.y + qn.height === tops[0].y - 256, '快捷導覽：連到各 Section、放在上方 256');
 
+  const hitO = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+  assert(!tops.some((t2) => hitO(t2, oldAr)) && tops[0].x >= oldAr.x + oldAr.width + 256, '交付稿 v1.4.13：新 Section 放在既有 _封存--（含隱藏）右側 256，不重疊');
+  // v1.4.13：交付稿產出後立刻跑排版整理，應該 0 項（只看交付稿自己的 Section）
+  {
+    const tmp = new Node('PAGE', 'Key Screens 交付稿驗證'); tmp.loadAsync = async () => {};
+    const mine = [...tops, qn, ar];
+    const back = mine.map((n) => [n, n.parent, n.x, n.y]);
+    for (const n of mine) tmp.appendChild(n);
+    const pz = await planLayout([tmp.id]);
+    const ms = pz.moves.filter((m) => m.kind !== 'operation');
+    assert(ms.length === 0 && pz.unknown.length === 0, `交付稿 v1.4.13：產出後再跑排版整理 0 項（實際 ${ms.length} 項${ms.length ? '：' + ms.slice(0, 4).map((m) => m.name + ' ' + m.kind + ' ' + JSON.stringify(m.to)).join('；') : ''}${pz.unknown.length ? '，人工 ' + pz.unknown.map((u) => u.note).join('；') : ''}）`);
+    for (const [n, par, x0, y0] of back) { par.appendChild(n); n.x = x0; n.y = y0; }
+  }
   // ---------- QA 報告 ----------
   const qa = await qaReport(page, [hm2.id]);
   assert(typeof qa.errors === 'number' && qa.issues.every((x) => x.level), `QA 報告分級（錯誤 ${qa.errors}、全部 ${qa.total}）`);
