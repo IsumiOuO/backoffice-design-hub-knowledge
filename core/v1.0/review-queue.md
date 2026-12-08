@@ -58,6 +58,13 @@
   5. ✅ 82 個元件升級為 approved（2026-11-18，Daigu 確認）：8 個共用模式移到 `03_共用模式`，74 個功能元件移到 `04_功能元件 · 分頁 6`，依 Hub 版型放在各自的 `[canonicalId]` 分區內；`07_候選` 原分區 297:2 已移除。
 - 詳細對照表：Claude 專案文件 `claude/hub-intake-account-2026-11-17.md`。
 
+### RQ-2026-12-08-01：hub-manifest 補 5 個系統角色元件的 nodeId
+
+- 嚴重度：Low
+- 狀態：已完成（2026-12-08）
+- 依據：`handoff/2026-12-08-hub-manifest-nodeid/RQ-2026-12-08-01.md`；Hub `UX9EY190SGnpNiowHlwiUB` 04_功能元件，由新帳號以 Figma MCP 唯讀查得。
+- 修改：`system-role-permission-settings` 462:12474、`role-permission-change-confirm` 462:13530、`role-delete-confirm` 462:13599、`system-role-permission-overview` 462:13628、`system-personal-permission-overview` 451:14337；`assets` 與 `modules` 兩處各 5 筆，`sourceRef.nodeId`（來源交付稿節點）維持空白。
+
 ### RQ-2026-12-03-08：「建立 Hub 指紋索引」看不出進度與結果
 
 - 嚴重度：Medium

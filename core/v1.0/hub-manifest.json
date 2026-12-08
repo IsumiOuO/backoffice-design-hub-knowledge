@@ -28532,7 +28532,7 @@
             {
               "page": "04_功能元件 / Feature Components",
               "section": "Theme Unknown · Device Unknown",
-              "nodeId": "",
+              "nodeId": "451:14337",
               "nodeName": "[system-personal-permission-overview] 系統個人權限概況 / System Personal Permission Overview",
               "schemaVersion": 2,
               "kind": "component",
@@ -28620,7 +28620,7 @@
             {
               "page": "04_功能元件 / Feature Components",
               "section": "Theme Unknown · Device Unknown",
-              "nodeId": "",
+              "nodeId": "462:12474",
               "nodeName": "[system-role-permission-settings] 系統角色權限設定 / System Role Permission Settings",
               "schemaVersion": 2,
               "kind": "component",
@@ -28708,7 +28708,7 @@
             {
               "page": "04_功能元件 / Feature Components",
               "section": "Theme Unknown · Device Unknown",
-              "nodeId": "",
+              "nodeId": "462:13530",
               "nodeName": "[role-permission-change-confirm] 權限變更確認 / Role Permission Change Confirm",
               "schemaVersion": 2,
               "kind": "component",
@@ -28809,7 +28809,7 @@
             {
               "page": "04_功能元件 / Feature Components",
               "section": "Theme Unknown · Device Unknown",
-              "nodeId": "",
+              "nodeId": "462:13599",
               "nodeName": "[role-delete-confirm] 刪除角色確認 / Role Delete Confirm",
               "schemaVersion": 2,
               "kind": "component",
@@ -28893,7 +28893,7 @@
             {
               "page": "04_功能元件 / Feature Components",
               "section": "Theme Unknown · Device Unknown",
-              "nodeId": "",
+              "nodeId": "462:13628",
               "nodeName": "[system-role-permission-overview] 系統角色權限概況 / System Role Permission Overview",
               "schemaVersion": 2,
               "kind": "component",
@@ -128154,7 +128154,7 @@
     {
       "page": "04_功能元件 / Feature Components",
       "section": "Theme Unknown · Device Unknown",
-      "nodeId": "",
+      "nodeId": "451:14337",
       "nodeName": "[system-personal-permission-overview] 系統個人權限概況 / System Personal Permission Overview",
       "schemaVersion": 2,
       "kind": "component",
@@ -128232,7 +128232,7 @@
     {
       "page": "04_功能元件 / Feature Components",
       "section": "Theme Unknown · Device Unknown",
-      "nodeId": "",
+      "nodeId": "462:12474",
       "nodeName": "[system-role-permission-settings] 系統角色權限設定 / System Role Permission Settings",
       "schemaVersion": 2,
       "kind": "component",
@@ -128310,7 +128310,7 @@
     {
       "page": "04_功能元件 / Feature Components",
       "section": "Theme Unknown · Device Unknown",
-      "nodeId": "",
+      "nodeId": "462:13530",
       "nodeName": "[role-permission-change-confirm] 權限變更確認 / Role Permission Change Confirm",
       "schemaVersion": 2,
       "kind": "component",
@@ -128401,7 +128401,7 @@
     {
       "page": "04_功能元件 / Feature Components",
       "section": "Theme Unknown · Device Unknown",
-      "nodeId": "",
+      "nodeId": "462:13599",
       "nodeName": "[role-delete-confirm] 刪除角色確認 / Role Delete Confirm",
       "schemaVersion": 2,
       "kind": "component",
@@ -128475,7 +128475,7 @@
     {
       "page": "04_功能元件 / Feature Components",
       "section": "Theme Unknown · Device Unknown",
-      "nodeId": "",
+      "nodeId": "462:13628",
       "nodeName": "[system-role-permission-overview] 系統角色權限概況 / System Role Permission Overview",
       "schemaVersion": 2,
       "kind": "component",
