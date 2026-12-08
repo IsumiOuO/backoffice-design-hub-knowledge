@@ -58,6 +58,14 @@
   5. ✅ 82 個元件升級為 approved（2026-11-18，Daigu 確認）：8 個共用模式移到 `03_共用模式`，74 個功能元件移到 `04_功能元件 · 分頁 6`，依 Hub 版型放在各自的 `[canonicalId]` 分區內；`07_候選` 原分區 297:2 已移除。
 - 詳細對照表：Claude 專案文件 `claude/hub-intake-account-2026-11-17.md`。
 
+### RQ-2026-12-08-02：hub-manifest 補 5 個系統角色元件的來源節點（sourceRef.nodeId）
+
+- 嚴重度：Low
+- 狀態：已完成（2026-12-08）
+- 依據：`handoff/2026-12-08-hub-manifest-nodeid/RQ-2026-12-08-02.md`；系統帳號 `Jr9k7HAjqWyydr5UQTzO10`，由新帳號以 Figma MCP 唯讀查得。
+- 修改：`sourceRef.nodeId` 填入 10688:33739、10691:90285、10696:196352、10696:216602、10699:314347（`assets` 與 `modules` 各 5 筆）。這些母元件 2026-12-03 換成 Hub 後已移到「_封存--本地候選元件」Section，節點 ID 不變。
+- 備註：`sourceRef.pageName` 仍是收錄時的「Handoff--角色管理列表 Key Screens」，實際所在 Page 為 Key Screens 🔖v0.1.0-20260822／20260821；下次離線匯出時會更新，這次不動。
+
 ### RQ-2026-12-08-01：hub-manifest 補 5 個系統角色元件的 nodeId
 
 - 嚴重度：Low
