@@ -438,7 +438,11 @@ AI 產生畫面時**只輸出這份格式的 JSON**。Figma 外掛 Backoffice De
 | `快捷導覽` | 每個 Section 一個文字連結，放在所有 Section 上方 256 |
 | `_封存--<archiveNote>` | `archive` 列的舊 Section，以及被重新組合的舊 HM，放到頁面最右側 |
 
-頂層由左到右：userstory → HM → User Flows → 元件 → 畫面內容組件。獨立群組間距 256、頂部對齊，放在頁面現有內容右邊。
+頂層由左到右：userstory → HM → User Flows → 元件 → 畫面內容組件，彼此間距 128、頂部對齊（和排版整理、標準頁「跨站賠付報表」一致）。256 只用在：整組和頁面既有內容（不同功能）之間、`_封存--` 與左側內容之間、快捷導覽與下方 Section 之間。
+
+`畫面內容組件` 內：Light 子 Section 排一列（間距 36），Dark 子 Section 排在 Light 區塊下方 128，每組 Dark 對齊自己的 Light。
+
+交付稿產出後再跑「排版整理」應為 0 項（v1.4.13 起）。
 
 ## QA 報告與對照基底稿（v0.9）
 
