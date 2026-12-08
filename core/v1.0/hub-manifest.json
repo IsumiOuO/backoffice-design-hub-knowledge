@@ -28558,7 +28558,7 @@
               "sourceRef": {
                 "fileName": "系統帳號",
                 "pageName": "Handoff--角色管理列表 Key Screens",
-                "nodeId": ""
+                "nodeId": "10699:314347"
               },
               "aliases": [],
               "functionSummary": "系統後台個人設定頁唯讀顯示目前帳號所屬角色的權限：16 個功能頁、58 項權限，可篩選全部／已全部啟用／部分啟用／尚未啟用。",
@@ -28646,7 +28646,7 @@
               "sourceRef": {
                 "fileName": "系統帳號",
                 "pageName": "Handoff--角色管理列表 Key Screens",
-                "nodeId": ""
+                "nodeId": "10688:33739"
               },
               "aliases": [],
               "functionSummary": "系統後台新增／修改角色時勾選功能權限：左側 7 個母選單 16 個功能頁，右側權限卡片逐項勾選（勾選操作連動「查看」），上方顯示總數與儲存狀態。",
@@ -28734,7 +28734,7 @@
               "sourceRef": {
                 "fileName": "系統帳號",
                 "pageName": "Handoff--角色管理列表 Key Screens",
-                "nodeId": ""
+                "nodeId": "10691:90285"
               },
               "aliases": [],
               "functionSummary": "修改共用角色儲存前的確認彈窗：受影響帳號數與會失去編輯或指派能力的管理者；按鈕返回編輯／確認儲存。",
@@ -28835,7 +28835,7 @@
               "sourceRef": {
                 "fileName": "系統帳號",
                 "pageName": "Handoff--角色管理列表 Key Screens",
-                "nodeId": ""
+                "nodeId": "10696:196352"
               },
               "aliases": [],
               "functionSummary": "刪除沒有帳號使用的角色前的再次確認：「確定要刪除角色「<名稱>」？」「刪除後無法復原，角色名稱可再次使用。」；按鈕取消／確認刪除。",
@@ -28919,7 +28919,7 @@
               "sourceRef": {
                 "fileName": "系統帳號",
                 "pageName": "Handoff--角色管理列表 Key Screens",
-                "nodeId": ""
+                "nodeId": "10696:216602"
               },
               "aliases": [],
               "functionSummary": "系統後台角色管理列表「顯示權限概況」時唯讀顯示該角色權限：16 個功能頁、58 項權限，可依啟用狀態篩選。",
@@ -128180,7 +128180,7 @@
       "sourceRef": {
         "fileName": "系統帳號",
         "pageName": "Handoff--角色管理列表 Key Screens",
-        "nodeId": ""
+        "nodeId": "10699:314347"
       },
       "aliases": [],
       "functionSummary": "系統後台個人設定頁唯讀顯示目前帳號所屬角色的權限：16 個功能頁、58 項權限，可篩選全部／已全部啟用／部分啟用／尚未啟用。",
@@ -128258,7 +128258,7 @@
       "sourceRef": {
         "fileName": "系統帳號",
         "pageName": "Handoff--角色管理列表 Key Screens",
-        "nodeId": ""
+        "nodeId": "10688:33739"
       },
       "aliases": [],
       "functionSummary": "系統後台新增／修改角色時勾選功能權限：左側 7 個母選單 16 個功能頁，右側權限卡片逐項勾選（勾選操作連動「查看」），上方顯示總數與儲存狀態。",
@@ -128336,7 +128336,7 @@
       "sourceRef": {
         "fileName": "系統帳號",
         "pageName": "Handoff--角色管理列表 Key Screens",
-        "nodeId": ""
+        "nodeId": "10691:90285"
       },
       "aliases": [],
       "functionSummary": "修改共用角色儲存前的確認彈窗：受影響帳號數與會失去編輯或指派能力的管理者；按鈕返回編輯／確認儲存。",
@@ -128427,7 +128427,7 @@
       "sourceRef": {
         "fileName": "系統帳號",
         "pageName": "Handoff--角色管理列表 Key Screens",
-        "nodeId": ""
+        "nodeId": "10696:196352"
       },
       "aliases": [],
       "functionSummary": "刪除沒有帳號使用的角色前的再次確認：「確定要刪除角色「<名稱>」？」「刪除後無法復原，角色名稱可再次使用。」；按鈕取消／確認刪除。",
@@ -128501,7 +128501,7 @@
       "sourceRef": {
         "fileName": "系統帳號",
         "pageName": "Handoff--角色管理列表 Key Screens",
-        "nodeId": ""
+        "nodeId": "10696:216602"
       },
       "aliases": [],
       "functionSummary": "系統後台角色管理列表「顯示權限概況」時唯讀顯示該角色權限：16 個功能頁、58 項權限，可依啟用狀態篩選。",
