@@ -1,0 +1,310 @@
+{
+  "format": "bdhm-swap-plan",
+  "fileName": "系統帳號 - 帳號管理列表",
+  "fileKey": "Jr9k7HAjqWyydr5UQTzO10",
+  "hubFileName": "Figma MCP 核心元件索引 / Core Components Hub",
+  "createdAt": "2026-12-10T07:29:33.545Z",
+  "activePagePattern": "^(        Key Screens 🔖v0\\.1\\.0-20260821)$",
+  "batchSize": 120,
+  "archiveEmptied": false,
+  "checkNestedVariants": true,
+  "sets": [
+    {
+      "local": "10085:118389",
+      "localName": "修改帳號資訊",
+      "localPage": "        Key Screens 🔖v0.1.0-20260821",
+      "activeInstances": 136,
+      "hubKey": "167e395de7b987e5203e33e3cc0faa97e5712f44",
+      "hubName": "[edit-account-information] 修改帳號資訊 / Edit Account Information",
+      "canonicalId": "edit-account-information",
+      "matchedVariants": "30/30",
+      "how": "fingerprint"
+    },
+    {
+      "local": "10090:123349",
+      "localName": "建立帳號資訊",
+      "localPage": "        Key Screens 🔖v0.1.0-20260821",
+      "activeInstances": 78,
+      "hubKey": "a5ba9aa29d5191349b74da32f6b33e4abd854a0e",
+      "hubName": "[create-account-information] 建立帳號資訊 / Create Account Information",
+      "canonicalId": "create-account-information",
+      "matchedVariants": "24/24",
+      "how": "fingerprint"
+    },
+    {
+      "local": "10254:32637",
+      "localName": "帳號啟用狀態--修改密碼--按鈕",
+      "localPage": "        Key Screens 🔖v0.1.0-20260821",
+      "activeInstances": 16,
+      "hubKey": "d0a7ab06e1c289999ead26759980ae1e38930db7",
+      "hubName": "[account-password-change-button] 修改密碼按鈕 / Change Password Button",
+      "canonicalId": "account-password-change-button",
+      "matchedVariants": "4/4",
+      "how": "fingerprint"
+    },
+    {
+      "local": "8116:32244",
+      "localName": "數據總覽--PC",
+      "localPage": "        Key Screens 🔖v0.1.0-20260821",
+      "activeInstances": 13,
+      "hubKey": "50ad55988364bdeb21e94b97a3a78afe1aeebfb4",
+      "hubName": "[account-list-toolbar-desktop] 帳號列表工具列－PC / Account List Toolbar Desktop",
+      "canonicalId": "account-list-toolbar-desktop",
+      "matchedVariants": "1/1",
+      "how": "fingerprint"
+    },
+    {
+      "local": "8048:16271",
+      "localName": "操作",
+      "localPage": "        Key Screens 🔖v0.1.0-20260821",
+      "activeInstances": 31,
+      "hubKey": "9fb9adb6bc3afac09f2a3216f81bded4567f3f9f",
+      "hubName": "[account-table-sticky-action-column] 帳號管理列表固定操作欄 / Account Table Sticky Action Column",
+      "canonicalId": "account-table-sticky-action-column",
+      "matchedVariants": "1/1",
+      "how": "manual"
+    },
+    {
+      "local": "10084:102806",
+      "localName": "2FA啟用狀態",
+      "localPage": "        Key Screens 🔖v0.1.0-20260821",
+      "activeInstances": 0,
+      "hubKey": "26da53470b577d1b7dc16cd3b785f84c99b774fb",
+      "hubName": "[two-factor-enabled-status-badge] 2FA 啟用狀態標籤 / 2FA Enabled Status Badge",
+      "canonicalId": "two-factor-enabled-status-badge",
+      "matchedVariants": "2/2",
+      "how": "fingerprint"
+    },
+    {
+      "local": "8049:31845",
+      "localName": "Row",
+      "localPage": "        Key Screens 🔖v0.1.0-20260821",
+      "activeInstances": 0,
+      "hubKey": "b566f811008c72a282e085b47d33efff177c04e3",
+      "hubName": "[order-detail-row] 詳細資訊列 / Order Detail Row",
+      "canonicalId": "order-detail-row",
+      "matchedVariants": "3/3",
+      "how": "sourceRef+fingerprint",
+      "alsoMatches": [
+        "detail-info-row"
+      ]
+    },
+    {
+      "local": "8049:31855",
+      "localName": "內容",
+      "localPage": "        Key Screens 🔖v0.1.0-20260821",
+      "activeInstances": 0,
+      "hubKey": "2aae70e176b80b51c338abfea14694ea41eef38e",
+      "hubName": "[detail-info-content] 詳細資訊內容 / Detail Info Content",
+      "canonicalId": "detail-info-content",
+      "matchedVariants": "17/17",
+      "how": "fingerprint"
+    },
+    {
+      "local": "10084:118172",
+      "localName": "帳號",
+      "localPage": "        Key Screens 🔖v0.1.0-20260821",
+      "activeInstances": 0,
+      "hubKey": "cca853c7994a62fe9da72aec277d052736b067ab",
+      "hubName": "[account-info-field] 帳號資訊欄位 / Account Info Field",
+      "canonicalId": "account-info-field",
+      "matchedVariants": "3/3",
+      "how": "fingerprint"
+    },
+    {
+      "local": "10205:107204",
+      "localName": "帳號啟用狀態",
+      "localPage": "        Key Screens 🔖v0.1.0-20260821",
+      "activeInstances": 0,
+      "hubKey": "5564aef201c1da914dbdbbc215792088575d83a7",
+      "hubName": "[account-enabled-status-filter] 帳號啟用狀態篩選 / Account Enabled Status Filter",
+      "canonicalId": "account-enabled-status-filter",
+      "matchedVariants": "3/3",
+      "how": "fingerprint"
+    },
+    {
+      "local": "10084:101618",
+      "localName": "帳號啟用狀態",
+      "localPage": "        Key Screens 🔖v0.1.0-20260821",
+      "activeInstances": 0,
+      "hubKey": "03844b3c6af7c37f64a0d12978f46fd65ab6dc1a",
+      "hubName": "[account-enabled-status-badge] 帳號啟用狀態標籤 / Account Enabled Status Badge",
+      "canonicalId": "account-enabled-status-badge",
+      "matchedVariants": "2/2",
+      "how": "fingerprint"
+    },
+    {
+      "local": "10090:122821",
+      "localName": "帳號啟用狀態-項目",
+      "localPage": "        Key Screens 🔖v0.1.0-20260821",
+      "activeInstances": 0,
+      "hubKey": "ac26b74e96b9691f2575bfb8bde52b83b3829cb6",
+      "hubName": "[account-status-item] 帳號狀態項目 / Account Status Item",
+      "canonicalId": "account-status-item",
+      "matchedVariants": "1/1",
+      "how": "fingerprint",
+      "alsoMatches": [
+        "key-value-text"
+      ]
+    },
+    {
+      "local": "10090:119418",
+      "localName": "帳號狀態",
+      "localPage": "        Key Screens 🔖v0.1.0-20260821",
+      "activeInstances": 0,
+      "hubKey": "039ec9193b56014f0d7e73e50f41a22ea5881f10",
+      "hubName": "[account-status-summary] 帳號狀態摘要 / Account Status Summary",
+      "canonicalId": "account-status-summary",
+      "matchedVariants": "2/2",
+      "how": "fingerprint"
+    },
+    {
+      "local": "10205:107171",
+      "localName": "按鈕組-篩選器",
+      "localPage": "        Key Screens 🔖v0.1.0-20260821",
+      "activeInstances": 0,
+      "hubKey": "c31297a8eef13179c4c0ed3f0e24c1d4247132f5",
+      "hubName": "[account-filter-toggle-buttons] 篩選器按鈕組 / Filter Toggle Buttons",
+      "canonicalId": "account-filter-toggle-buttons",
+      "matchedVariants": "4/4",
+      "how": "fingerprint",
+      "alsoMatches": [
+        "filter-toggle-button",
+        "filter-toggle-button-group",
+        "report-filter-collapse-button"
+      ]
+    },
+    {
+      "local": "8034:11240",
+      "localName": "操作",
+      "localPage": "        Key Screens 🔖v0.1.0-20260821",
+      "activeInstances": 0,
+      "hubKey": "0cccedb628b795587bcc16e5baadd50471cf0225",
+      "hubName": "[order-action-cell] 操作欄位 / Order Action Cell",
+      "canonicalId": "order-action-cell",
+      "matchedVariants": "1/1",
+      "how": "sourceRef+fingerprint",
+      "alsoMatches": [
+        "account-table-action-item",
+        "event-profit-loss-row-action-menu"
+      ]
+    },
+    {
+      "local": "10254:33209",
+      "localName": "更新使用者密碼",
+      "localPage": "        Key Screens 🔖v0.1.0-20260821",
+      "activeInstances": 0,
+      "hubKey": "e6940914a560f50177ead26cb6e0ece469357eba",
+      "hubName": "[update-user-password] 更新使用者密碼 / Update User Password",
+      "canonicalId": "update-user-password",
+      "matchedVariants": "17/17",
+      "how": "fingerprint"
+    },
+    {
+      "local": "8034:11226",
+      "localName": "編號與數值",
+      "localPage": "        Key Screens 🔖v0.1.0-20260821",
+      "activeInstances": 0,
+      "hubKey": "8084dac26a9f25ab731e4318ffab4189078c006e",
+      "hubName": "[identifier-value-cell] 編號與數值 / Identifier and Value Cell",
+      "canonicalId": "identifier-value-cell",
+      "matchedVariants": "16/16",
+      "how": "sourceRef+fingerprint",
+      "alsoMatches": [
+        "identifier-and-value",
+        "event-identifier-and-value"
+      ]
+    },
+    {
+      "local": "10084:108700",
+      "localName": "身份組",
+      "localPage": "        Key Screens 🔖v0.1.0-20260821",
+      "activeInstances": 0,
+      "hubKey": "a1353605117a2eaaab88d8b6feb80becf86764b1",
+      "hubName": "[role-group-badge] 身份組標籤 / Role Group Badge",
+      "canonicalId": "role-group-badge",
+      "matchedVariants": "3/3",
+      "how": "fingerprint"
+    },
+    {
+      "local": "10205:107211",
+      "localName": "雙重驗證啟用狀態",
+      "localPage": "        Key Screens 🔖v0.1.0-20260821",
+      "activeInstances": 0,
+      "hubKey": "0c3cb5e4a2c274691fd096ba0b6d6c6a32487d63",
+      "hubName": "[two-factor-status-filter] 雙重驗證狀態篩選 / 2FA Status Filter",
+      "canonicalId": "two-factor-status-filter",
+      "matchedVariants": "3/3",
+      "how": "fingerprint"
+    },
+    {
+      "local": "10090:119454",
+      "localName": "雙重驗證狀態",
+      "localPage": "        Key Screens 🔖v0.1.0-20260821",
+      "activeInstances": 0,
+      "hubKey": "17f219a2052feae62aeb55801eca7593e3181b21",
+      "hubName": "[two-factor-status-summary] 雙重驗證狀態摘要 / 2FA Status Summary",
+      "canonicalId": "two-factor-status-summary",
+      "matchedVariants": "2/2",
+      "how": "fingerprint"
+    }
+  ],
+  "review": [
+    {
+      "local": "10085:118217",
+      "localName": "帳號資訊總覽",
+      "localPage": "        Key Screens 🔖v0.1.0-20260821",
+      "activeInstances": 30,
+      "hubKey": "476f9c84d439afee27043752a42ce1fec58a6cf0",
+      "hubName": "[account-overview] 帳號資訊總覽 / Account Overview",
+      "canonicalId": "account-overview",
+      "matchedVariants": "2/6",
+      "how": "partial",
+      "alsoMatches": [
+        "personal-account-overview"
+      ]
+    },
+    {
+      "local": "10205:107153",
+      "localName": "篩選器-帳號狀態--mobile",
+      "localPage": "        Key Screens 🔖v0.1.0-20260821",
+      "activeInstances": 8,
+      "hubKey": "b4151f28ee239c92f0a6b3b0b8017540d40c28a6",
+      "hubName": "[account-status-filter-panel-mobile] 帳號狀態篩選面板－行動版 / Account Status Filter Panel Mobile",
+      "canonicalId": "account-status-filter-panel-mobile",
+      "matchedVariants": "1/2",
+      "how": "partial"
+    },
+    {
+      "local": "10205:107133",
+      "localName": "篩選器-帳號狀態--pc--tablet",
+      "localPage": "        Key Screens 🔖v0.1.0-20260821",
+      "activeInstances": 4,
+      "hubKey": "cda00881a96454acfa315475589b2c9b7984bd58",
+      "hubName": "[account-status-filter-panel-desktop-tablet] 帳號狀態篩選面板－桌面平板 / Account Status Filter Panel Desktop/Tablet",
+      "canonicalId": "account-status-filter-panel-desktop-tablet",
+      "matchedVariants": "1/2",
+      "how": "partial"
+    }
+  ],
+  "unmatched": [
+    {
+      "local": "8034:11366",
+      "localName": "row-帳號管理列表",
+      "localPage": "        Key Screens 🔖v0.1.0-20260821",
+      "activeInstances": 36
+    },
+    {
+      "local": "8034:11696",
+      "localName": "header-帳號管理列表",
+      "localPage": "        Key Screens 🔖v0.1.0-20260821",
+      "activeInstances": 14
+    },
+    {
+      "local": "8061:27389",
+      "localName": "詳細資訊",
+      "localPage": "        Key Screens 🔖v0.1.0-20260821",
+      "activeInstances": 10
+    }
+  ]
+}

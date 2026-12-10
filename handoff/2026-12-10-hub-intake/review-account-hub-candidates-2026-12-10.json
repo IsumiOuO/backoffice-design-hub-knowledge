@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 2,
+  "reviewContext": {
+    "scanId": "scan-bdhm-be79765c",
+    "inventoryDigest": "bdhm-be79765c",
+    "batchId": "full",
+    "batchIndex": 0,
+    "totalBatches": 2
+  },
+  "feature": {
+    "nameZh": "帳號管理列表",
+    "nameEn": "Account Management List",
+    "canonicalId": "account-management-list",
+    "moduleZh": "系統帳號",
+    "moduleEn": "System Account",
+    "pageType": "List",
+    "functionSummary": "系統後台管理後台帳號的列表頁：查詢、篩選帳號，查看帳號資訊，並從列尾操作選單編輯帳號或修改密碼。"
+  },
+  "screens": [
+    {
+      "nodeId": "10948:20179",
+      "action": "skip",
+      "role": "supporting-artifact",
+      "canonicalFamilyId": "account-management-list",
+      "viewport": "unknown",
+      "theme": "unknown",
+      "state": "default",
+      "pageType": "List",
+      "differenceType": "different-screen",
+      "canonicalNodeId": "10948:20179",
+      "confidence": 0.95,
+      "evidence": [
+        "節點是名為「Hub 候選 2026-12-10」的 Section，內容只有三個元件",
+        "縮圖顯示元件展示，不是完整產品畫面"
+      ],
+      "needsHumanReview": false,
+      "reason": "候選元件展示區，不是產品畫面",
+      "functionSummary": "放置準備收錄進 Hub 的帳號管理列表元件（固定操作欄、工具列、修改密碼按鈕）的展示區。"
+    }
+  ],
+  "components": [
+    {
+      "nodeId": "10948:20180",
+      "action": "candidate",
+      "nameZh": "帳號管理列表固定操作欄",
+      "nameEn": "Account Table Sticky Action Column",
+      "canonicalId": "account-table-sticky-action-column",
+      "sourceLayer": "feature",
+      "confidence": 0.9,
+      "evidence": [
+        "由 Hub account-management-table-header 與 account-management-table-row 實例組成，只顯示操作欄",
+        "結構與 Hub event-profit-loss-action-column 相同：表頭＋10 列、預設顯示 3 列、左側陰影",
+        "取代交付稿本地元件「操作」（8048:16271），帳號管理列表與詳細資訊畫面共 18 個實例"
+      ],
+      "needsHumanReview": false,
+      "reason": "Hub 沒有帳號管理列表用的固定操作欄",
+      "functionSummary": "帳號管理列表右側固定不動的操作欄，表格左右捲動時仍顯示每列的三點操作按鈕；依資料列數顯示對應列數。"
+    },
+    {
+      "nodeId": "10948:20745",
+      "action": "candidate",
+      "nameZh": "帳號列表工具列－PC",
+      "nameEn": "Account List Toolbar Desktop",
+      "canonicalId": "account-list-toolbar-desktop",
+      "sourceLayer": "feature",
+      "confidence": 0.88,
+      "evidence": [
+        "內容只有 Hub account-filter-toggle-buttons 實例，間距與底線綁定 Base Spacing 與 base-100 變數",
+        "Hub data-overview-desktop 另含數據欄位與「自訂欄位顯示」，用途不同",
+        "取代交付稿本地元件「數據總覽--PC」（8116:32244）"
+      ],
+      "needsHumanReview": false,
+      "reason": "帳號列表表格上方只放篩選器按鈕的工具列，Hub 沒有同結構元件",
+      "functionSummary": "帳號管理列表 PC 版表格上方的工具列，放置展開／收合左側篩選區的按鈕。"
+    },
+    {
+      "nodeId": "10951:7",
+      "action": "migrate",
+      "nameZh": "修改密碼按鈕",
+      "nameEn": "Change Password Button",
+      "canonicalId": "account-password-change-button",
+      "sourceLayer": "feature",
+      "confidence": 0.9,
+      "evidence": [
+        "Component Set，4 個 variants：按鈕狀態 Default／Hover × 啟用狀態 尚未啟用／已啟用",
+        "內容是 Core Secondary Button（Extra Small）文字「修改密碼」",
+        "Hub update-user-password 內層目前引用交付稿本地的同名元件（key 7d93a88f…），收錄後改指向 Hub"
+      ],
+      "needsHumanReview": false,
+      "reason": "Hub 元件依賴交付稿本地元件，需收進 Hub 成為唯一來源",
+      "functionSummary": "「更新使用者密碼」區塊右側的「修改密碼」按鈕，用於修改帳號資訊、修改密碼與安全性、個人設定頁。"
+    }
+  ],
+  "aliases": [
+    { "canonicalId": "account-table-sticky-action-column", "alias": "操作" },
+    { "canonicalId": "account-list-toolbar-desktop", "alias": "數據總覽--PC" },
+    { "canonicalId": "account-password-change-button", "alias": "帳號啟用狀態--修改密碼--按鈕" }
+  ],
+  "notes": [
+    "三個候選都用 Hub／Core 元件組成，截圖已和交付稿本地版比對一致。"
+  ]
+}

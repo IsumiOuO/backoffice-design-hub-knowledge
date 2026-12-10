@@ -4,7 +4,7 @@
 figma.showUI(__html__, { width: 460, height: 720, themeColors: true });
 
 const PLUGIN_NS = 'bdhm';
-const PLUGIN_VERSION = '1.4.13';
+const PLUGIN_VERSION = '1.5.17';
 const WINDOW_SIZE_KEY = 'bdhm-window-size';
 const SPLIT_PLAN_KEY = 'bdhm-last-split-plan';
 const GLOBAL_CATALOG_KEY = 'bdhm-global-family-catalog-v1';
@@ -358,6 +358,11 @@ figma.ui.onmessage = async (message) => {
         const sel = figma.currentPage.selection.slice();
         if (!sel.length) { send({ type: 'fp-result', error: '請選取要檢查的畫面或整個 HM Section' }); break; }
         send({ type: 'fp-result', report: await compareFingerprint(fp, sel) });
+        break;
+      }
+      case 'template-index': {
+        try { const r = await templateIndex(message.pageIds || [figma.currentPage.id], { thumbs: !!message.thumbs }); send({ type: 'template-index', index: r }); }
+        catch (e) { send({ type: 'template-index', error: String(e && e.message || e) }); }
         break;
       }
       case 'layout-plan': {
@@ -862,25 +867,28 @@ function buildReviewBatches(groups, screens, components) {
 // being scanned) and returns a lightweight index of previously migrated screens/components,
 // so a later scan of a different source page can recognize "this was already organized" and
 // avoid recommending it for migration a second time.
-async function collectHubLibraryIndex(excludePageName) {
+async function collectHubLibraryIndex(excludePageName, opts) {
+  // v1.5.10：掃描 Intake 只需要 canonicalId 衝突檢查，不算組成指紋（每個元件都要走一遍圖層，是變慢的主因）
+  const withFp = !(opts && opts.fingerprint === false);
   const index = [];
   for (const page of figma.root.children) {
     if (!isHubAssetPageName(page.name) || page.name === excludePageName) continue;
     try { await page.loadAsync(); } catch (_) { continue; }
     let children = [];
     try { children = page.children; } catch (_) { continue; }
-    for (const child of children) collectHubIndexNode(child, page.name, index, 0);
+    for (const child of children) collectHubIndexNode(child, page.name, index, 0, withFp);
   }
   return index;
 }
 
-function collectHubIndexNode(node, pageName, index, depth) {
+function collectHubIndexNode(node, pageName, index, depth, withFp) {
   if (depth > 10) return;
+  if (withFp === undefined) withFp = true;
   let meta;
   try { meta = readMetadata(node); } catch (_) { return; }
   if (meta && meta.canonicalId && (meta.kind === 'screen' || meta.kind === 'component')) {
     let fingerprint = '';
-    try { fingerprint = summarizeComposition(node).fingerprint; } catch (_) {}
+    if (withFp) { try { fingerprint = summarizeComposition(node).fingerprint; } catch (_) {} }
     let key = '';
     try { key = (node.type === 'COMPONENT' || node.type === 'COMPONENT_SET') ? (node.key || '') : ''; } catch (_) {}
     index.push({
@@ -900,7 +908,9 @@ function collectHubIndexNode(node, pageName, index, depth) {
   }
   let children = [];
   try { children = 'children' in node ? node.children : []; } catch (_) { return; }
-  for (const child of children) collectHubIndexNode(child, pageName, index, depth + 1);
+  // 實例裡面不會有 Hub 資產，不往下走
+  if (node.type === 'INSTANCE') return;
+  for (const child of children) collectHubIndexNode(child, pageName, index, depth + 1, withFp);
 }
 
 function annotateExistingMatches(items, hubIndex) {
@@ -3055,7 +3065,8 @@ async function scanIntake(scope) {
   // before this batch gets applied — earlier than the canonicalId check at MD-export time,
   // and specifically useful when an Intake batch was migrated from a source page whose
   // components overlap with an earlier page's migration.
-  const hubIndex = await collectHubLibraryIndex();
+  progress('正在核對 Hub 既有的 canonicalId…', 0, 1);
+  const hubIndex = await collectHubLibraryIndex(undefined, { fingerprint: false });
   annotateCanonicalConflicts(enriched, hubIndex);
   send({ type: 'intake-result', items: enriched, summary: summarizeIntake(enriched) });
 }
@@ -4602,8 +4613,34 @@ async function exportKnowledgeBaseFromManifest(importedManifest) {
   if (!Array.isArray(importedManifest.assets) || !importedManifest.assets.length) throw new Error('這份 hub-manifest.json 沒有 assets，無法離線重建智庫。');
   if (importedManifest.assets.length > 50000) throw new Error('這份 manifest 超過 50,000 筆資產，已停止處理以避免插件記憶體不足。');
 
-  const removedEvidenceKeys = countEmbeddedEvidenceKeys(importedManifest.assets);
-  const records = sanitizeKnowledgeRecordsForExport(importedManifest.assets);
+  // v1.5.15：合併「資產總覽 → 掃描目前 Page」存下的逐頁結果（同一個 Hub 檔）。掃過的 Page 以新掃描取代舊記錄，
+  // 新收錄的元件因此能進 manifest；沒掃過的 Page 保留舊 manifest 原樣。仍然不讀畫布。
+  let assets = importedManifest.assets;
+  const merged = [];
+  let staleDropped = 0;
+  try {
+    const stored = await figma.clientStorage.getAsync(DIRECTORY_PAGE_CACHE_KEY);
+    const sameFile = stored && stored.pages && typeof stored.pages === 'object' && (!importedManifest.fileName || stored.fileName === importedManifest.fileName);
+    if (sameFile) {
+      for (const [pageName, pageRecords] of Object.entries(stored.pages)) {
+        if (!Array.isArray(pageRecords) || !pageRecords.length) continue;
+        const before = assets.filter((r) => r && r.page === pageName).length;
+        assets = assets.filter((r) => !r || r.page !== pageName).concat(pageRecords);
+        merged.push({ page: pageName, before, after: pageRecords.length });
+      }
+      // v1.5.16：新掃描已有同一個 canonicalId 或節點的，舊 manifest 裡別頁的記錄是過時的（例：元件已搬頁、舊版移到 99_淘汰），捨棄
+      if (merged.length) {
+        const fresh = new Set(merged.map((m) => m.page));
+        const freshIds = new Set(); const freshNodes = new Set();
+        for (const r of assets) if (r && fresh.has(r.page)) { if (r.canonicalId) freshIds.add(r.canonicalId); if (r.nodeId) freshNodes.add(r.nodeId); }
+        const kept = assets.filter((r) => !r || fresh.has(r.page) || !((r.canonicalId && freshIds.has(r.canonicalId)) || (r.nodeId && freshNodes.has(r.nodeId))));
+        staleDropped = assets.length - kept.length;
+        assets = kept;
+      }
+    }
+  } catch (_) {}
+  const removedEvidenceKeys = countEmbeddedEvidenceKeys(assets);
+  const records = sanitizeKnowledgeRecordsForExport(assets);
   const duplicateCanonicalIds = findDuplicateCanonicalIds(records);
   const audit = auditHubRecords(records);
   const context = {
@@ -4625,6 +4662,8 @@ async function exportKnowledgeBaseFromManifest(importedManifest) {
     audit,
     readiness,
     removedEvidenceKeys,
+    mergedPages: merged,
+    staleDropped,
     protectedFiles: PROTECTED_GOVERNANCE_FILE_NAMES
   });
   figma.notify(`離線索引重建完成：${records.length} 筆資產、${GENERATED_KNOWLEDGE_FILE_NAMES.length} 份機器索引；人工治理文件已保護。`);
@@ -4652,7 +4691,9 @@ async function collectPageAssetRecords(page) {
 }
 
 async function scanCurrentPageAssetIndex() {
-  const records = await collectPageAssetRecords(figma.currentPage);
+  let records = await collectPageAssetRecords(figma.currentPage);
+  // v1.5.15：補 Library Key 與 Variant 名稱（嚴格唯讀，只讀目前頁），離線匯出合併時 manifest 才有可調用的 key
+  try { records = await enrichKnowledgeRecordsWithNativeFigma(records, { progress: false }); } catch (_) {}
   latestAssetIndexRecords = records;
   let stored = await figma.clientStorage.getAsync(DIRECTORY_PAGE_CACHE_KEY) || {};
   if (stored.fileName !== figma.root.name || !stored.pages || typeof stored.pages !== 'object') stored = { fileName: figma.root.name, pages: {}, updatedAt: 0 };
@@ -5852,9 +5893,28 @@ function buildHubManifest(records, exportContext) {
   };
 }
 
+// v1.5.17：元件沒有插件 metadata（例：用 MCP 搬移或重建，MCP 寫不了 pluginData）時，從名稱「[canonicalId] 中文 / English」
+// 與 Description 的「功能說明：…」「sourceLayer: … ｜ status: … ｜ aiUsage: … ｜ family: … ｜ module: …」補出記錄
+function metadataFromDescription(node) {
+  if (!node || !['COMPONENT', 'COMPONENT_SET'].includes(node.type)) return {};
+  if (node.type === 'COMPONENT' && node.parent && node.parent.type === 'COMPONENT_SET') return {};
+  const m = /^\[([a-z0-9][a-z0-9-]*)\]\s*(.+?)(?:\s*\/\s*(.+))?$/.exec(String(node.name || '').trim());
+  const desc = String(node.description || '');
+  if (!m || !/sourceLayer\s*:/.test(desc)) return {};
+  const field = (k) => { const r = new RegExp(k + '\\s*:\\s*([^｜|\\n]+)').exec(desc); return r ? r[1].trim() : ''; };
+  const summary = /功能說明[:：]\s*([^\n]+)/.exec(desc);
+  return {
+    kind: 'component', canonicalId: m[1], canonicalFamilyId: field('family') || m[1],
+    displayNameZh: m[2].trim(), displayNameEn: (m[3] || '').trim(), moduleZh: field('module'),
+    sourceLayer: field('sourceLayer') || 'feature', status: field('status') || 'candidate', aiUsage: field('aiUsage') || 'unassigned',
+    functionSummary: summary ? summary[1].trim() : '', metadataSource: 'description'
+  };
+}
+
 function collectKnowledgeRecords(page, node, records, depth) {
   if (depth > 4) return;
-  const meta = readMetadata(node);
+  let meta = readMetadata(node);
+  if (!meta.kind) meta = metadataFromDescription(node);
   if (meta.kind && !['module-section', 'function-section', 'variant-group', 'component-group', 'migration-pack'].includes(meta.kind) && (meta.canonicalId || meta.kind === 'screen' || meta.kind === 'component')) {
     records.push({ page: page.name, section: node.parent && node.parent.name || '', nodeId: node.id, nodeName: node.name, ...meta });
   }
@@ -6421,6 +6481,7 @@ function swapSetPos(node, q) {
   if (q.lp === 'ABSOLUTE') { try { if (Math.abs(node.x - q.x) > 0.5) node.x = q.x; if (Math.abs(node.y - q.y) > 0.5) node.y = q.y; } catch (_) {} }
 }
 
+function swapVariantValues(name) { return String(name).split(',').map((p) => (p.split('=')[1] || '').trim()).sort().join('|'); }
 async function swapSameResult(ins, snap, checkNested) {
   if (checkNested) {
     for (const [path, name] of Object.entries(snap.mainNames || {})) {
@@ -6428,7 +6489,8 @@ async function swapSameResult(ins, snap, checkNested) {
       const d = swapFind(ins, path);
       if (!d || d.type !== 'INSTANCE' || !d.visible) continue;
       const mc = await d.getMainComponentAsync();
-      if (mc && /=/.test(mc.name) && mc.name !== name) return { ok: false, reason: `內層狀態不同：${d.name} ${name} → ${mc.name}` };
+      // v1.5.10：Hub 收錄時常把屬性改名（例：帳號啟用狀態 → 帳號狀態），值相同就算同一個狀態
+      if (mc && /=/.test(mc.name) && mc.name !== name && swapVariantValues(mc.name) !== swapVariantValues(name)) return { ok: false, reason: `內層狀態不同：${d.name} ${name} → ${mc.name}` };
     }
   }
   if (snap.pos && snap.pos.lp === 'ABSOLUTE' && ins.layoutPositioning !== 'ABSOLUTE') return { ok: false, reason: '絕對定位被改成自動排列' };
@@ -6877,7 +6939,8 @@ async function qaPageRules(page, rules, re, add) {
 async function qaNodeRules(node, ctx, rules, re, add, mainCache) {
   const box = qaBox(node);
   if (node.type === 'TEXT') {
-    if (rules.checkTextStyle && !ctx.inInstance && !ctx.exempt) {
+    // v1.5.10：畫面上方的「說明標籤」是給團隊看的註記，不是產品文字，不檢查 Core 文字樣式
+    if (rules.checkTextStyle && !ctx.inInstance && !ctx.exempt && !(node.parent && node.parent.name === '說明標籤')) {
       const style = node.textStyleId;
       if (style === figma.mixed) add('text-style', 'warn', node, `「${String(node.characters).slice(0, 30)}」混用多種文字樣式，請整段套同一個 Core 樣式。`);
       else if (!style) add('text-style', 'warn', node, `「${String(node.characters).slice(0, 30)}」沒有套 Core 文字樣式。`);
@@ -7133,6 +7196,150 @@ function isScreenWrapper(n) {
 }
 function isDarkScreen(scr) { if (/ — Dark$/.test(scr.name)) return true; let p = scr.parent; while (p && p.type !== 'PAGE') { if (p.type === 'SECTION' && /^Dark--/.test(p.name)) return true; p = p.parent; } return false; }
 function qaScreensIn(sec) { return sec.findAll((n) => n.type === 'FRAME' && isScreenWrapper(n.parent) && n.parent.children[1] === n); }
+// ===== v1.5.1：模板索引（給 Asset Studio「規格轉畫面 JSON」挑模板用） =====
+// 掃描勾選 Page 的 HM_ Section，把每個功能的狀態、版型特徵、用到的元件整理成 JSON；可附第一張 PC 畫面的縮圖。
+// 只讀取，不寫入任何節點。
+function tiSetName(mc) { if (!mc) return ''; return mc.parent && mc.parent.type === 'COMPONENT_SET' ? mc.parent.name : mc.name; }
+function tiHubId(name) { const m = /^\s*\[([a-z0-9-]+)\]/.exec(String(name || '')); return m ? m[1] : null; }
+function tiInsideInstance(n, root) { let p = n.parent; while (p && p !== root) { if (p.type === 'INSTANCE') return true; p = p.parent; } return false; }
+function tiTexts(node, max) { const out = []; try { for (const t of node.findAll((x) => x.type === 'TEXT' && x.visible !== false)) { const c = String(t.characters || '').trim(); if (c && !out.includes(c)) out.push(c); if (out.length >= max) break; } } catch (e) {} return out; }
+// v1.5.10：畫面上看得到的文字（略過側欄、頁首使用者、Footer），讓 AI 寫 texts 時有原文可對
+function tiScreenTexts(scr, max) {
+  const out = [];
+  // v1.5.13：左側篩選區也可能叫 Sidebar，只略過裡面有 navigate 選單的 Sidebar
+  const navSide = new Map();
+  const isNavSidebar = (p) => { if (!navSide.has(p)) navSide.set(p, !!(p.findOne && p.findOne((x) => /^navigate/i.test(x.name)))); return navSide.get(p); };
+  const skip = (t) => { let p = t.parent; while (p && p !== scr) { if (/navigate|footer|user-information/i.test(p.name) || (/sidebar/i.test(p.name) && isNavSidebar(p))) return true; p = p.parent; } return false; };
+  try { for (const t of scr.findAll((x) => x.type === 'TEXT')) {
+    if (!qaVisibleIn(t, scr) || skip(t)) continue;
+    const c = String(t.characters || '').trim(); if (c && c.length <= 60 && !out.includes(c)) out.push(c); if (out.length >= max) break;
+  } } catch (e) {}
+  return out;
+}
+// v1.5.10：資料列元件裡的文字圖層名稱與範例文字（rows 沒有同名屬性時會改同名文字圖層）
+function tiRowLayers(inst) {
+  const out = []; const seen = {};
+  // v1.5.10：和 rows 一樣只算在實例裡看得見的文字圖層（祖先隱藏的不算），序號才會一致
+  try { for (const t of inst.findAll((x) => x.type === 'TEXT')) {
+    if (!qaVisibleIn(t, inst)) continue;
+    const k = t.name; const i = seen[k] = (seen[k] === undefined ? 0 : seen[k] + 1);
+    out.push({ layer: i ? k + '[' + i + ']' : k, text: String(t.characters || '').slice(0, 40) }); if (out.length >= 24) break;
+  } } catch (e) {}
+  return out;
+}
+async function tiScreenFeatures(scr) {
+  const insts = scr.findAllWithCriteria({ types: ['INSTANCE'] }).filter((i) => i.visible !== false && !tiInsideInstance(i, scr));
+  const comps = {}; const hub = new Set(); const f = { sidebar: false, breadcrumb: false, panel: false, filterbar: false, tabs: false, stats: false, table: false, pagination: false, dialog: false, empty: false, chart: false, form: false };
+  let breadcrumb = '', header = [], cardTitle = '';
+  const rowLayers = {};
+  for (const i of insts.slice(0, 400)) {
+    let mc = null; try { mc = await i.getMainComponentAsync(); } catch (e) {}
+    const nm = tiSetName(mc) || i.name; comps[nm] = (comps[nm] || 0) + 1;
+    const h = tiHubId(nm); if (h) hub.add(h);
+    const low = nm.toLowerCase();
+    if (/row|資料列/.test(low) && !rowLayers[h || nm]) rowLayers[h || nm] = tiRowLayers(i);
+    if (/navigate|sidebar|側欄/.test(low)) f.sidebar = true;
+    if (/breadcrumb|麵包屑/.test(low)) { f.breadcrumb = true; if (!breadcrumb) breadcrumb = tiTexts(i, 4).join(' › '); }
+    if (/tab\/item|tab &|分頁籤|-tab\b|tabs/.test(low)) f.tabs = true;
+    if (/stat\/item|統計|metric|summary/.test(low)) f.stats = true;
+    if (/table|表頭|資料列|row|datatable/.test(low)) f.table = true;
+    if (/(header|表頭)/.test(low) && /table|列表|column/.test(low) && !header.length) header = tiTexts(i, 12);
+    if (/pagination|分頁/.test(low) && !/分頁籤/.test(low)) f.pagination = true;
+    if (/filter|篩選|search|搜尋/.test(low)) f.panel = true;
+    if (/dialog|彈窗|outcome|result/.test(low)) f.dialog = true;
+    if (/alert|空狀態|沒有資料|empty/.test(low)) f.empty = true;
+    if (/chart|趨勢|圖表/.test(low)) f.chart = true;
+    if (/input|select|表單|form|step/.test(low)) f.form = true;
+    if (/^header$/.test(low) && !cardTitle) cardTitle = (tiTexts(i, 2)[0] || '');
+  }
+  if (scr.findOne && scr.findOne((n) => /overlay|遮罩/i.test(n.name))) f.dialog = true;
+  const topComps = Object.entries(comps).sort((a, b) => b[1] - a[1]).slice(0, 40).map(([name, count]) => ({ name, count }));
+  return { features: f, breadcrumb, cardTitle, tableHeader: header, hub: [...hub].sort(), components: topComps, rowLayers, texts: tiScreenTexts(scr, 150) };
+}
+function tiSim(a, b) {
+  const n = (x) => String(x || '').replace(/[\s\-－—→>（）()「」:：、，,]/g, '').toLowerCase();
+  const A = n(a), B = n(b); if (!A || !B) return 0; if (A === B) return 2;
+  if (A.includes(B) || B.includes(A)) return 0.8;
+  const bg = (x) => { const o = new Set(); for (let i = 0; i + 1 < x.length; i++) o.add(x.slice(i, i + 2)); return o; };
+  const X = bg(A), Y = bg(B); let k = 0; for (const g of X) if (Y.has(g)) k++;
+  return X.size + Y.size ? (2 * k) / (X.size + Y.size) : 0;
+}
+// 依順序對齊（序列對齊 DP）：每配一對 +0.3＋相似度，跳過不扣分；保持先後順序
+function tiAlign(P, Q) {
+  const m = P.length, n = Q.length, S = [];
+  for (let i = 0; i <= m; i++) { S.push(new Array(n + 1).fill(0)); }
+  for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) S[i][j] = Math.max(S[i - 1][j], S[i][j - 1], S[i - 1][j - 1] + 0.3 + tiSim(P[i - 1].label, Q[j - 1].label));
+  const pairs = []; let i = m, j = n;
+  while (i > 0 && j > 0) {
+    if (Math.abs(S[i][j] - (S[i - 1][j - 1] + 0.3 + tiSim(P[i - 1].label, Q[j - 1].label))) < 1e-9) { pairs.push([i - 1, j - 1]); i--; j--; }
+    else if (S[i][j] === S[i - 1][j]) i--; else j--;
+  }
+  return pairs.reverse();
+}
+function tiAlignStates(perDev) {
+  const order = ['pc', 'tablet', 'mobile'].filter((d) => perDev[d] && perDev[d].length);
+  if (!order.length) return [];
+  const master = order[0];
+  const states = perDev[master].map((x) => ({ label: x.label, labels: { [master]: x.label }, screens: { [master]: x.id } }));
+  for (const d of order.slice(1)) {
+    // 先配完全同名的（不管順序），剩下的再依順序＋相似度對齊
+    const used = new Set(), taken = new Set();
+    perDev[d].forEach((x, b) => { const a = states.findIndex((s, i) => !taken.has(i) && !s.screens[d] && s.label === x.label); if (a >= 0) { states[a].screens[d] = x.id; states[a].labels[d] = x.label; used.add(b); taken.add(a); } });
+    const restA = states.map((s, i) => i).filter((i) => !taken.has(i)), restB = perDev[d].map((x, b) => b).filter((b) => !used.has(b));
+    const pairs = tiAlign(restA.map((i) => states[i]), restB.map((b) => perDev[d][b])).map(([a, b]) => [restA[a], restB[b]]);
+    for (const [a, b] of pairs) { states[a].screens[d] = perDev[d][b].id; states[a].labels[d] = perDev[d][b].label; used.add(b); }
+    // 沒配到的：插在前一個已配對狀態之後
+    perDev[d].forEach((x, b) => {
+      if (used.has(b)) return;
+      let at = states.length;
+      for (let k = b - 1; k >= 0; k--) { const idx = states.findIndex((s) => s.screens[d] === perDev[d][k].id); if (idx >= 0) { at = idx + 1; break; } }
+      if (b === 0) at = 0;
+      states.splice(at, 0, { label: x.label, labels: { [d]: x.label }, screens: { [d]: x.id } });
+    });
+  }
+  return states;
+}
+async function templateIndex(pageIds, opts) {
+  opts = opts || {};
+  const out = { format: 'bdhm-template-index', version: 1, generatedAt: new Date().toISOString(), file: figma.root.name, plugin: PLUGIN_VERSION, templates: [], skipped: [] };
+  for (const pid of pageIds) {
+    const page = await figma.getNodeByIdAsync(pid); if (!page || page.type !== 'PAGE') continue;
+    if (page.loadAsync) await page.loadAsync();
+    const hms = page.children.filter((n) => n.type === 'SECTION' && /^HM_/.test(n.name) && n.visible !== false);
+    for (const hm of hms) {
+      const m = /^HM_(系統後台|平台後台)-(.+?)--(\d{4}\/\d{2}\/\d{2})/.exec(hm.name);
+      const t = { id: hm.id, name: hm.name, page: { id: page.id, name: page.name.trim() }, backend: m ? (m[1] === '系統後台' ? 'system' : 'platform') : '', feature: m ? m[2] : hm.name.replace(/^HM_/, ''), date: m ? m[3] : '', devices: [], dark: false, states: [] };
+      const devSecs = hm.children.filter((c) => c.type === 'SECTION' && /^(Light|Dark)--(PC|Tablet|Mobile)/.test(c.name));
+      t.dark = devSecs.some((d) => /^Dark--/.test(d.name));
+      const lights = devSecs.filter((d) => /^Light--/.test(d.name));
+      if (!lights.length) { out.skipped.push({ id: hm.id, name: hm.name, reason: '沒有 Light--PC／Tablet／Mobile 子 Section' }); continue; }
+      // v1.5.1：各裝置依畫面位置排序，再把 Tablet／Mobile 對齊到 PC（標籤常常是短版，不能只靠同名）
+      const perDev = {};
+      for (const sec of lights) {
+        const dev = sec.name.split('--')[1].toLowerCase(); if (!t.devices.includes(dev)) t.devices.push(dev);
+        const ws = sec.findAll((n) => isScreenWrapper(n)).map((w) => { const b = w.absoluteBoundingBox || { x: w.x, y: w.y }; return { w, x: b.x, y: b.y }; });
+        ws.sort((a, b) => (Math.abs(a.y - b.y) > 40 ? a.y - b.y : a.x - b.x));
+        perDev[dev] = (perDev[dev] || []).concat(ws.map(({ w }) => ({ label: (w.children[0].type === 'TEXT' ? w.children[0].characters : tiTexts(w.children[0], 1)[0]) || w.name, id: w.children[1].id })));
+      }
+      t.states = tiAlignStates(perDev);
+      const first = t.states.find((x) => x.screens.pc) || t.states[0];
+      const scrId = first && (first.screens.pc || first.screens.tablet || first.screens.mobile);
+      const scr = scrId ? await figma.getNodeByIdAsync(scrId) : null;
+      if (scr) {
+        Object.assign(t, await tiScreenFeatures(scr));
+        t.baseScreen = { state: first.label, nodeId: scr.id, width: Math.round(scr.width), height: Math.round(scr.height) };
+        // 各狀態有沒有彈窗：看狀態名稱與畫面裡有沒有遮罩
+        for (const st of t.states) { const n = st.screens.pc || st.screens.tablet || st.screens.mobile; const node = n ? await figma.getNodeByIdAsync(n) : null; st.dialog = !!(node && node.findOne && node.findOne((x) => /overlay|遮罩/i.test(x.name))); if (node && node !== scr) { const base = new Set(t.texts || []); st.texts = tiScreenTexts(node, 80).filter((x) => !base.has(x)).slice(0, 40); } }
+        if (opts.thumbs && scr.exportAsync) {
+          try { const bytes = await scr.exportAsync({ format: 'PNG', constraint: { type: 'WIDTH', value: 480 } }); t.thumbnail = 'data:image/png;base64,' + figma.base64Encode(bytes); } catch (e) { t.thumbnailError = String(e && e.message || e); }
+        }
+      }
+      out.templates.push(t);
+    }
+  }
+  out.summary = `${out.templates.length} 個模板（${pageIds.length} 個 Page）${out.skipped.length ? `，略過 ${out.skipped.length} 個` : ''}`;
+  return out;
+}
 async function qaReport(page, sectionIds, opts) {
   opts = opts || {};
   const base = await qaSelfcheck(page, sectionIds);
@@ -7628,6 +7835,8 @@ const REG = {
     fieldSet: '9c77136fe28d681914f3f93f1df7b57e5afc6011',      // content--dialog（Default/title）
     groupSet: '704b8fe999eb41c2cc92dfe760a8004c78a68a8f',      // item--group（merchant/language）
     outcomeSet: '81a4cf61b8acb33bc341e3cbba1f6402b6907c16',    // outcome--dialog
+    detailRowSet: '997d683af77a9ccca098338a84a5a553aa67e33a',  // Hub [detail-info-row]（位置=上/中/下，外框＋分隔線）
+    detailContentSet: '2aae70e176b80b51c338abfea14694ea41eef38e', // Hub [detail-info-content]（類型／狀態）
     buttonSet: 'e8856fe5c9781bde620526041ff95b1e5696b275',     // secondary button--dialog（type × status）
     overlay: 'b614bc8b6afd8988290c86e77769d231cf1eda24',       // Black/black-alpha-30
     overlayDark: 'a771aea95afb11f5b90f8f5217e1a24e45559511',   // Black/black-alpha-60（Dark 遮罩，比 Light 深）
@@ -8932,8 +9141,51 @@ async function buildOne(spec, targetPage, D, anchorNode, R) {
           place(content, inst(v));
           break;
         }
+        case 'details': {        // v1.5.5：詳細資訊（Hub detail-info-row：有外框與分隔線，同帳號詳細資訊）
+          const set = await impSet(K.detailRowSet, 'detail-info-row（Hub）'); if (!set) break;
+          const items = b.items || [];
+          if (!items.length) { R.errors.push(w2 + '：details 需要 items'); break; }
+          const grp = place(content, frame('V', '詳細資訊', { gap: 0 }), 'fill');
+          const KIND = { text: { '類型': '文字' }, number: { '類型': '數值' }, datetime: { '類型': '時間' }, 'profit+': { '類型': '盈虧-正' }, 'profit-': { '類型': '盈虧-負' }, yes: { '類型': 'Yes' }, no: { '類型': 'No' }, enabled: { '類型': '帳號狀態', '狀態': '已啟用' }, disabled: { '類型': '帳號狀態', '狀態': '已停用' } };
+          for (const [ii, it] of items.entries()) {
+            const pos = items.length === 1 ? '中' : ii === 0 ? '上' : ii === items.length - 1 ? '下' : '中';
+            const v = variant(set, { '位置': pos }); if (!v) { R.errors.push(w2 + '：detail-info-row 沒有 位置=' + pos); break; }
+            const r = inst(v); place(grp, r, 'fill'); R.counts.hub++;
+            const lt = r.findOne(n => n.type === 'TEXT' && n.name === '標題') || r.findOne(n => n.type === 'TEXT');
+            if (lt) await setNestedText(lt, it.label || '');
+            const ci = r.findOne(n => n.type === 'INSTANCE' && /detail-info-content/.test(n.name));
+            if (!ci) continue;
+            const kind = it.kind || 'text';
+            if (!KIND[kind]) R.errors.push(w2 + '.items[' + ii + ']：kind「' + kind + '」不存在，可用：' + Object.keys(KIND).join(', '));
+            else if (kind !== 'text') { try { ci.setProperties(KIND[kind]); } catch (e) { R.warnings.push(w2 + '.items[' + ii + ']：無法切換成 ' + JSON.stringify(KIND[kind])); } }
+            const val = it.value == null || it.value === '' ? '-' : String(it.value);
+            const vis = (n) => { let q = n; while (q && q !== ci) { if (q.visible === false) return false; q = q.parent; } return true; };
+            const texts = ci.findAll(n => n.type === 'TEXT').filter(vis);
+            const setT = async (t, v) => { await loadTextFonts(t); t.characters = v; };
+            if (/^(enabled|disabled|yes|no)$/.test(kind)) { /* variant 自帶文字 */ }
+            else if (kind === 'datetime') {
+              // v1.5.6：時間類型拆成 YYYY - MM - DD 00 : 00 : 00 多個圖層
+              const m = /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2})(?::(\d{2}))?)?/.exec(val);
+              if (!m) { R.warnings.push(w2 + '.items[' + ii + ']：時間格式要 YYYY-MM-DD HH:mm:ss，收到「' + val + '」'); if (texts[0]) await setT(texts[0], val); }
+              else {
+                const parts = [m[4] || '00', m[5] || '00', m[6] || '00']; let pi = 0;
+                for (const t of texts) {
+                  if (t.name === 'YYYY') await setT(t, m[1]); else if (t.name === 'MM') await setT(t, m[2]); else if (t.name === 'DD') await setT(t, m[3]);
+                  else if (t.name === '00' && pi < 3) await setT(t, parts[pi++]);
+                }
+              }
+            } else if (/^(number|profit\+|profit-)$/.test(kind)) {
+              // 數值類型：數值（整數）＋「.」＋數值2（小數）；沒有小數就隱藏小數點與小數
+              const mm = /^[+-]?([\d,]+)(?:\.(\d+))?$/.exec(val.trim());
+              const ti = texts.find(t => t.name === '數值'), td = texts.find(t => t.name === '數值2'), dot = texts.find(t => t.name === '.');
+              if (!mm || !ti) { if (ti || texts[0]) await setT(ti || texts[0], val); }
+              else { await setT(ti, mm[1]); if (mm[2] && td) await setT(td, mm[2]); else { if (td) td.visible = false; if (dot) dot.visible = false; } }
+            } else { const vt = texts[0]; if (vt) await setT(vt, val); }
+          }
+          break;
+        }
         case 'text': { await text(content, b.text || '', 'caption', 'fill'); break; }
-        default: R.errors.push(w2 + '：未知的彈窗內容類型，可用：hint, title, field, options, radio, checkboxes, input, outcome, text');
+        default: R.errors.push(w2 + '：未知的彈窗內容類型，可用：hint, title, field, details, options, radio, checkboxes, input, outcome, text');
       }
     }
 
@@ -9182,6 +9434,17 @@ async function makeDarkCopies(page, built, R, darkModes) {
   }
   return out;
 }
+// v1.5.11：Dark--<裝置> Section 本身也切 Dark 變數模式（QA mode-name 檢查 Section 與上層；只設在畫面框上會被判錯）
+async function markDarkSections(hm, R, darkModes) {
+  for (const sec of hm.children) {
+    if (sec.type !== 'SECTION' || !/^Dark--/.test(sec.name)) continue;
+    if (darkModes && Object.keys(darkModes).length) {
+      for (const [cid, mid] of Object.entries(darkModes)) {
+        try { const col = await figma.variables.getVariableCollectionByIdAsync(cid); if (col) sec.setExplicitVariableModeForCollection(col, mid); } catch (e) { R.errors.push('無法在「' + sec.name + '」套用 Dark 變數模式'); }
+      }
+    } else await setColorMode(sec, 'dark', R);
+  }
+}
 // v1.4.0：依畫布排版指南把「說明標籤＋畫面」包裝框排成 HM Section（§6、§7、§11）
 function layoutHM(page, hmName, built, darkBuilt, R, place) {
   const hm = figma.createSection(); hm.name = hmName; page.appendChild(hm);
@@ -9256,7 +9519,8 @@ async function buildBatch(specs, targetPage, opts) {
   const shellType = first.shell && first.shell.type;
   const backend = shellType === 'platform-backend' ? '平台後台' : '系統後台';
   const hmName = opts.hmName || first.hm || ('HM_' + backend + '-' + pageLabelOf(first) + '--' + todayStamp() + ' 修正');
-  layoutHM(page, hmName, built, darkBuilt, R);
+  const hmNode = layoutHM(page, hmName, built, darkBuilt, R);
+  if (darkBuilt) await markDarkSections(hmNode, R, opts.darkModes);
   R.themes = themes;
   return R;
 }
@@ -9266,6 +9530,7 @@ async function buildBatch(specs, targetPage, opts) {
 // 模板必須在目前檔案；每個裝置各自 clone 一份再套 ops。find 找不到或數量不符就停止該狀態（不猜）。
 const CORE_ALERT_SET = 'c14d68ab37e6633a0165202b3b66edfb5cd382a5';   // Constructor X - Core「Alert」（空狀態）
 function deviceOfWidth(w) { return w >= 1200 ? 'pc' : w >= 600 ? 'tablet' : 'mobile'; }
+function visibleWithin(n, root) { let q = n; while (q && q !== root) { if (q.visible === false) return false; q = q.parent; } return true; }
 function hasInstanceAncestor(n, stop) { let p = n.parent; while (p && p !== stop) { if (p.type === 'INSTANCE') return true; p = p.parent; } return false; }
 function ancestorNamed(n, name, stop) { let p = n.parent; while (p && p !== stop) { if (p.name === name) return true; p = p.parent; } return false; }
 async function mainInfo(inst) {
@@ -9284,6 +9549,19 @@ async function findTargets(root, f, R, where) {
     const hits = f.index != null ? (cur[f.index] ? [cur[f.index]] : []) : cur;
     if (!hits.length) { R.errors.push(where + '：找不到路徑「' + f.path + '」'); return null; }
     if (f.expect != null && hits.length !== f.expect) { R.errors.push(where + '：路徑「' + f.path + '」找到 ' + hits.length + ' 個，預期 ' + f.expect); return null; }
+    return hits;
+  }
+  // v1.5.13：text＝依看得到的文字找（例：「新增角色」）。目標是最近一層名稱含 button／按鈕 的祖先，沒有就是文字本身
+  if (f.text) {
+    const out = [];
+    for (const t of root.findAllWithCriteria({ types: ['TEXT'] })) {
+      if (t.characters !== f.text || !visibleWithin(t, root)) continue;
+      let tgt = t, p = t.parent;
+      while (p && p !== root) { if (/button|按鈕/i.test(p.name)) { tgt = p; break; } p = p.parent; }
+      if (!out.includes(tgt)) out.push(tgt);
+    }
+    const hits = f.index != null ? (out[f.index] ? [out[f.index]] : []) : out;
+    if (!hits.length) { R.errors.push(where + '：找不到文字「' + f.text + '」'); return null; }
     return hits;
   }
   let keys = null;
@@ -9327,7 +9605,21 @@ async function setRowData(row, data, R, where) {
     const named = (nm) => row.findAll(n => n.type === 'TEXT' && n.name === nm);
     const pickVis = (list) => { const v = list.filter(visIn); return v.length ? v : list; };
     const t = mm ? pickVis(named(mm[1]))[Number(mm[2])] : pickVis(named(k))[0];
-    if (t) { await loadTextFonts(t); t.characters = String(v); continue; }
+    if (t) {
+      await loadTextFonts(t); t.characters = String(v);
+      // v1.5.7：填完檢查有沒有被儲存格裁切（模板資料列的欄寬是照原本資料設計的，例：角色的「帳號數量」欄只有 80）
+      try {
+        let c = t.parent; while (c && c !== row && !c.clipsContent) c = c.parent;
+        if (c && c.clipsContent && t.width > c.width + 0.5) {
+          const key = (c.name || '') + '|' + k;
+          if (!R._clipSeen) Object.defineProperty(R, '_clipSeen', { value: new Set(), enumerable: false });
+          if (!R._clipSeen.has(key)) { R._clipSeen.add(key); R.warnings.push(where + '：「' + v + '」被儲存格「' + c.name + '」裁切（文字寬 ' + Math.round(t.width) + '，儲存格 ' + Math.round(c.width) + '）。模板欄寬放不下這種資料，建議在 Hub 新增這個功能專用的資料列，或縮短示意資料'); }
+        }
+      } catch (_) {}
+      continue;
+    }
+    // v1.5.4：要清空的圖層不存在就略過（本來就沒有東西要清）
+    if (v === '' || v === null) { R.warnings.push(where + '：資料列沒有文字圖層「' + k + '」，略過清空'); continue; }
     R.errors.push(where + '：資料列沒有屬性或文字圖層「' + k + '」');
   }
 }
@@ -9352,8 +9644,13 @@ async function runOps(scr, ops, ctx) {
       case 'texts': {
         const scope = op.find ? await findTargets(scr, op.find, R, where) : [scr]; if (!scope) return false;
         let n = 0;
+        // v1.5.3：沒指定 find 時不改側欄（nav 已重建；子字串替換會把「平台角色管理列表」之類的選單項目一起改掉）
+        // v1.5.13：只略過側邊選單。左側篩選區有時也叫 Sidebar，裡面沒有 navigate 選單就照常替換
+        const navSide = new Map();
+        const isNavSidebar = (p) => { if (!navSide.has(p)) navSide.set(p, !!(p.findOne && p.findOne((x) => /^navigate/i.test(x.name)))); return navSide.get(p); };
+        const inNav = (t) => { if (op.find || op.includeNav) return false; let p = t.parent; while (p && p !== scr) { if (/^navigate/i.test(p.name) || (/^Sidebar/i.test(p.name) && isNavSidebar(p))) return true; p = p.parent; } return false; };
         for (const sc of scope) for (const t of (sc.type === 'TEXT' ? [sc] : sc.findAll(x => x.type === 'TEXT'))) {
-          if (!t.visible) continue;
+          if (!t.visible || inNav(t)) continue;
           let s = t.characters, changed = false;
           for (const [from, to] of Object.entries(op.map || {})) if (s.includes(from)) { s = s.split(from).join(to); changed = true; }
           if (changed) { await loadTextFonts(t); t.characters = s; n++; }
@@ -9368,18 +9665,23 @@ async function runOps(scr, ops, ctx) {
       }
       case 'swap': {
         const hits = await findTargets(scr, op.find, R, where); if (!hits) return false;
-        const to = op.to || {};
+        const to = Object.assign({}, op.to || {});
+        // v1.5.9：to.hub＝Hub canonicalId，從 Hub 指紋索引取 key（Asset Studio 不知道 key）
+        if (!to.key && to.hub) { const e = (await hubIndex()).find(x => x.canonicalId === to.hub); if (e && e.key) to.key = e.key; else { R.errors.push(where + '：Hub 指紋索引裡找不到「' + to.hub + '」（請在 Hub 檔把該頁加入指紋索引，並確認已發布）'); return false; } }
         let c = null; try { c = await LIB.set(to.key); } catch (_) { try { c = await LIB.comp(to.key); } catch (__) {} }
-        if (!c) { R.errors.push(where + '：無法匯入 ' + to.key); return false; }
+        if (!c) { R.errors.push(where + '：無法匯入 ' + (to.hub || to.key)); return false; }
+        if (to.hub) R.counts.hub = (R.counts.hub || 0) + hits.length;
         for (const h of hits) {
           let comp = c;
           if (c.type === 'COMPONENT_SET') {
             let want = {};
-            if (to.keepVariant) { const mi = await mainInfo(h); if (mi && mi.variant) mi.variant.split(',').forEach(p => { const [k, v] = p.split('=').map(x => x.trim()); want[k] = v; }); }
+            // v1.5.12：預設就沿用原本的 variant（例：資料列 背景=白底／黑底 交錯）；keepVariant:false 才不沿用
+            const keepV = to.keepVariant !== false;
+            if (keepV) { const mi = await mainInfo(h); if (mi && mi.variant) mi.variant.split(',').forEach(p => { const [k, v] = p.split('=').map(x => x.trim()); want[k] = v; }); }
             if (to.variant) want = Object.assign(want, typeof to.variant === 'string' ? Object.fromEntries(to.variant.split(',').map(p => p.split('=').map(x => x.trim()))) : to.variant);
             const match = (v) => { const m = {}; v.name.split(',').forEach(p => { const [k, val] = p.split('=').map(x => x.trim()); m[k] = val; }); return Object.entries(want).every(([k, val]) => m[k] === undefined || m[k] === val); };
             comp = c.children.find(match) || c.defaultVariant;
-            if (!c.children.find(match)) R.warnings.push(where + '：新元件沒有相同 variant ' + JSON.stringify(want) + '，改用預設');
+            if (!c.children.find(match) && (to.keepVariant || to.variant)) R.warnings.push(where + '：新元件沒有相同 variant ' + JSON.stringify(want) + '，改用預設');
           }
           await swapKeep(h, comp);
         }
@@ -9421,7 +9723,17 @@ async function runOps(scr, ops, ctx) {
       }
       case 'remove': {
         const hits = await findTargets(scr, op.find, R, where); if (!hits) return false;
-        for (const h of hits) h.remove();
+        // v1.5.13：在實例裡面的節點不能刪，改成隱藏（例：卡片標題列 header 實例裡的「新增角色」）
+        for (const h of hits) {
+          let par = h.parent;
+          if (hasInstanceAncestor(h, scr)) h.visible = false; else h.remove();
+          // v1.5.14：外框因此變空（例：手機版只裝「新增」按鈕的 Group Button），外框一起拿掉，不留空白
+          while (par && par !== scr && par.type !== 'INSTANCE' && par.children && !par.children.some((c) => c.visible !== false)) {
+            const up = par.parent;
+            if (hasInstanceAncestor(par, scr)) par.visible = false; else par.remove();
+            par = up;
+          }
+        }
         break;
       }
       case 'insert': {
@@ -9515,10 +9827,18 @@ async function buildFromTemplate(spec, targetPage, opts) {
   HUB_INDEX_CACHE = null;
   const page = targetPage || figma.currentPage;
   const R = { errors: [], warnings: [], counts: { frames: 0, instances: 0, library: 0, local: 0, hub: 0, tableRows: 0, tableCells: 0 }, frameId: null, frameIds: [], hmId: null, states: [], expectDiff: [] };
-  const tpl = await templateNodes(spec, opts.selection, R);
+  // v1.5.1：每個狀態可以有自己的 template（nodeIds），根層 template 可省略
+  const allOwn = (spec.states || []).length && spec.states.every(st => st.base || st.template);
+  const tpl = allOwn && !spec.template ? {} : await templateNodes(spec, opts.selection, R);
   if (R.errors.length) return R;
-  const devices = (spec.devices || Object.keys(tpl)).filter(d => DEVICES[d]);
-  for (const d of devices) if (!tpl[d]) R.errors.push('模板：沒有 ' + DEVICES[d].label + ' 畫面（選取時依寬度判斷裝置：≥1200 PC、≥600 Tablet、其他 Mobile）');
+  const stTpl = {};
+  for (const [si, st] of (spec.states || []).entries()) {
+    if (!st.template || st.base) continue;
+    stTpl[si] = await templateNodes({ template: st.template }, opts.selection, R);
+  }
+  if (R.errors.length) return R;
+  const devices = (spec.devices || Object.keys(tpl).concat(...Object.values(stTpl).map(Object.keys)).filter((d, i, a) => a.indexOf(d) === i)).filter(d => DEVICES[d]);
+  if (!allOwn || spec.template) for (const d of devices) if (!tpl[d]) R.errors.push('模板：沒有 ' + DEVICES[d].label + ' 畫面（選取時依寬度判斷裝置：≥1200 PC、≥600 Tablet、其他 Mobile）');
   if (R.errors.length) return R;
   PROGRESS('載入 Library 元件…'); await preloadLibrary();
   const produced = {};        // 狀態名稱 → { 裝置: 畫面 }
@@ -9529,8 +9849,12 @@ async function buildFromTemplate(spec, targetPage, opts) {
     let ok = true;
     for (const d of devices) {
       PROGRESS('［' + (si + 1) + '/' + spec.states.length + '］' + DEVICES[d].label + '：' + (st.name || ''));
-      const base = st.base ? (produced[st.base] || {})[d] : tpl[d];
-      if (!base) { R.errors.push(where0 + '：base「' + st.base + '」沒有 ' + DEVICES[d].label + ' 畫面（base 必須是前面已產生的狀態）'); ok = false; break; }
+      const base = st.base ? (produced[st.base] || {})[d] : stTpl[si] ? stTpl[si][d] : tpl[d];
+      if (!base && !st.base) { R.errors.push(where0 + '：模板沒有 ' + DEVICES[d].label + ' 畫面'); ok = false; break; }
+      if (!base) {
+        const failed = (spec.states || []).some((x, j) => j < si && x.name === st.base);
+        R.errors.push(where0 + (failed ? '：base「' + st.base + '」產生失敗，這個狀態跳過（先修 base 的錯誤）' : '：base「' + st.base + '」沒有 ' + DEVICES[d].label + ' 畫面（base 必須是前面已產生的狀態）')); ok = false; break;
+      }
       const scr = base.clone(); page.appendChild(scr);
       scr.name = (spec.feature || pageLabelOf({ page: spec.page, shell: spec.shell }) || 'Screen') + ' — ' + (st.name || ('#' + (si + 1))) + ' — ' + DEVICES[d].label;
       const expect = { texts: [], rows: [] };
@@ -9558,7 +9882,8 @@ async function buildFromTemplate(spec, targetPage, opts) {
   const darkBuilt = dark ? await makeDarkCopies(page, built, R, opts.darkModes) : null;
   const backend = spec.backend === 'platform' || (spec.shell && spec.shell.type === 'platform-backend') ? '平台後台' : '系統後台';
   const hmName = spec.hm || ('HM_' + backend + '-' + (spec.feature || pageLabelOf({ page: spec.page, shell: spec.shell })) + '--' + todayStamp() + ' 修正');
-  layoutHM(page, hmName, built, darkBuilt, R);
+  const hmNode = layoutHM(page, hmName, built, darkBuilt, R);
+  if (darkBuilt) await markDarkSections(hmNode, R, opts.darkModes);
   R.themes = dark ? ['light', 'dark'] : ['light'];
   return R;
 }
@@ -9668,6 +9993,7 @@ async function buildDeliverable(spec, targetPage, opts) {
   }
   const hmName = 'HM_' + backend + '-' + feature + '--' + date + (suffix ? ' ' + suffix : '');
   const hm = layoutHM(page, hmName, built, darkBuilt, R, false);
+  if (darkBuilt) await markDarkSections(hm, R, await existingDarkModes(page));
   R.sections.hm = hm.id; R.hmId = hm.id;   // v1.4.12：交付稿跑完也自動 QA
   const extras = spec.extras || ['user-flows', 'components', 'content-components', 'userstory', 'quick-nav'];
   const tops = [];   // 依序水平排列的頂層 Section
@@ -9859,5 +10185,5 @@ async function checkRegistry() {
   return { checked: items.length, failed, tableMissing, headerOutdated };
 }
 
-return { buildScreen, buildBatch, buildFromTemplate, buildDeliverable, checkRegistry, setProgress: (f) => { PROGRESS = f; } };
+return { buildScreen, buildBatch, buildFromTemplate, buildDeliverable, checkRegistry, __setRowData: setRowData, setProgress: (f) => { PROGRESS = f; } };
 })();
