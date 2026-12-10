@@ -122,8 +122,8 @@ const sandbox = {
 vm.createContext(sandbox);
 
 
-vm.runInContext(`${code}\nthis.__x = { SB, qaReport, exportBaseFingerprint, compareFingerprint, planLayout, executeLayout };`, sandbox, { filename: 'code.js' });
-const { SB, qaReport, exportBaseFingerprint, compareFingerprint, planLayout, executeLayout } = sandbox.__x;
+vm.runInContext(`${code}\nthis.__x = { SB, qaReport, exportBaseFingerprint, compareFingerprint, planLayout, executeLayout, templateIndex, tiAlignStates, swapVariantValues };`, sandbox, { filename: 'code.js' });
+const { SB, qaReport, exportBaseFingerprint, compareFingerprint, planLayout, executeLayout, templateIndex, tiAlignStates, swapVariantValues } = sandbox.__x;
 page.loadAsync = async () => {};
 sandbox.figma.fileKey = 'test-file';
 
@@ -132,7 +132,16 @@ const OLD_ROW = 'oldrow000', NEW_ROW = 'newrow000';
 const oldRow = makeSet('platform-role-row', ['背景=白', '背景=灰'], () => ({ '角色名稱#1:1': { type: 'TEXT', value: '' }, 'Show 帳號數#1:2': { type: 'BOOLEAN', value: false } })); oldRow.key = OLD_ROW;
 const newRow = makeSet('role-management-table-row', ['背景=白', '背景=灰'], () => ({ '角色名稱#2:1': { type: 'TEXT', value: '' }, '帳號數#2:3': { type: 'TEXT', value: '' }, 'Show 帳號數#2:2': { type: 'BOOLEAN', value: false } })); newRow.key = NEW_ROW;
 const pager = makeComponent('pagination'); pager.remote = true;
-const sets = { [NEW_ROW]: newRow, [OLD_ROW]: oldRow };
+const DETAIL_ROW = '997d683af77a9ccca098338a84a5a553aa67e33a';
+const detailRow = makeSet('[detail-info-row] 詳細資訊列', ['位置=上', '位置=中', '位置=下']);
+detailRow.children.forEach((c) => { c.createInstance = () => {
+  const i = new Node('INSTANCE', c.name); i.__main = c; i.width = 312; i.height = 40; i.componentProperties = {};
+  const cell = new Node('FRAME', 'Text Cell'); const t = new Node('TEXT', '標題'); t.characters = '標題'; cell.appendChild(t); i.appendChild(cell);
+  const ci = new Node('INSTANCE', '[detail-info-content] 詳細資訊內容'); ci.componentProperties = {}; ci.setProperties = (p) => { ci.__set = Object.assign(ci.__set || {}, p); };
+  for (const nm of ['YYYY', 'MM', 'DD', '00', '00', '00']) { const vt = new Node('TEXT', nm); vt.characters = nm; ci.appendChild(vt); }
+  ci.children[0].name = 'YYYY'; i.appendChild(ci);
+  return i; }; });
+const sets = { [NEW_ROW]: newRow, [OLD_ROW]: oldRow, [DETAIL_ROW]: detailRow };
 sandbox.figma.importComponentSetByKeyAsync = ((orig) => async (k) => sets[k] || orig(k))(sandbox.figma.importComponentSetByKeyAsync);
 // 頁面上的候選彈窗元件
 const dlgSet = makeSet('系統角色權限概況（候選）', ['裝置=PC', '裝置=Mobile-權限概況']); dlgSet.remote = false; dlgSet.children.forEach((c) => { c.remote = false; });
@@ -183,6 +192,7 @@ const spec = {
   const hm = registry.get(R.hmId);
   assert(hm.name.startsWith('HM_系統後台-系統帳號-角色管理列表--') && hm.name.endsWith(' 修正'), `HM 命名：${hm.name}`);
   assert(hm.children.map((x) => x.name).join('、') === 'Light--PC、Light--Mobile、Dark--PC、Dark--Mobile', 'Light／Dark × PC／Mobile');
+  assert(hm.children.filter((x) => /^Dark--/.test(x.name)).every((x) => Object.keys(x.explicitVariableModes || {}).length > 0) && hm.children.filter((x) => /^Light--/.test(x.name)).every((x) => !Object.keys(x.explicitVariableModes || {}).length), 'v1.5.11：Dark--裝置 Section 本身切 Dark 模式');
   const wrapsPc = hm.children[0].children[0].children;
   assert(wrapsPc.length === 3 && wrapsPc[0].children[0].children[0].characters === '角色管理列表 - 預設畫面', 'PC 說明標籤用 label');
   assert(hm.children[1].children[0].children[2].children[0].children[0].characters === '權限概況', 'Mobile 用 labelShort');
@@ -215,6 +225,80 @@ const spec = {
   assert(/ — Dark$/.test(dDark.name) && dOv.fills[0].boundVariables.color.id === 'V:a771aea95afb11f5b90f8f5217e1a24e45559511', 'Dark：遮罩改 black-alpha-60');
   const ex = JSON.parse(pc.getPluginData('bdhmExpectDiff'));
   assert(ex.texts.includes('角色管理列表') && ex.rows.includes('列表'), 'ops 自動產生 expectDiff');
+
+  // v1.5.9：swap 的 to.hub 依 Hub 指紋索引換成 key
+  {
+    storage.set('bdhm-hub-swap-index', { sets: [{ key: HUB_KPI_KEY, name: 'platform-overview-kpi-card', canonicalId: 'platform-overview-kpi-card', page: '04', variants: [] }, { key: NEW_ROW, name: 'role-management-table-row', canonicalId: 'login-device-table-row', page: '04', variants: [] }] });
+    const R6 = await SB.buildFromTemplate({ mode: 'from-template', devices: ['pc'], feature: 'swap hub', backend: 'system', dark: false, states: [
+      { name: 'A', template: { nodeIds: { pc: tplPc.id } }, ops: [ { op: 'swap', find: { componentSetKey: OLD_ROW }, to: { hub: 'login-device-table-row', keepVariant: false } } ] } ] }, page, { dark: false });
+    assert(R6.errors.length === 0 && R6.counts.hub > 0, `swap v1.5.9：to.hub 解析成功（${R6.errors.join('；')}）`);
+    const R8 = await SB.buildFromTemplate({ mode: 'from-template', devices: ['pc'], feature: 'swap hub keep', backend: 'system', dark: false, states: [
+      { name: 'A', template: { nodeIds: { pc: tplPc.id } }, ops: [ { op: 'swap', find: { componentSetKey: OLD_ROW }, to: { hub: 'login-device-table-row' } } ] } ] }, page, { dark: false });
+    const r8 = registry.get(R8.hmId).findAll((n) => n.type === 'INSTANCE' && n.__main && n.__main.parent === newRow).map((n) => n.__main.name);
+    assert(R8.errors.length === 0 && r8.length > 1 && new Set(r8).size === 2 && !R8.warnings.some((w) => w.includes('variant')), `swap v1.5.12：沒寫 keepVariant 也沿用白灰交錯（${r8.join()}）`);
+    const R7 = await SB.buildFromTemplate({ mode: 'from-template', devices: ['pc'], feature: 'swap hub 2', backend: 'system', dark: false, states: [
+      { name: 'A', template: { nodeIds: { pc: tplPc.id } }, ops: [ { op: 'swap', find: { componentSetKey: OLD_ROW }, to: { hub: 'no-such-row' } } ] } ] }, page, { dark: false });
+    assert(R7.errors.some((e) => e.includes('找不到「no-such-row」')), 'swap v1.5.9：找不到時報錯');
+  }
+  // v1.5.7：rows 填的文字被儲存格裁切時警告
+  {
+    const cellF = new Node('FRAME', '帳號數量'); cellF.clipsContent = true; cellF.width = 80;
+    const tt = new Node('TEXT', 'IPX'); tt.characters = '1'; cellF.appendChild(tt);
+    const fakeRow = new Node('INSTANCE', 'row'); fakeRow.componentProperties = {}; fakeRow.appendChild(cellF);
+    const Rw = { errors: [], warnings: [] };
+    Object.defineProperty(tt, 'width', { get: () => tt.characters.length * 8, set: () => {} });
+    await SB.__setRowData(fakeRow, { IPX: '203.0.113.105' }, Rw, 'rows[0]');
+    assert(Rw.warnings.some((w) => w.includes('被儲存格「帳號數量」裁切')) && JSON.stringify(Rw).indexOf('_clipSeen') < 0, `rows v1.5.7：裁切警告（${Rw.warnings.join('；')}）`);
+  }
+  // v1.5.5：彈窗 details（Hub detail-info-row，有外框）
+  {
+    const R5 = await SB.buildFromTemplate({ mode: 'from-template', devices: ['pc'], feature: '詳細資訊測試', backend: 'system', dark: false, states: [
+      { name: 'A', template: { nodeIds: { pc: tplPc.id } }, ops: [ { op: 'dialog', dialog: { title: '詳細資訊', content: [ { type: 'details', items: [ { label: '帳號', value: 'admin01' }, { label: '登入時間', value: '2026-12-09 01:05:12', kind: 'datetime' }, { label: '狀態', kind: 'enabled' } ] } ], buttons: [ { label: '關閉' } ] } } ] } ] }, page, { dark: false });
+    assert(R5.errors.length === 0, `details：沒有錯誤（${R5.errors.join('；')}）`);
+    const scr5 = registry.get(R5.hmId).children[0].children[0].children[0].children[1];
+    const rows5 = scr5.findAll((n) => n.type === 'INSTANCE' && n.__main && n.__main.parent === detailRow);
+    assert(rows5.length === 3 && rows5[0].name === '位置=上' && rows5[1].name === '位置=中' && rows5[2].name === '位置=下', `details：三列、位置 上／中／下（${rows5.map((r) => r.name).join('、')}）`);
+    const c1 = rows5[1].findOne((n) => n.type === 'INSTANCE');
+    assert(rows5[0].findOne((n) => n.name === '標題').characters === '帳號' && rows5[0].findOne((n) => n.type === 'INSTANCE').children[0].characters === 'admin01' && rows5[1].findOne((n) => n.type === 'INSTANCE').children.map((t) => t.characters).join('|') === '2026|12|09|01|05|12' && c1.__set && c1.__set['類型'] === '時間' && rows5[2].findOne((n) => n.type === 'INSTANCE').__set['狀態'] === '已啟用', 'details：標題、內容、類型（時間）、帳號狀態');
+  }
+  // v1.5.13：remove 依文字找按鈕；在實例裡的改成隱藏
+  {
+    const hdrI = new Node('INSTANCE', 'header'); const pab = frameN('Primary Action Button', 120, 40, [textN('新增角色')]); hdrI.appendChild(pab);
+    const mobBtn = frameN('[add-role-button] 新增角色按鈕', 288, 40, [textN('新增角色')]);
+    const grp = frameN('Group Button', 320, 72, [mobBtn]);
+    tplPc.appendChild(hdrI); tplPc.appendChild(grp);
+    const R9 = await SB.buildFromTemplate({ mode: 'from-template', devices: ['pc'], feature: '移除按鈕', backend: 'system', dark: false, states: [
+      { name: 'A', template: { nodeIds: { pc: tplPc.id } }, ops: [ { op: 'remove', find: { text: '新增角色' } } ] } ] }, page, { dark: false });
+    const scr9 = registry.get(R9.hmId).children[0].children[0].children[0].children[1];
+    const h9 = scr9.findOne((n) => n.type === 'INSTANCE' && n.name === 'header' && n.findOne((k) => k.name === 'Primary Action Button'));
+    assert(R9.errors.length === 0 && h9.findOne((n) => n.name === 'Primary Action Button').visible === false && !scr9.findOne((n) => n.name === '[add-role-button] 新增角色按鈕') && !scr9.findOne((n) => n.name === 'Group Button'), `remove v1.5.14：空外框一起拿掉；v1.5.13：text 找按鈕，實例內隱藏、一般節點刪除（${R9.errors.join('；')}）`);
+    hdrI.remove(); grp.remove();
+  }
+  // v1.5.3：texts 不改側欄
+  {
+    const sb = frameN('Sidebar', 300, 900, [frameN('navigate', 300, 40, [textN('平台角色管理列表')])]); tplPc.appendChild(sb);
+    const fsb = frameN('Sidebar', 272, 600, [textN('請輸入角色名稱')]); tplPc.appendChild(fsb);
+    const R4 = await SB.buildFromTemplate({ mode: 'from-template', devices: ['pc'], feature: '側欄測試', backend: 'system', dark: false, states: [
+      { name: 'A', template: { nodeIds: { pc: tplPc.id } }, ops: [ { op: 'texts', map: { '角色管理列表': '登入裝置管理列表' } } ] } ] }, page, { dark: false });
+    const scr4 = registry.get(R4.hmId).children[0].children[0].children[0].children[1];
+    assert(scr4.findOne((n) => n.characters === '平台登入裝置管理列表') && scr4.findOne((n) => n.name === 'Sidebar' && n.findOne((k) => k.name === 'navigate')).findOne((n) => n.characters === '平台角色管理列表'), 'texts v1.5.3：內容區替換、側欄不動');
+    const R4b = await SB.buildFromTemplate({ mode: 'from-template', devices: ['pc'], feature: '篩選區測試', backend: 'system', dark: false, states: [
+      { name: 'A', template: { nodeIds: { pc: tplPc.id } }, ops: [ { op: 'texts', map: { '請輸入角色名稱': '請輸入帳號或裝置名稱' } } ] } ] }, page, { dark: false });
+    const scr4b = registry.get(R4b.hmId).children[0].children[0].children[0].children[1];
+    assert(scr4b.findOne((n) => n.characters === '請輸入帳號或裝置名稱'), 'texts v1.5.13：沒有 navigate 的 Sidebar（左側篩選區）照常替換');
+    sb.remove(); fsb.remove();
+  }
+  // v1.5.1：每個狀態自己的 template（沒有根層 template）
+  const R2 = await SB.buildFromTemplate({ mode: 'from-template', devices: ['pc', 'mobile'], feature: '每狀態模板', backend: 'system', dark: false, states: [
+    { name: 'A', template: { nodeIds: { pc: tplPc.id, mobile: tplMo.id } }, ops: [ { op: 'texts', map: { '平台角色管理列表': '甲' } } ] },
+    { name: 'B', template: { nodeIds: { pc: tplPc.id, mobile: tplMo.id } }, ops: [ { op: 'texts', map: { '平台角色管理列表': '乙' } } ] },
+    { name: 'C', base: 'A', ops: [ { op: 'label', text: 'C 疊在 A' } ] } ] }, page, { dark: false });
+  assert(R2.errors.length === 0 && R2.states.every((x) => x.ok), `每狀態模板：全部成功（${R2.errors.join('；')}）`);
+  const hmT = registry.get(R2.hmId);
+  const w2 = hmT.children[0].children[0].children;
+  assert(w2[0].children[1].findOne((n) => n.characters === '甲') && w2[1].children[1].findOne((n) => n.characters === '乙') && w2[2].children[1].findOne((n) => n.characters === '甲'), '每狀態模板：各自 clone，base 疊在前面狀態上');
+  const R3 = await SB.buildFromTemplate({ mode: 'from-template', devices: ['pc', 'mobile'], feature: '缺裝置', backend: 'system', dark: false, states: [ { name: 'A', template: { nodeIds: { pc: tplPc.id } }, ops: [] } ] }, page, { dark: false });
+  assert(R3.errors.some((e) => e.includes('模板沒有')) && !R3.states[0].ok, '每狀態模板：缺裝置就報錯不產生');
 
   // 對照基底稿：產生的 PC 對模板，表格列數與文字是預期差異；把操作欄陰影拿掉應抓到錯誤
   op.effects = [];
@@ -268,6 +352,47 @@ const spec = {
     assert(ms.length === 0 && pz.unknown.length === 0, `交付稿 v1.4.13：產出後再跑排版整理 0 項（實際 ${ms.length} 項${ms.length ? '：' + ms.slice(0, 4).map((m) => m.name + ' ' + m.kind + ' ' + JSON.stringify(m.to)).join('；') : ''}${pz.unknown.length ? '，人工 ' + pz.unknown.map((u) => u.note).join('；') : ''}）`);
     for (const [n, par, x0, y0] of back) { par.appendChild(n); n.x = x0; n.y = y0; }
   }
+  // v1.5.0：模板索引
+  {
+    const pg3 = new Node('PAGE', 'Key Screens 模板'); pg3.loadAsync = async () => {};
+    const hmT = new Node('SECTION', 'HM_平台後台-帳號管理列表--2026/12/02 修正'); pg3.appendChild(hmT);
+    const lpc = new Node('SECTION', 'Light--PC'); hmT.appendChild(lpc);
+    const dpc = new Node('SECTION', 'Dark--PC'); hmT.appendChild(dpc);
+    const box = new Node('FRAME', 'PC'); lpc.appendChild(box);
+    const mkWrap = (label, kids) => { const w = new Node('FRAME', label); const l = new Node('FRAME', '說明標籤'); l.height = 92; const tx = new Node('TEXT', 't'); tx.characters = label; l.appendChild(tx); const sc = new Node('FRAME', 'PC-帳號'); sc.width = 1600; w.appendChild(l); w.appendChild(sc); kids.forEach((k) => sc.appendChild(k)); box.appendChild(w); return sc; };
+    const filt = makeSet('[account-search-filter] 帳號搜尋篩選 / Account Search Filter', ['狀態=Default']);
+    const tab = makeSet('Tab/Item', ['State=Default']);
+    const row = makeSet('[account-management-table-row] 帳號管理列表資料列', ['背景=白底']);
+    const ov = new Node('RECTANGLE', 'overlay');
+    const s1 = mkWrap('預設畫面', [filt.children[0].createInstance(), tab.children[0].createInstance(), row.children[0].createInstance()]);
+    { const tt = new Node('TEXT', '標題'); tt.characters = '帳號管理列表'; s1.appendChild(tt); const ct = new Node('TEXT', '帳號'); ct.characters = 'admin01'; s1.children[2].appendChild(ct); }
+    const s2 = mkWrap('停用帳號 - 確認', [ov]);
+    { const dt = new Node('TEXT', '彈窗標題'); dt.characters = '停用帳號'; s2.appendChild(dt); const same = new Node('TEXT', '標題'); same.characters = '帳號管理列表'; s2.appendChild(same); }
+    const ix = await templateIndex([pg3.id], { thumbs: false });
+    const tp = ix.templates[0];
+    assert(ix.format === 'bdhm-template-index' && ix.templates.length === 1 && tp.backend === 'platform' && tp.feature === '帳號管理列表' && tp.dark === true, '模板索引 v1.5.0：讀出 HM 的後台、功能名稱、Dark');
+    assert(tp.states.length === 2 && tp.states[0].screens.pc === s1.id && tp.states[1].dialog === true && tp.baseScreen.nodeId === s1.id, '模板索引 v1.5.0：列出各狀態與畫面 id，判斷有彈窗的狀態');
+    assert(tp.texts.includes('帳號管理列表') && tp.rowLayers['account-management-table-row'] && tp.rowLayers['account-management-table-row'].some((x) => x.layer === '帳號' && x.text === 'admin01'), `模板索引 v1.5.2：畫面文字與資料列文字圖層（${JSON.stringify(tp.rowLayers)}）`);
+    assert(tp.states[1].texts.join() === '停用帳號', `模板索引 v1.5.2：其他狀態只列和預設畫面不同的文字（${(tp.states[1].texts || []).join('、')}）`);
+    assert(tp.features.tabs && tp.features.table && tp.features.panel && tp.hub.includes('account-search-filter') && tp.hub.includes('account-management-table-row'), '模板索引 v1.5.0：版型特徵（分頁籤、表格、篩選）與用到的 Hub 元件');
+  }
+  // v1.5.1：Tablet／Mobile 標籤是短版時，依順序＋相似度對齊到 PC
+  {
+    const L = (arr, p) => arr.map((label, i) => ({ label, id: p + i }));
+    const st = tiAlignStates({
+      pc: L(['角色管理列表 - 預設畫面', '操作 → 操作選單', '操作 → 顯示詳細資訊', '操作 → 顯示權限概況', '權限概況 - 帳號管理列表', '尚無角色（系統初始）', '搜尋查無結果'], 'p'),
+      tablet: L(['預設畫面', '操作 → 操作選單', '操作 → 顯示詳細資訊', '操作 → 顯示權限概況', '權限概況 - 帳號管理列表', '尚無角色（系統初始）', '搜尋查無結果'], 't'),
+      mobile: L(['預設畫面', '操作選單', '詳細資訊', '權限概況', '選擇功能頁', '單一功能頁', '尚無角色', '查無結果'], 'm') });
+    const by = (l) => st.find((x) => x.label === l) || {};
+    assert(by('角色管理列表 - 預設畫面').screens.tablet === 't0' && by('角色管理列表 - 預設畫面').screens.mobile === 'm0' && by('角色管理列表 - 預設畫面').labels.mobile === '預設畫面', '模板索引 v1.5.1：預設畫面三裝置對齊（短標籤記在 labels）');
+    assert(by('操作 → 顯示詳細資訊').screens.mobile === 'm2' && by('尚無角色（系統初始）').screens.mobile === 'm6' && by('搜尋查無結果').screens.mobile === 'm7', '模板索引 v1.5.1：依相似度對齊');
+    assert(st.length === 8 && st.filter((x) => !x.screens.pc).length === 1, `模板索引 v1.5.1：多出來的 Mobile 狀態獨立列出（${st.map((x) => x.label).join('、')}）`);
+  }
+  {
+    const st2 = tiAlignStates({ pc: [{ label: '列表', id: 'p0' }, { label: '尚無', id: 'p1' }, { label: '操作', id: 'p2' }], tablet: [{ label: '尚無', id: 't0' }, { label: '列表', id: 't1' }, { label: '操作', id: 't2' }] });
+    assert(st2.length === 3 && st2[0].screens.tablet === 't1' && st2[1].screens.tablet === 't0' && st2[2].screens.tablet === 't2', '模板索引 v1.5.1：同名的先配對，不受畫面排列順序影響');
+  }
+  assert(swapVariantValues('按鈕狀態=Default, 帳號啟用狀態=停用') === swapVariantValues('按鈕狀態=Default, 帳號狀態=停用') && swapVariantValues('a=停用') !== swapVariantValues('a=啟用'), '換成 Hub v1.5.10：屬性改名、值相同算同一狀態');
   // ---------- QA 報告 ----------
   const qa = await qaReport(page, [hm2.id]);
   assert(typeof qa.errors === 'number' && qa.issues.every((x) => x.level), `QA 報告分級（錯誤 ${qa.errors}、全部 ${qa.total}）`);

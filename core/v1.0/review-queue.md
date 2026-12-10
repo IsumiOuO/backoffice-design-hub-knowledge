@@ -58,6 +58,45 @@
   5. ✅ 82 個元件升級為 approved（2026-11-18，Daigu 確認）：8 個共用模式移到 `03_共用模式`，74 個功能元件移到 `04_功能元件 · 分頁 6`，依 Hub 版型放在各自的 `[canonicalId]` 分區內；`07_候選` 原分區 297:2 已移除。
 - 詳細對照表：Claude 專案文件 `claude/hub-intake-account-2026-11-17.md`。
 
+### RQ-2026-12-10-01：插件 BDHM v1.5.17
+
+- 嚴重度：Medium
+- 狀態：已完成（新帳號實作，`npm run check` 615 項全過）
+- 從模板生成：每個狀態可指定 template；details 彈窗；swap 支援 `to.hub`，並預設沿用原本的 variant；remove 支援 `find.text`（目標在實例內時改為隱藏，外框變空就一起拿掉）；texts 只略過含 navigate 的 Sidebar。
+- 模板索引：匯出畫面原文與資料列圖層（`tools/asset-studio/templates.json`）。
+- Dark Section 改用切換變數模式。
+- 換成 Hub：內層狀態比值；掃描 Intake 加速。
+- 離線匯出：合併「資產總覽 → 掃描目前 Page」的結果，捨棄別頁的過時記錄（v1.5.15～16）；沒有 pluginData 的元件從名稱與 Description 補出記錄（v1.5.17）。
+- 已知問題：換成 Hub 時依圖層位置還原覆寫，內部結構不同的元件（例如固定操作欄）會套錯圖層，目前改用 MCP 直接替換；之後要改成依圖層名稱還原。
+- 新增 `tools/asset-studio/`：「規格轉畫面 JSON」網頁，優先從模板生成。
+
+### RQ-2026-12-10-02：Hub 收錄（已核准、已發布）
+
+- 2026-12-09：`login-device-table-row`、`login-device-table-header`。
+- 2026-12-10：
+  - `account-table-sticky-action-column`（帳號管理列表固定操作欄）
+  - `account-list-toolbar-desktop`（帳號列表工具列－PC，高度 64）
+  - `account-password-change-button`（修改密碼按鈕）
+- Review JSON：`handoff/2026-12-10-hub-intake/`。
+
+### RQ-2026-12-10-03：Hub 修改（已發布）
+
+- `account-management-table-header`：角色欄最小寬度 120；帳號啟用狀態、雙重驗證啟用兩欄寬 104（資料列同步）。
+- `cross-site-compensation` 表頭：商戶欄最小寬度 60。
+- `login-device-table-row`／`header`：欄寬照 account-management 設定。
+- `create-account-information`：新增屬性「後台」。
+  - 系統後台（預設）：顯示「是否啟用帳號」開關。
+  - 平台後台：顯示帳號建立來源提示。
+  - 系統後台「已輸入」狀態的初始密碼顯示 12345678。
+- `update-user-password`：內層改用 Hub 的 `account-status-item`、`account-password-change-button`，原本引用交付稿的本地元件。
+
+### RQ-2026-12-10-04：系統帳號交付稿換成 Hub（Key Screens 0821）
+
+- 已換：修改帳號資訊、建立帳號資訊、修改密碼按鈕、工具列、固定操作欄；範例文字統一為「使用者01」「12345678」。
+- 未換：row／header-帳號管理列表、詳細資訊、帳號資訊總覽、篩選器-帳號狀態，因為只在封存區或 User Flow 使用。
+- 替換計畫：`handoff/2026-12-10-hub-intake/swap-plan-0821-2026-12-10.json`。
+- hub-manifest 已用插件 v1.5.17 重新產生（740 筆）：新增營運總覽 5 個、帳號 5 個元件；捨棄 15 筆指向 99_淘汰 的 `--legacy-*` 過時記錄；先前補的系統角色 nodeId 都保留。
+
 ### RQ-2026-12-08-02：hub-manifest 補 5 個系統角色元件的來源節點（sourceRef.nodeId）
 
 - 嚴重度：Low

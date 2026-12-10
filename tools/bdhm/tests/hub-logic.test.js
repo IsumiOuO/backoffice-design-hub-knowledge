@@ -811,7 +811,7 @@ const testResolveUniqueCanonicalIdsDisambiguatesSameViewportState = (async funct
     assert(records[0].figmaUrl.includes('test-file-key') && records[0].figmaUrl.includes('set-filter'), '每筆資產應自動產生可定位的 Figma URL');
 
     const manifest = buildHubManifest(records);
-    assert(manifest.fileKey === 'test-file-key' && manifest.pluginVersion === '1.4.13', 'Hub manifest 應帶入 fileKey 與插件版本');
+    assert(manifest.fileKey === 'test-file-key' && manifest.pluginVersion === '1.5.17', 'Hub manifest 應帶入 fileKey 與插件版本');
     assert(manifest.libraryReadiness.keyedComponents === 2 && manifest.libraryReadiness.publishStatusChecked === false, 'Library readiness 應統計 Key 並明確標示未檢查發布狀態');
     assert(manifest.modules[0].families[0].variants.every((item) => item.componentKey || item.componentSetKey), '模組 Family variants 也應保留 Library Key，避免跨檔總索引遺失調用資料');
 
@@ -849,6 +849,21 @@ const testResolveUniqueCanonicalIdsDisambiguatesSameViewportState = (async funct
     assert(exported.assets[0].componentKey === officialKey, '離線重建應保留正式 componentKey');
     assert(!JSON.stringify(exported).includes(staleKey), '離線重建後的 modules 與 assets 都不得殘留舊 Evidence Key');
     assert(exported.assets[0].evidence[0] === '跨畫面重用', '移除舊 Key 後應保留 Evidence 的其他可驗證內容');
+  })();
+
+  await (async function testOfflineManifestMergesScannedPages() {
+    lastPosted = null;
+    const store = sandbox.figma.clientStorage.__store;
+    store.set('bdhm-directory-page-cache-v1', { fileName: 'Merge Hub', updatedAt: 1, pages: { '04_功能元件 / Feature Components': [
+      { nodeId: 'new:1', nodeName: '[new-thing] 新元件 / New Thing', page: '04_功能元件 / Feature Components', kind: 'component', canonicalId: 'new-thing', canonicalFamilyId: 'new-thing', displayNameZh: '新元件', displayNameEn: 'New Thing', status: 'approved', aiUsage: 'allowed', sourceLayer: 'feature', functionSummary: '新收錄', figmaType: 'COMPONENT', componentKey: 'c'.repeat(40), componentSetKey: '', evidence: [] }
+    ] } });
+    const base = { nodeName: '[old] 舊 / Old', kind: 'component', canonicalFamilyId: 'x', displayNameZh: '舊', displayNameEn: 'Old', status: 'approved', aiUsage: 'allowed', sourceLayer: 'feature', functionSummary: '舊', figmaType: 'COMPONENT', componentSetKey: '', evidence: [] };
+    await exportKnowledgeBaseFromManifest({ format: 'backoffice-design-hub-manifest', schemaVersion: 2, fileName: 'Merge Hub', fileKey: 'k',
+      assets: [ { ...base, nodeId: 'old:1', canonicalId: 'old-a', page: '04_功能元件 / Feature Components', componentKey: 'd'.repeat(40) }, { ...base, nodeId: 'old:2', canonicalId: 'old-b', page: '03_共用模式 / Shared Patterns', componentKey: 'e'.repeat(40) }, { ...base, nodeId: 'old:3', canonicalId: 'new-thing', page: '04_功能元件 / Feature Components · 分頁 2', componentKey: 'f'.repeat(40) } ] });
+    const ex = JSON.parse(lastPosted.files['hub-manifest.json']);
+    const ids = ex.assets.map((a) => a.canonicalId).sort().join(',');
+    assert(ids === 'new-thing,old-b' && lastPosted.mergedPages.length === 1 && lastPosted.staleDropped === 1, `v1.5.15／16：離線匯出合併掃描過的 Page、捨棄別頁過時同名記錄（${ids}）`);
+    store.delete('bdhm-directory-page-cache-v1');
   })();
 
   await (async function testReviewBatchAccumulatorMergesOnlyWhenComplete() {

@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>規格轉畫面 JSON</title>
+<meta name="claude:search" content="產生後會畫出每個狀態的灰階線框預覽，可切換 PC、Tablet、Mobile。Asset Studio 的規格轉畫面工具：貼上後台功能規格，選擇後台與頁面，由 Claude 產生 Figma 插件可用的畫面 JSON 與交付稿 JSON，會查 Hub 元件索引判斷需要的新元件，列出待確認事項，可送出到共用的需求清單給設計處理。左邊填規格，右邊顯示檢查過的 JSON。又稱規格轉設計稿、spec to screen JSON。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: an internal tool for ops colleagues, calm and exact
+   IDEA a hand-off slip: spec goes in on the left, a checked work order comes out on the right
+   PICTURE the output panel itself: checks, JSON, open questions, drawn large
+   COLOUR white ground, ink #0b0b10, signal green #00a862 band, mist #eafaf2, red for problems
+   TYPE Space Grotesk 700 display + Inter / Noto Sans TC text
+   LAYOUT laptop: green title band, two columns (input 5 / output 7); phone: title, output summary, inputs, output */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#07130d);--ink:light-dark(#0b0b10,#e8f3ec);--mute:light-dark(#5b6168,#9fb3a8);--line:light-dark(#dfe5e2,#1e3328);--green:#00a862;--mist:light-dark(#eafaf2,#0d2419);--panel:light-dark(#f7faf8,#0b1c13);--red:light-dark(#c8102e,#ff6b7d);--amber:light-dark(#9a6200,#f2b34a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,"Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk","Noto Sans TC",sans-serif;letter-spacing:-.02em;line-height:1.05;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--green);color:#03140b;padding:clamp(24px,3.5vw,44px) max(5vw,16px)}
+.top .in{max-width:1240px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 32px;align-items:end}
+.top h1{font-size:clamp(32px,4.4vw,48px);color:#03140b}
+.top p{margin:10px 0 0;max-width:62ch;font-size:16px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs a{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border-radius:999px;color:#03140b;text-decoration:none;font-weight:700;border:2px solid #03140b;white-space:nowrap}
+.tabs a[aria-current=page]{background:#03140b;color:#eafaf2}
+.tabs b{font-variant-numeric:tabular-nums}
+@media(max-width:700px){.top .in{grid-template-columns:minmax(0,1fr)}}
+</style>
+<header class="top"><div class="in">
+<div><h1>規格轉畫面 JSON</h1>
+<p>把後台功能規格貼進來，產生 Figma 插件能直接用的畫面 JSON 和交付稿 JSON，再按「送出給設計」。不用懂元件庫：AI 會查 Hub 元件索引，查不到的列成新元件需求。</p></div>
+<nav class="tabs" aria-label="分頁"><a href="#make" id="tMake">產生</a><a href="#queue" id="tQueue">需求清單 <b id="qCount"></b></a></nav>
+</div></header>
+
+<style>
+.wrap{max-width:1240px;margin:0 auto;padding:28px max(5vw,16px) 56px;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:32px;align-items:start}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:20px}
+.card h2{font-size:22px;margin-bottom:14px}
+label{display:block;font-weight:600;font-size:14px;margin:14px 0 6px}
+.hint{color:var(--mute);font-size:13px;margin:4px 0 0}
+input[type=text],select,textarea{width:100%;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+textarea{min-height:260px;resize:vertical;line-height:1.5}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.checks{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:4px}
+.checks label{display:flex;align-items:center;gap:8px;font-weight:500;margin:0;min-height:44px}
+.checks input{width:20px;height:20px;accent-color:var(--green)}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.btn{min-height:44px;padding:0 18px;border-radius:8px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:600}
+.btn.main{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.drop{border:1px dashed var(--line);border-radius:8px;padding:12px;font-size:14px;color:var(--mute)}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.thumbs img{width:72px;height:72px;object-fit:cover;border-radius:6px;border:1px solid var(--line)}
+</style>
+<main class="wrap" id="vMake">
+<form class="card" id="f" autocomplete="off">
+<h2>規格</h2>
+<div class="row2">
+<div><label for="backend">後台</label>
+<select id="backend"><option value="platform">平台後台</option><option value="system">系統後台</option></select></div>
+<div><label for="page">頁面</label><select id="page"></select></div>
+</div>
+<label for="feature">功能名稱</label>
+<input type="text" id="feature" placeholder="例：帳號管理列表-停用帳號">
+<p class="hint">會用在 HM 名稱與交付稿 Section 名稱。</p>
+<label for="spec">規格內容</label>
+<textarea id="spec" placeholder="把 Redmine Wiki 的規格整段貼上：目的、欄位、按鈕、彈窗、各種狀態、權限、例外情況……"></textarea>
+<label for="img">線框圖或截圖（選填）</label>
+<div class="drop"><input type="file" id="img" accept="image/png,image/jpeg,image/webp" multiple><div class="thumbs" id="thumbs"></div></div>
+<label>產出範圍</label>
+<div class="checks">
+<label><input type="checkbox" id="dTablet" checked>Tablet</label>
+<label><input type="checkbox" id="dMobile" checked>Mobile</label>
+<label><input type="checkbox" id="dark" checked>Dark</label>
+<label><input type="checkbox" id="deliv" checked>交付稿 JSON</label>
+</div>
+<div class="btns">
+<button type="submit" class="btn main" id="go">產生 JSON</button>
+<button type="button" class="btn" id="stop" hidden>停止</button>
+<button type="button" class="btn" id="sampleBtn">載入範例規格</button>
+<button type="button" class="btn" id="testBtn">載入測試規格（推播）</button>
+<button type="button" class="btn" id="test2Btn">載入測試規格（模板）</button>
+<button type="button" class="btn" id="clear">清空</button>
+</div>
+<p class="hint" id="avail"></p>
+</form>
+
+<style>
+.out{display:grid;gap:18px}
+.status{border-radius:10px;padding:18px 20px;background:var(--mist);border:1px solid var(--line)}
+.status h2{font-size:clamp(24px,2.6vw,30px)}
+.status p{margin:8px 0 0}
+.tally{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.tally div{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:14px}
+.tally b{font-family:"Space Grotesk",sans-serif;font-size:22px;margin-right:6px;font-variant-numeric:tabular-nums}
+.chk{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:6px;font-size:14px}
+.chk li{display:flex;gap:8px;align-items:flex-start}
+.chk .k{flex:none;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;color:#fff;background:var(--green)}
+.chk .bad .k{background:var(--red)}.chk .warn .k{background:var(--amber)}
+.block{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.bh{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.bh h3{font-size:18px}
+.bh .btn{min-height:40px;padding:0 14px}
+pre{margin:0;padding:14px;max-height:420px;overflow:auto;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;background:var(--bg);white-space:pre}
+.list{margin:0;padding:14px 14px 14px 34px;font-size:15px}
+.list li{margin-bottom:6px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mute)}
+.tag{display:inline-block;padding:1px 8px;border-radius:999px;font-weight:700;font-size:12px;white-space:nowrap}
+.tA{background:var(--mist);color:var(--green)}.tB{background:light-dark(#e6eefb,#13233d);color:light-dark(#1f4fa3,#9cc0ff)}.tC{background:light-dark(#fde8ec,#3a1018);color:var(--red)}
+.live{font-size:13px;color:var(--mute);white-space:pre-wrap;max-height:160px;overflow:auto;margin-top:10px}
+.handoff{white-space:pre-wrap;padding:14px;font-size:15px;margin:0}
+</style>
+<style>
+.pvdev{display:flex;gap:6px}
+.pvdev .btn{min-height:36px;padding:0 12px}
+.pvdev .btn.on{background:var(--ink);color:var(--bg)}
+.pvst{display:flex;gap:6px;padding:10px 14px;border-bottom:1px solid var(--line);flex-wrap:nowrap}
+.pvst button{flex:none;min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-size:14px;white-space:nowrap}
+.pvst button.on{background:var(--green);border-color:var(--green);color:#03140b;font-weight:700}
+.pvframe{position:relative;overflow:hidden;background:light-dark(#eef1f0,#0a1510)}
+.pvscale{position:absolute;left:0;top:0;transform-origin:0 0}
+.pvnote{padding:0 14px 12px}
+.wscreen{position:relative;background:#f4f5f7;color:#222;font:14px/1.4 Inter,"Noto Sans TC",sans-serif;min-height:900px;display:flex;flex-direction:column}
+.wscreen.tablet,.wscreen.mobile{min-height:0}
+.wtop{height:64px;background:#2b2f36;color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 24px;font-weight:700}
+.wbodyrow{display:flex;flex:1}
+.wside{width:300px;flex:none;background:#fff;border-right:1px solid #dde;padding:16px}
+.wuser{border:1px solid #dde;border-radius:8px;padding:10px;margin-bottom:14px}
+.wng{color:#666;padding:8px}
+.wni{padding:8px 8px 8px 24px;border-radius:6px}
+.wni.on{background:#e7efff;color:#1f4fa3;font-weight:700}
+.wcontent{flex:1;padding:24px 32px;display:flex;flex-direction:column;gap:16px;min-width:0}
+.mobile .wcontent{padding:16px}
+.wcrumb{color:#777;font-size:13px}
+.wfoot{height:48px;display:flex;align-items:center;justify-content:center;color:#999;border-top:1px solid #dde;background:#fff}
+.wcard{background:#fff;border:1px solid #dde;border-radius:8px;display:flex;flex-direction:column}
+.wct{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 20px;border-bottom:1px solid #eee;font-size:18px}
+.wct.m{flex-direction:column;align-items:stretch}
+.wct.m .wacts{flex-direction:column}
+.wacts{display:flex;gap:8px}
+.wfx{display:flex;gap:16px;padding:0;min-width:0}
+.wcard>.wfx{padding:16px 20px}
+.wfx.row{flex-direction:row}.wfx.col{flex-direction:column}.wfx.wrap{flex-wrap:wrap}.wfx.btw{justify-content:space-between}
+.wfx>*{min-width:0}
+.wblock{border:1px solid #dde;border-radius:6px;padding:16px}
+.bd{border:1px solid #dde;border-radius:6px;padding:12px}
+.wpanel{flex:none;display:flex;flex-direction:column;gap:12px;border-right:1px solid #eee;padding-right:16px}
+.wpanel.top{border-right:0;border-bottom:1px solid #eee;padding:0 0 12px}
+.wgroup{display:flex;flex-direction:column;gap:8px}
+.wgt{font-weight:700;border-bottom:1px solid #eee;padding-bottom:6px}
+.wgrid{display:grid;gap:8px;grid-template-columns:1fr}
+.wgrid.tablet{grid-template-columns:1fr 1fr}
+.wgrid.bar.pc{grid-template-columns:repeat(auto-fill,240px)}
+.wmain{flex:1;display:flex;flex-direction:column;gap:12px;min-width:0}
+.wtool{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.wtabs{display:flex;gap:4px;border-bottom:1px solid #dde}
+.wtabs span{padding:8px 14px;color:#666}
+.wtabs span.on{color:#1f4fa3;border-bottom:2px solid #1f4fa3;font-weight:700}
+.wtabs i{font-style:normal;background:#eef;border-radius:999px;padding:0 6px;font-size:12px}
+.wtabs.mobile span{flex:1;text-align:center;padding:8px 2px}
+.wstats{display:flex;gap:16px;flex-wrap:wrap;font-size:13px}
+.tone-success b{color:#0a8a4a}.tone-warning b{color:#b26b00}.tone-info b{color:#0b7a8a}.tone-danger b{color:#c8102e}
+.wfield{display:flex;flex-direction:column;gap:4px;min-width:0}
+.wfield small{color:#555;font-weight:600}
+.wbox{border:1px solid #cfd3da;border-radius:6px;padding:8px 10px;background:#fff;color:#888;display:flex;justify-content:space-between;white-space:nowrap;overflow:hidden}
+.wbox em{font-style:normal}
+.wb{display:inline-flex;align-items:center;justify-content:center;padding:8px 14px;border:1px solid #cfd3da;border-radius:6px;background:#fff;white-space:nowrap}
+.wb.pri{background:#1f4fa3;border-color:#1f4fa3;color:#fff}
+.wb.warn{background:#c8102e;border-color:#c8102e;color:#fff}
+.wtable{overflow:hidden;border:1px solid #e3e5ea;border-radius:6px}
+.wtable table{width:100%;border-collapse:collapse;font-size:12px}
+.wtable th{background:#f0f2f5;font-weight:700;text-align:left;padding:10px 8px;white-space:nowrap;color:#333}
+.wtable td{padding:10px 8px;border-top:1px solid #eef0f3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:240px;color:#222}
+.wtable tr:nth-child(even) td{background:#fafbfc}
+.wtable td.num{text-align:right}
+.wtag{background:#eef1f6;border-radius:999px;padding:2px 8px}
+.wnote{font-size:12px;color:#888;padding:6px 8px}
+.sk{display:block;height:10px;border-radius:4px;background:#e4e7ec}
+.wempty{text-align:center;color:#888;padding:24px}
+.wempty.big{border:1px dashed #cfd3da;border-radius:6px;padding:60px 16px}
+.wpage{display:flex;justify-content:center;align-items:center;gap:16px;position:relative}
+.wpage small{position:absolute;right:0;color:#888}
+.wtext.section-title{font-weight:600;font-size:14px}.wtext.caption{font-size:10px;color:#888}.wtext.title{font-weight:700;font-size:16px}
+.wcomp{border:2px dashed #7aa2e3;border-radius:6px;padding:10px 12px;background:#f3f7ff;display:flex;flex-direction:column;gap:2px;min-height:44px}
+.wcomp.ref{border-color:#e39b4a;background:#fff7ee}
+.wcomp.bad{border-color:#c8102e;background:#fff0f2}
+.wcomp small{color:#567;font-size:12px}
+.wcomp span{color:#444;font-size:12px}
+.wover{position:absolute;inset:0;background:rgba(0,0,0,.3);display:flex;align-items:flex-start;justify-content:center;padding-top:120px}
+.mobile .wover{padding-top:80px}
+.wdlg{background:#fff;border-radius:8px;box-shadow:0 6px 24px rgba(0,0,0,.25);max-width:calc(100% - 32px);display:flex;flex-direction:column;min-width:280px}
+.dhd{display:flex;justify-content:space-between;padding:12px 14px;border-bottom:1px solid #eee}
+.dbody{padding:12px;display:flex;flex-direction:column;gap:10px}
+.dh{background:#fff4e5;border-radius:6px;padding:8px}
+.dt{font-weight:700}
+.df{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #f0f0f0;padding-bottom:6px}
+.df span{color:#777}
+.do{padding:8px;border-radius:6px;border:1px solid #eee}
+.do.danger{color:#c8102e}
+.dout{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px;color:#0a8a4a;font-size:22px}
+.dout b{font-size:15px;color:#222}
+.dout.fail{color:#c8102e}
+.dbtn{display:flex;gap:8px;justify-content:center;padding:12px;border-top:1px solid #eee}
+.dbtn.full .wb{flex:1}
+</style>
+<section class="out" aria-live="polite">
+<div class="status" id="status"></div>
+<div id="results"></div>
+</section>
+</main>
+
+<style>
+.qwrap{max-width:1240px;margin:0 auto;padding:28px max(5vw,16px) 56px}
+.qhead{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.qhead h2{font-size:28px}
+.qf{display:flex;gap:8px;flex-wrap:wrap}
+.qf button{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:600}
+.qf button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.qlist{display:grid;gap:12px}
+.qi{border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.qi>summary{list-style:none;cursor:pointer;padding:14px 16px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 16px;align-items:center}
+.qi>summary::-webkit-details-marker{display:none}
+.qi h3{font-size:18px}
+.qmeta{color:var(--mute);font-size:13px}
+.st{font-size:13px;font-weight:700;padding:3px 10px;border-radius:999px;white-space:nowrap}
+.st-待處理{background:light-dark(#fff4dc,#3a2a08);color:var(--amber)}.st-已生成{background:var(--mist);color:var(--green)}.st-需補件{background:light-dark(#fde8ec,#3a1018);color:var(--red)}.st-需設計版型{background:light-dark(#e6eefb,#13233d);color:light-dark(#1f4fa3,#9cc0ff)}
+.qbody{padding:0 16px 16px;display:grid;gap:12px}
+.own{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+.own label{margin:0}
+.own select,.own input{width:auto;min-width:160px}
+.empty{padding:28px;text-align:center;color:var(--mute);border:1px dashed var(--line);border-radius:10px}
+</style>
+<section class="qwrap" id="vQueue" hidden>
+<div class="qhead"><div><h2>需求清單</h2><p class="hint" id="qHint">營運送出的畫面需求都在這裡。設計處理後更新狀態。</p></div>
+<div class="qf" id="qFilter"><button data-f="" aria-pressed="true">全部</button><button data-f="待處理" aria-pressed="false">待處理</button><button data-f="需補件" aria-pressed="false">需補件</button><button data-f="需設計版型" aria-pressed="false">需設計版型</button><button data-f="已生成" aria-pressed="false">已生成</button></div></div>
+<div class="qlist" id="qList"><div class="empty">正在讀取…</div></div>
+</section>
+
+<script type="application/json" id="specdoc">"# Asset Studio — 畫面 JSON 格式 v0.9（Hub Manager「生成畫面」）\n\nAI 產生畫面時**只輸出這份格式的 JSON**。Figma 外掛 Backoffice Design Hub Manager v1.4.0 以上的「生成畫面」分頁會用它建立真正的 Library Instance（原 Backoffice Screen Builder 已併入）。\n\n- 元件選用規則見 `asset-studio-registry-v0.1.md`。\n- 頁面 ID 見 `asset-studio-nav-map.md` 與下方「平台後台頁面 ID」。\n- 交付稿的頁面類型盤點見 `design-types-survey-2026-11.md`。\n- 外掛遇到格式外的值會回報錯誤，不會自行猜測。\n\n**v0.9 新增**（外掛 v1.4.0）：\n- 三種模式：從零生成、從模板生成 `from-template`、交付稿 `deliverable`。\n- 一律排成 HM Section（Light／Dark × PC／Tablet／Mobile）。\n- 表格改用 Hub 12px 元件。\n- `component.hub`；`ref` 自動改用已收錄的 Hub 元件。\n- `label`／`labelShort`／`themes`。\n- 新增 `empty` 節點與 `dialog.node`。\n- 生成後自動產生 QA 報告；可對照基底稿。\n\n## 三種模式\n\n| 模式 | JSON 根層 | 什麼時候用 |\n|---|---|---|\n| 從零生成 | 不寫 `mode`；單一畫面物件或陣列 | 新版型，從 Hub／Core 元件組起 |\n| 從模板生成 | `\"mode\": \"from-template\"` | 新功能和既有畫面版型相同，只換內容與狀態（例：照平台角色管理做系統角色管理） |\n| 交付稿 | `\"mode\": \"deliverable\"` | 把畫面整理成整套交付稿 Section（HM、User Flows、元件、畫面內容組件、userstory、快捷導覽），舊版封存 |\n\n三種模式可以串接：先從零或從模板產出 HM，再選取該 HM 跑 `deliverable`。\n\n## 根節點（從零生成）\n\n```json\n{\n  \"name\": \"營運總覽 — 今日\",\n  \"label\": \"今日\",\n  \"labelShort\": { \"mobile\": \"今日\" },\n  \"page\": \"platform.overview\",\n  \"devices\": [\"pc\", \"tablet\", \"mobile\"],\n  \"themes\": [\"light\", \"dark\"],\n  \"shell\": { \"type\": \"platform-backend\", \"width\": 1600, \"appTitle\": \"平台後台\", \"footer\": \"© 2025 XXX Ltd.\" },\n  \"children\": [ /* 內容節點，依序放在主內容區 */ ],\n  \"dialog\": { /* 選填：疊在畫面上的彈窗，見「彈窗」 */ }\n}\n```\n\n- `page`：頁面 ID。外掛依此**自動**展開側邊選單並選取該頁、產生麵包屑、填入卡片標題。請一律提供 `page`，不要自己寫 breadcrumb 和 card.title，除非需要不同於選單的文字。\n- `devices`：省略時只產生 `pc`。\n- `themes`（v0.9）：`[\"light\"]` 或 `[\"light\", \"dark\"]`。省略時依外掛面板「同時產生 Dark」，預設勾選。\n  - Dark 是 Light 的複本：Color Mode＝Dark 設在畫面框上（說明標籤不設），名稱加「 — Dark」，遮罩改 `Black/black-alpha-60`。\n  - 陣列時看第一個狀態的設定。\n- `label`（v0.9）：畫面上方說明標籤的文字。省略時取 `name` 最後一段（「營運總覽 — 今日」→「今日」）。\n- `labelShort`（v0.9）：各裝置的短標籤，例 `{ \"tablet\": \"預設畫面\", \"mobile\": \"預設畫面\" }`。Tablet 約 12 字、Mobile 約 6 字內。\n- `hm`（選填）：HM Section 名稱。省略時為 `HM_<平台後台｜系統後台>-<頁名>--<YYYY/MM/DD> 修正`。\n- `shell.type`：`system-backend`（系統後台）或 `platform-backend`（平台後台）。\n  - 兩者的頂部列、Footer 相同。\n  - 側欄依後台使用各自的 Core 具名選單元件，依 `page` 自動展開群組並選取子頁（見智庫 `registry/v1.0/sidebar-navigation.md`）。\n  - `shell.footer` 省略時為「© 2025 XXX Ltd.」。\n- `shell.user`：側欄使用者資訊卡 `{ name, mail, role }`。省略時填範例資料：\n  - 系統後台：admin01／admin01@example.com／Admin Group\n  - 平台後台：pa_finance／pa_finance@example.com／平台A｜財務\n\n### 產出位置與排版（v0.9）\n\n建立後一律排成一個 HM Section，放在目前頁面現有內容右邊 256、頂端對齊。數值依《畫布排版指南》：\n\n| 項目 | 數值 |\n|---|---|\n| 裝置 Section | `Light--PC`、`Light--Tablet`、`Light--Mobile` 一列，間距 36，頂部對齊。`Dark--…` 在下方一列，與 Light 間距 128，同裝置左側對齊 |\n| Section 內距 | 100 |\n| 裝置框 | 橫向換行，間距 36。一列最多 PC 2、Tablet 4、Mobile 7 張 |\n| 每張畫面 | 包裝框（名稱＝標籤）＝說明標籤（高 92、Semi Bold 18、base-800、置中）＋畫面 |\n\n### 平台後台頁面 ID\n\n| 群組 | 頁面 | page |\n|---|---|---|\n| （獨立項目，無子頁） | 營運總覽 | `platform.overview`（麵包屑「首頁 › 營運總覽」） |\n| 報表查詢 | 事件報表 | `platform.report.event` |\n| 報表查詢 | 會員注單 | `platform.report.member-bets` |\n| 報表查詢 | 對帳報表 | `platform.report.reconciliation` |\n| 報表查詢 | 跨站賠付報表 | `platform.report.cross-site` |\n| 帳號管理 | 帳號管理列表 | `platform.account.list` |\n| 帳號管理 | 角色管理列表 | `platform.account.roles` |\n| （選單外，從使用者資訊卡進入） | 個人設定 | `platform.profile` |\n\n系統後台 v0.7 起的變動：\n- 新增 `report.bet-history`（投分歷史紀錄）、`report.cross-site`（跨站賠付報表）、`database.image-paths`（圖片路徑管理）。\n- 「商戶服務」改名「平台服務」（page 仍為 `merchant.event-visibility`）。\n- 新增 `system-account.roles`（角色管理列表）、`system.profile`（個人設定）、`settings.futures-rate`（Futures 匯率紀錄）。\n\n### 共通\n\n- `width`、`pad`、`gap` 可依裝置給值：`{ \"pc\": 280, \"tablet\": \"fill\", \"mobile\": \"fill\" }`。\n- JSON 根節點可以是**陣列**：同一功能的多個狀態（正常、無資料、更新失敗…）一次貼上，排在同一個 HM 裡。\n\n## 裝置規則（設計師確認，2026-11-17）\n\n| | PC 1600 | Tablet 768 | Mobile 360 |\n|---|---|---|---|\n| 側邊選單 | 有（300，自動選取 page） | 無 | 無 |\n| 麵包屑 | 有 | 有 | **無** |\n| 內容區內距 | 32 | 32 | 16／20 |\n| 卡片標題列 | 標題＋右側按鈕 | 標題＋右側按鈕 | **只有標題**；按鈕改成標題下方滿版（主要按鈕在上） |\n| 左側篩選區 `panel` | 左側 272，表格工具列自動加「< 篩選」 | 改為表格上方的篩選區，最上方是「篩選器」收合列 | 同 Tablet |\n| 篩選群組／篩選列欄位 | 依原寬度（filterbar 240） | **每列 2 個** | **每列 1 個** |\n| 分頁籤 `tabs` | 依內容寬度 | 同 PC | **平分整列** |\n| 統計摘要 `stats` | 一列 | 自動換行 | 自動換行 |\n| 表格 | 欄寬平分；超出時裁切，操作欄固定右側 | 同左 | 依內容量固定欄寬，補滿可視寬度；放不下就裁切 |\n| 分頁 | 分頁置中＋筆數靠右 | 同 PC | **只有分頁**：箭頭＋1–3 頁，置中 |\n| Footer | Footer--pc | Footer--pc | Footer--mobile |\n\n**高度**：內容在 900 內就固定 900，卡片撐滿；空狀態用 `empty` 在內容區置中。超過 900 依內容實際高度，並列入警告。\n\n## 後台頁面版型規則（設計師確認，2026-11-17）\n\n### 1. 主要功能按鈕 → 卡片標題列右側\n\n新增、匯入等**頁面層級的主要操作**，電腦版一律放在卡片標題列右側（`card.actions`），不要放在表格工具列。\n- 主要功能用 `button.primary`：主題色，對應 header 的 Button 2，在最右側。\n- 次要功能用 `button.secondary`，對應 Button 1。\n\n```json\n{ \"type\": \"card\", \"back\": true, \"actions\": [ { \"use\": \"button.primary\", \"label\": \"新增事件主類別\", \"icon\": \"add_circle\" } ], \"children\": [ ... ] }\n```\n\n- `back: true`：標題左側顯示返回鍵（子頁面、從上層進入的管理頁）。\n- `actions`：最多 2 個，`use` 只能是 `button.primary` 或 `button.secondary`，各一個。\n\n### 2. 篩選器兩種形式，依功能類別決定\n\n| 情況 | 版型 | 寫法 |\n|---|---|---|\n| 有**性質相近、可歸為一組**的篩選條件 | **左側篩選區**：搜尋框＋有標題的篩選群組，可收合 | `card`（預設 row）→ `panel`（search ＋ `group`）＋ `main`（table） |\n| 篩選條件**各自獨立、沒有分組** | **上方篩選列**：欄位橫向攤開，每個欄位上方有標籤 | `card` 設 `\"direction\": \"column\"` → `filterbar` ＋ `table` |\n\n- 用左側篩選區時，外掛會**自動**在表格上方工具列加入「< 篩選」收合鈕：有分頁籤時放在分頁籤右邊，否則放最前面。\n- 篩選群組標題列固定為：篩選圖示＋標題＋收合箭頭＋分隔線。`\"collapsed\": true` 可產生收合狀態畫面。\n\n### 3. 表格\n\n見下方「table」。重點：\n- 一般資料表用 Hub 12px 儲存格。\n- 含狀態／標籤欄、勾選或操作欄的表格，暫時沿用 DataTable，外掛會列警告。\n\n### 4. 分頁籤列表（事件管理列表、事件參數管理）\n\n在表格上方工具列放分頁籤，下方可接統計摘要列；需要批次操作時表格加 `select`，批次按鈕放 `card.actions`。\n\n```json\n{ \"type\": \"main\", \"children\": [\n  { \"type\": \"toolbar\", \"children\": [\n    { \"type\": \"tabs\", \"items\": [ { \"label\": \"已上架事件\", \"count\": 24 }, { \"label\": \"未上架事件\", \"count\": 8 }, { \"label\": \"待結算事件\", \"count\": 3 } ], \"selected\": 0 }\n  ] },\n  { \"type\": \"stats\", \"items\": [\n    { \"label\": \"投分中事件數\", \"value\": 1, \"tone\": \"success\" },\n    { \"label\": \"等待投分事件數\", \"value\": 1, \"tone\": \"warning\" },\n    { \"label\": \"結算中事件數\", \"value\": 1, \"tone\": \"info\" },\n    { \"label\": \"結束投分事件數\", \"value\": 1, \"tone\": \"neutral\" }\n  ] },\n  { \"type\": \"table\", \"select\": true, \"...\": \"...\" }\n] }\n```\n\n- `tabs.items`：字串或 `{ label, count? }`；沒有 `count` 就不顯示筆數徽章。`selected` 為目前分頁的索引（預設 0）。\n- `stats.items`：\n  - `label` 結尾自動補「:」。\n  - `tone`：success（綠）／warning（琥珀）／info（青）／neutral（灰）／danger（紅）。\n- 元件：Core「Tab & Stat--System backend」的 `Tab/Item`、`Stat/Item`。\n\n### 5. 儀表板（design-types 第 7 類，v0.9）\n\n範例是營運總覽：`card`（`direction: \"column\"`）裡放多個 `block`，block 內是「區塊標題＋說明」、指標卡、趨勢圖、表格。\n\n- block 開頭的 `text`（`style: \"section-title\"`）與緊接的 `text`（`style: \"caption\"`）會合成一組「區塊標題」，間距 2。\n  - 標題：Semi Bold 600/14、base-800\n  - 說明：Medium 500/10、base-500\n- 儀表板卡片內距／間距 20（手機 16）；直向堆疊列預設間距 16。\n- `select` 在 PC 橫列中固定寬 240，在手機或直向排列時滿版。\n- 指標卡、趨勢圖等用 `component`；載入中、資料延遲、部分失敗用元件的 variant 表達。\n\n## 彈窗 `dialog`\n\n外觀依交付稿：\n- 黑色 30% 遮罩蓋滿畫面；Dark 版自動改 60%。\n- 彈窗水平置中，垂直置中於 min(畫面高, 1000)（Mobile 800）。\n- 彈窗比畫面高時，畫面改成固定高：彈窗高＋80。\n- 寬度：PC／Tablet 344，Mobile 320。\n- 結構：標題列（標題＋關閉）＋內容區（內距 12、間距 12）＋按鈕列。元件全部來自 Core 的 Dialog--System backend。\n\n三種用法：\n\n1. **疊在既有畫面上（最常用）**：JSON 只有 `dialog`、沒有 `children`。\n   - 先在 Figma 選取要疊加的畫面（可同時選 PC／Tablet／Mobile）。\n   - 外掛會在下方複製一份再加上彈窗，原畫面不動；裝置依畫面寬度自動判斷。\n2. **連同畫面一起產生**：在一般畫面 JSON 加上 `dialog`。\n3. **現成的彈窗元件**（v0.9；v1.4.8 起可加 `height: { pc, tablet, mobile }` 固定高度）：`\"dialog\": { \"node\": { \"type\": \"component\", \"ref\": \"系統角色權限概況（候選）\", \"variantByDevice\": { \"pc\": \"裝置=PC\", \"mobile\": \"裝置=Mobile-權限概況\" } } }`。\n   - 遮罩照常產生，元件置中。\n   - `variantByDevice` 的值可以是物件，也可以是「屬性=值」字串。\n\n```json\n{\n  \"name\": \"平台帳號管理列表 — 停用帳號\",\n  \"dialog\": {\n    \"title\": \"停用帳號\",\n    \"content\": [\n      { \"type\": \"field\", \"label\": \"帳號\", \"value\": \"admin_01\" },\n      { \"type\": \"radio\", \"items\": [\"立即停用\", \"排程停用\"], \"selected\": 0 },\n      { \"type\": \"input\", \"label\": \"停用原因\", \"placeholder\": \"請輸入停用原因\" }\n    ],\n    \"buttons\": [ { \"label\": \"取消\" }, { \"label\": \"停用\", \"tone\": \"warning\" } ]\n  }\n}\n```\n\n| content type | 欄位 | Core 元件 | 用途 |\n|---|---|---|---|\n| `hint` | `text` | alert-title--dialog | 驚嘆號＋說明文字 |\n| `title` | `text` | content--dialog（title） | 區塊小標題 |\n| `field` | `label`, `value` | content--dialog（Default） | 名稱（左）＋值（右） |\n| `options` | `items`（字串或 `{label, danger}`）, `selected?` | Item--dialog | 操作選單清單；選取項顯示勾選，`danger` 為紅字 |\n| `radio` | `items`, `selected` | radio--dialog | 單選 |\n| `checkboxes` | `items`, `label?` | item--group | 複選；有 `label` 時為灰底群組。最多顯示 3 項，超過顯示捲軸 |\n| `input` | `placeholder`, `label?`, `value?` | Input + Select | 輸入框 |\n| `details`（外掛 v1.5.5） | `items: [{ label, value, kind }]` | Hub detail-info-row（位置=上/中/下）＋ detail-info-content | 詳細資訊清單，有外框與分隔線（同帳號詳細資訊）。`kind`：text、number、datetime、profit+、profit-、yes、no、enabled、disabled |\n| `outcome` | `result` | outcome--dialog | 結果圖示＋訊息；`result` 必須是元件內已有的文字（上架成功、儲存成功、事件新增失敗…） |\n| `text` | `text` | — | 一般文字 |\n\n- `buttons`：最多 2 個，省略時為「取消／確認」。\n  - `tone`：`default`（取消、關閉）、`active`（確認、下一步，主題色）、`warning`（刪除、停用等危險操作，紅色）。\n  - `disabled: true` 為停用狀態。\n- 按鈕 PC／Tablet 置中，Mobile 一律平分滿版。\n- 四種常見彈窗：\n  - **選項選擇**：options＋取消/確認\n  - **列表選擇**：checkboxes 或 radio\n  - **確認危險操作**：field＋warning 按鈕\n  - **結果提示**：outcome＋關閉\n\n## 節點類型\n\n| type | 欄位 | 說明 |\n|---|---|---|\n| `card` | `title?`, `back?`, `actions?`, `children`, `direction?: \"row\"/\"column\"`, `pad?`, `gap?` | 內容卡片 |\n| `panel` | `children`, `width?`（預設 272）, `collapsed?` | 左側篩選區（平板／手機改為上方篩選區） |\n| `group` | `title`, `children`, `collapsed?` | 篩選群組（放在 panel 內） |\n| `main` | `children` | 卡片右側主區 |\n| `filterbar` | `children`（search／select） | 上方篩選列，電腦版欄位寬 240 |\n| `toolbar` | `children` | 表格上方工具列（分頁籤、次要操作；左側篩選區時自動含收合鈕） |\n| `tabs` | `items`, `selected?` | 分頁籤列（放在 toolbar 內） |\n| `stats` | `items` | 統計摘要列（放在 toolbar 之後、table 之前） |\n| `panel-toggle` | `collapsed?` | 篩選區收合鈕（通常自動產生） |\n| `search` | `placeholder`, `label?`, `icon?`（預設 person） | 搜尋框；在 filterbar 中請給 `label` 與 `\"icon\": \"search\"` |\n| `select` | `label`, `value` | 下拉選單 |\n| `button` | `use`, `label?`, `icon?` | 按鈕 |\n| `table` | 見下方「table」 | 表格 |\n| `pagination` | `summary?` | 分頁（置中）＋筆數說明（靠右，手機不顯示）。**放在根 `children`、緊接在 `card` 之後，不要放進 card 裡**，外掛會把它貼齊畫面底部 |\n| `breadcrumb` | `items` | 通常由 `page` 自動產生 |\n| `text` | `text`, `style?` | 純文字。`style`：`section-title`（600/14）、`caption`（500/10、base-500）、`title`、`group` |\n| `row` / `column` | `children`, `name?`, `gap?`, `pad?`, `width?`, `height?: \"fill\"`, `fill?: \"bg\"`, `border?: \"all\"`, `radius?`, `stack?`, `wrap?`, `justify?`, `align?` | 一般排版容器。`stack: true`＝手機改直向（也可給裝置陣列）；`wrap: true` 換行；`justify: \"between\"` 兩端對齊；`align: \"center\"` 垂直置中 |\n| `block` | `children`, `name?`, `gap?` | 儀表板白底區塊（外框、圓角 6，內距 PC 20／手機 16） |\n| `component` | `key`、`hub`、`ref` 或 `nodeId`；`variant?`, `variantByDevice?`, `props?`, `texts?`, `width?` | 引用元件，見下方。`nodeId`＝同檔案任何 Page 的本地元件（v1.4.5） |\n| `empty`（v0.9） | `text?`, `minHeight?`（預設 240） | 空狀態：撐滿剩餘高度，文字水平垂直置中 |\n\n### component 解析順序（v0.9）\n\n1. `key`：Hub／Core 的 componentKey 或 componentSetKey。\n2. `hub`：Hub canonicalId（例 `\"platform-overview-kpi-card\"`），從 Hub 指紋索引取得 key。Hub 那一頁要先在 Hub 檔「加入 Hub 指紋索引」。\n3. `ref`：候選元件名稱（例 `\"overview-kpi-card（候選）\"`），依序：\n   1. 候選已收錄進 Hub（指紋索引裡有 canonicalId＝名稱，或以「-名稱」結尾）→ 自動改用 Hub，報告計入「Hub」。\n   2. 目前頁有同名的本地元件。\n   3. `_封存/` 下的同名本地元件（會列警告）。\n   4. 都找不到 → 錯誤。\n\n`props` 設文字／布林屬性（鍵名不用寫 `#id`）；`texts` 依圖層名稱改文字。\n\n### button.use\n\n`button.primary`、`button.secondary`、`button.secondary.compact`、`button.icon`、`button.icon.compact`（圖示按鈕必須給 `icon`）\n\n### icon 名稱\n\n`add` `add_circle` `edit` `delete` `refresh` `sync` `search` `filter` `download` `upload` `close` `more` `view` `settings` `info` `person` `back` `arrow_up` `arrow_down` `arrow_left` `arrow_right`\n\n## table\n\n欄位用 `key`（資料鍵）＋`title`（表頭文字）＋`kind`，`rows` 是以 `key` 為鍵的物件（**不是陣列**）：\n\n```json\n{ \"type\": \"table\", \"name\": \"站點表格\", \"minColWidth\": 72, \"pageSize\": 10,\n  \"columns\": [\n    { \"key\": \"site\", \"title\": \"站點\", \"kind\": \"text\" },\n    { \"key\": \"amt\", \"title\": \"交易總額\", \"kind\": \"number\" },\n    { \"key\": \"cnt\", \"title\": \"交易筆數\", \"kind\": \"number\" }\n  ],\n  \"rows\": [ { \"site\": \"站點 A\", \"amt\": \"58,188.00\", \"cnt\": \"1,455\" } ] }\n```\n\n### v0.9：Hub 12px 表格（預設）\n\n欄位只有 `text`／`number`／`profit`／`datetime`，而且沒有 `select`、`actions` 時，表格用 Hub 元件：\n- 表頭：`report-column-header`，700/12，高 40。\n- 內容：`report-identifier-and-value`，600/12。\n\n| kind | 儲存格值 | Hub 類型 |\n|---|---|---|\n| `text` | 字串；空值 `-` | 名稱／無名稱 |\n| `number` | 「58,188.00」→ 數值 58,188＋數值2 00；「1,455」→ 不顯示小數；空值 `-` | 數值／無數值 |\n| `profit` | 「+1,200.00」「-300.00」 | 盈虧-正／盈虧-負／無盈虧 |\n| `datetime` | `YYYY-MM-DD HH:mm:ss` | 時間 |\n\n- **表頭**：`report-column-header` 的「類別」有和 `title` 同名的 variant 就直接用。\n  - 已有的類別：幣別、淨輸贏、淨輸贏 (USDT)、匯率、條件%、結算金額 (USDT)、商戶、投分、派彩、應付、應收、站點、交易總額、交易筆數。\n  - 沒有同名 variant 時，數值欄用「投分」、文字欄用「商戶」，再覆寫文字；報告列為「共用層代用」，之後建議在 Hub 新增該類別。\n- **欄寬**：\n  - PC／Tablet：平分。\n  - Mobile：依內容量固定欄寬（不小於 `minColWidth`，預設 120；3 欄建議 72），放得下時補滿可視寬度，放不下就裁切成橫向捲動並警告。\n  - 表格區一律開 clip。\n- `pageSize`（預設 10）：資料超過時只畫第一頁，表格下方加分頁。`total` 可指定總筆數。\n- `loading: true`：保留表頭，資料列換成 3 列骨架。\n- `emptyRow: true`：沒有資料時保留表頭，顯示一列「-」。\n- `name`：表格框名稱（預設「表格」；營運總覽交付稿用「站點表格」）。\n\n### DataTable（10px，過渡用）\n\n有 `status`／`badge` 欄、`select`、`actions`，或指定 `\"source\": \"datatable\"` 時，沿用 DataTable，並警告「表格字級規則要求 12px」。\n\n| kind | 儲存格值 | 呈現 |\n|---|---|---|\n| `status` | `{ \"text\": \"已啟用\", \"tone\": \"success\" }` | tone：success／danger／warning／neutral |\n| `badge` | `{ \"text\": \"TH1\", \"color\": \"Orange Soft\" }`；無值填 `\"-\"` | color：Primary／Green／Orange／Purple／Red／Yellow／Sky／Pink／Rose／Amber + ` Soft` |\n\n- `actions: true`：最右側加「操作」欄（三點選單，固定右側）。`sortable: true`：表頭顯示排序圖示。\n- `width` 省略則平均分配剩餘寬度。\n- `state`：default／hover／selected。`select: true` 時 `checked` 決定勾選。\n- **沒有資料就填 `-`，不要省略欄位**（缺少會列入警告）。\n\n## 從模板生成 `from-template`（v0.9）\n\n模板必須在目前檔案。插件不能跨檔讀取，請先把模板畫面複製貼進來。\n\n```json\n{\n  \"mode\": \"from-template\",\n  \"template\": { \"selection\": true },\n  \"devices\": [\"pc\", \"tablet\", \"mobile\"],\n  \"feature\": \"系統帳號-角色管理列表\",\n  \"backend\": \"system\",\n  \"shell\": { \"type\": \"system-backend\" },\n  \"states\": [\n    { \"name\": \"預設畫面\", \"label\": \"角色管理列表 - 預設畫面\", \"labelShort\": { \"tablet\": \"預設畫面\", \"mobile\": \"預設畫面\" },\n      \"ops\": [\n        { \"op\": \"texts\", \"map\": { \"平台角色管理列表\": \"角色管理列表\" } },\n        { \"op\": \"nav\", \"page\": \"system-account.roles\" },\n        { \"op\": \"swap\", \"find\": { \"componentSetKey\": \"<舊 key>\" }, \"to\": { \"key\": \"<新 key>\", \"keepVariant\": true } },\n        { \"op\": \"props\", \"find\": { \"name\": \"role-management-table-row\" }, \"set\": { \"Show 帳號數\": true } },\n        { \"op\": \"rows\", \"find\": { \"componentSetKey\": \"<新 key>\" }, \"data\": [ { \"角色名稱\": \"客服主管\", \"帳號數\": \"3\" } ] }\n      ] },\n    { \"name\": \"操作 → 顯示權限概況\", \"base\": \"預設畫面\",\n      \"ops\": [ { \"op\": \"dialog\", \"node\": { \"type\": \"component\", \"ref\": \"系統角色權限概況（候選）\", \"variantByDevice\": { \"pc\": \"裝置=PC\", \"tablet\": \"裝置=Tablet\", \"mobile\": \"裝置=Mobile-權限概況\" } } } ] }\n  ]\n}\n```\n\n### template\n\n二選一：\n- `selection: true`：在 Figma 選取模板畫面，可同時選 PC／Tablet／Mobile。依寬度判斷裝置：≥1200 PC、≥600 Tablet、其他 Mobile。選到「說明標籤＋畫面」包裝框也可以。\n- `nodeId` 或 `nodeIds: { pc, tablet, mobile }`：同檔案的節點。\n- （外掛 v1.5.1）每個狀態也可以有自己的 `template: { nodeIds }`，從不同的模板畫面複製（例：空狀態直接用模板的空狀態畫面）。所有狀態都有自己的 `template` 或 `base` 時，根層 `template` 可省略。狀態的模板缺少某個裝置時，該狀態不產生並報錯。\n\n### states\n\n- 每個狀態、每個裝置各 clone 一份再依序套 `ops`；模板本身不會被改。\n- `base`：以同一批前面已產生的狀態為底，例如彈窗疊在「預設畫面」上。\n- 有任何 `find` 找不到，或數量和 `expect` 不符：該狀態整個不產生（所有裝置），報錯，不猜。\n- 產生完一樣排成 HM Section（Light／Dark），HM 名稱用 `feature`。\n- 檔案裡有基底指紋時，會自動對照基底稿一次。\n\n### find\n\n1. `componentSetKey`／`componentKey`／`canonicalId`：找 main component 屬於該 key 的實例（canonicalId 經 Hub 指紋索引換成 key）。可再加 `name`。\n2. `text`（外掛 v1.5.13）：看得到的文字（例 `\"新增角色\"`）。目標是最近一層名稱含 button／按鈕 的祖先，沒有就是文字本身。拿掉模板上規格沒有的按鈕：`{ \"op\": \"remove\", \"find\": { \"text\": \"新增角色\" } }`。\n3. `name`：圖層名稱。選填：\n   - `index`：取第幾個，從 0 開始。\n   - `within`：限定在某個祖先名稱內。\n   - `expect`：預期數量。\n- `path`：從畫面根往下的圖層名稱，用 / 分隔，例 `\"Content/Content/Group/Content\"`；`root: true`＝畫面本身（v1.4.8）。\n- 預設**排除祖先是實例的節點**（例：表格右側「操作」黏欄裡也包著 row 實例）。需要時用 `\"nested\": true` 開啟。\n\n### ops\n\n| op | 欄位 | 行為 |\n|---|---|---|\n| `texts` | `map`，選填 `find` | 全畫面（或範圍內）可見文字的子字串替換 |\n| `nav` | `page` | 重建側欄選單（保留使用者資訊卡）、換麵包屑；側欄框要叫「Sidebar」 |\n| `swap` | `find`, `to.key` 或 `to.hub`（canonicalId，外掛 v1.5.9）, `to.variant?`, `to.keepVariant?` | 換元件。換前記下 layoutPositioning、x、y、尺寸、layoutGrow、min／max，換後還原。外掛 v1.5.12 起預設沿用原本的 variant（例：資料列 背景=白底／黑底 交錯），不要沿用時寫 `keepVariant: false`；新元件沒有同名 variant 時用預設 |\n| `props` | `find`, `set` | 設元件屬性；鍵名自動補 `#id` |\n| `rows` | `find`（資料列實例）, `data` | 依資料列數增減，照原本列的重複規律（白灰交錯）複製。每列依鍵設屬性；沒有同名屬性時改同名文字圖層 |\n| `remove` | `find` | 刪除。外掛 v1.5.13：目標在實例裡（例：卡片標題列 header 實例裡的按鈕）時改成隱藏；v1.5.14：刪除後外框變空（例：手機版只裝按鈕的 Group Button）時一起拿掉 |\n| `insert` | `after`／`before`／`into`（皆為 find）, `node` | 插入一個從零生成格式的節點（`component`、`text`…） |\n| `empty` | `find`（列容器）, `title`, `desc` | 移除資料列（保留表頭）、放 Core Alert 空狀態，隱藏分頁與「操作」黏欄 |\n| `dialog` | `node`（元件）或 `dialog`（彈窗格式） | 加遮罩＋彈窗，擺法同「彈窗」 |\n| `layout` | `find`, `set`, `effectsFrom?` | 設定框的排版屬性（layoutSizing、padding、itemSpacing、clip、ABSOLUTE 位置、約束、名稱、`fill` 變數名稱）；`effectsFrom` 複製另一個節點的陰影（v1.4.8） |\n| `label` | `text` | 改畫面上方說明標籤 |\n\n- 每個 op 可加 `\"devices\": [\"pc\", \"tablet\"]`，只套用在指定裝置（例：PC 移除操作黏欄、Mobile 換新增按鈕）。（外掛 v1.4.5）\n- `rows` 的資料鍵可寫「名稱[序號]」，改第幾個同名文字圖層，序號從 0 起、依圖層順序。例：`\"YYYY[1]\": \"2026\"`、`\"00[3]\": \"09\"`。\n- `empty` 可加 `\"variant\": \"Property 1=沒有資料結果\"` 指定 Core Alert 的 variant。\n- `rows` 可加 `\"reset\": true`：先清掉模板資料列的覆寫（例：某一列的日期欄被換成「-」），再填資料。（v1.4.7）\n\n`texts` 與 `rows` 會自動記成「預期差異」，對照基底稿時不列為錯誤。\n\n## 交付稿 `deliverable`（v0.9）\n\n先選取畫面（可多選三裝置、多個狀態），或選取一個已排好的 HM Section（例：從模板生成的結果），再貼上：\n\n```json\n{\n  \"mode\": \"deliverable\",\n  \"backend\": \"system\",\n  \"feature\": \"系統帳號-角色管理列表\",\n  \"date\": \"2026/12/02\",\n  \"suffix\": \"修正\",\n  \"screens\": { \"selection\": true },\n  \"dark\": true,\n  \"extras\": [\"user-flows\", \"components\", \"content-components\", \"userstory\", \"quick-nav\"],\n  \"userstory\": [ { \"h\": \"角色管理列表\" }, { \"p\": \"管理員可以檢視、新增、編輯角色。\" } ],\n  \"flows\": [ { \"title\": \"點操作 → 顯示權限概況\", \"result\": \"操作 → 顯示權限概況\" } ],\n  \"archive\": [\"<舊 HM Section id>\"],\n  \"archiveNote\": \"角色管理 2026/11 版\"\n}\n```\n\n產出（命名照 Daigu 手做稿）：\n\n| Section | 內容 |\n|---|---|\n| `HM_<後台>-<feature>--<date> <suffix>` | Light／Dark × PC／Tablet／Mobile。Dark 依檔案裡既有 Dark Section 的變數模式；沒有就用 Core Color Mode＝Dark |\n| `User Flows/Story-<feature>` | 子 Section「User Flows」。每個 `flows` 一張 step 卡，結構照同檔既有 User Flow 的 step 複製；`result` 指向狀態名稱，放 PC 與 Mobile 結果畫面 |\n| `元件` → `元件--<feature>--Light`／`--Dark` | 攤開畫面實際用到的 Hub／Core 實例與候選元件，依元件組去重 |\n| `畫面內容組件` | 每個彈窗一組 `<名稱>--Light`／`--Dark`。各含一個虛線框：dash 10/5、圓角 5、內距 20、間距 36，框名寫元件名稱 |\n| `📌 userstory <後台> - <feature>` | `userstory` 段落：`h`＝Bold 700/12、`p`＝Medium 500/12 |\n| `快捷導覽` | 每個 Section 一個文字連結，放在所有 Section 上方 256 |\n| `_封存--<archiveNote>` | `archive` 列的舊 Section，以及被重新組合的舊 HM，放到頁面最右側 |\n\n頂層由左到右：userstory → HM → User Flows → 元件 → 畫面內容組件，彼此間距 128、頂部對齊（和排版整理、標準頁「跨站賠付報表」一致）。256 只用在：整組和頁面既有內容（不同功能）之間、`_封存--` 與左側內容之間、快捷導覽與下方 Section 之間。\n\n`畫面內容組件` 內：Light 子 Section 排一列（間距 36），Dark 子 Section 排在 Light 區塊下方 128，每組 Dark 對齊自己的 Light。\n\n交付稿產出後再跑「排版整理」應為 0 項（v1.4.13 起）。\n\n## QA 報告與對照基底稿（v0.9）\n\n- 生成後自動產生 QA 報告，分「錯誤」「提醒」兩級。檢查項目：\n  - 自我檢查：重疊、超出 Section、裝置框溢出、頁首外框裁切、遮罩顏色與尺寸、彈窗在排版流、佔位字、平台後台禁用詞、PC 低於 900、Mobile 按鈕不等寬、文字超出卡片內距、浮動操作欄、表格區白底。\n  - 文字超出按鈕／儲存格、未套 Core 文字樣式、舊用語、非 Library 實例、Mobile 按鈕不滿版、三裝置頁首外框不一致、結果彈窗沒有成功／失敗成對、列表沒有空狀態、快捷導覽連到不存在或封存的節點。\n- 對照基底稿：\n  1. 在基底稿匯出 `base-fingerprint.json`。\n  2. 在目標檔比對，依「狀態名稱＋裝置」配對；配不到時用同裝置第一張。\n  3. 差異分三級：錯誤（元件組、BOOLEAN、layoutSizing、陰影、Clip、重複序列不同）、提醒、預期差異。\n\n### 已接受差異 `accept`（v1.4.11）\n\n三種模式都可以在 JSON 根層加 `accept`，列出和對照組已知、不打算修的差異。符合的項目在對照基底稿與 QA 報告裡會改列「預期差異（已接受）」，不算錯誤。\n\n```json\n\"accept\": [\n  { \"path\": \"pagination\", \"note\": \"對照組分頁手動調成 1 頁\" },\n  { \"state\": \"尚無角色\", \"device\": \"mobile\", \"what\": \"重複序列\", \"note\": \"對照組是隱藏資料列，插件是移除\" }\n]\n```\n\n欄位：`what`（差異類型）、`rule`（QA 規則）、`path`、`detail`、`device`、`state`、`note`。都是包含比對，`path`／`detail` 可以寫 `/正規表示式/`。只用在已確認的差異上，不要拿來掩蓋真正的錯誤。\n\n## AI 產生規則\n\n1. 只用本文件列出的 type、use、kind、tone、color、icon、op，以及選單對照表中的 page ID。\n2. 先判斷篩選器形式（見版型規則 2），主要操作放 `card.actions`（見版型規則 1）。\n3. 同一頁有多種資料狀態（已上架／未上架…）時用 `tabs`；頁面有狀態統計時加 `stats`。\n4. 需要平板／手機版時加上 `devices`，**不要另寫一份 JSON**；裝置差異由外掛依「裝置規則」處理。同一功能的多個狀態寫成陣列，每個狀態給 `label`（必要時 `labelShort`）。\n5. 交付稿預設要 Dark：根層寫 `\"themes\": [\"light\", \"dark\"]`。\n6. 彈窗優先用「只有 dialog」的寫法，疊在使用者選取的畫面上；危險操作的確認按鈕用 `warning`。\n7. 欄位類型對照：\n   - 帳號／名稱／角色／站點 → text\n   - 啟用狀態 → status\n   - 平台／遊戲商／類別／發佈介面 → badge\n   - 次數／筆數／金額 → number（金額帶兩位小數，筆數不帶）\n   - 盈虧 → profit\n   - 時間 → datetime\n8. 候選元件已收錄進 Hub 時，優先寫 `hub: \"<canonicalId>\"`；不確定時寫 `ref`，外掛會自動改用 Hub。\n9. 新功能和既有畫面版型相同時，用 `from-template`，不要從零重組。\n10. 數值與業務規則不明時，用合理的示意資料，並在回覆中列出待確認事項。\n11. 頁面不在選單對照表中時，不要自創 page ID：回報「需新增頁面」。\n12. 先判斷是系統後台還是平台後台，`shell.type` 與 `page` 要屬於同一個後台；平台後台不放系統後台的審核等內部資訊。\n\n## 已驗證\n\n| 範例 | 版型 | 結果 |\n|---|---|---|\n| `platform-account.list` | 左側篩選區＋群組＋自動收合鈕 | 0 錯誤；設計師 Figma 實測成功 |\n| `database.main-categories` | 返回鍵＋標題列主要按鈕＋上方篩選列 | 0 錯誤；設計師 Figma 實測成功（三裝置） |\n| `platform-account.list`（pc／tablet／mobile） | 三裝置一次產出 | 0 錯誤；1600／768／360 × 900 |\n| 彈窗 4 種（選項、複選＋提示、危險確認、結果） | 疊在既有畫面上，PC＋Mobile | 0 錯誤；與交付稿「其他操作」彈窗一致 |\n| 分頁籤＋統計摘要 | PC／Mobile 元件測試 | 與交付稿事件管理列表一致；手機 3 個分頁籤平分 |\n| v0.7 側欄（系統：報表紀錄 > 跨站賠付報表；平台：報表查詢 > 跨站賠付報表） | Core 具名選單元件 | 2026-11-30 MCP 實測，0 錯誤 |\n| `platform-overview.screens.json`（營運總覽 10 狀態） | 儀表板＋Hub 表格＋Light／Dark | 外掛 v1.4.0 自動測試 0 錯誤；Figma 實測待 Daigu |\n\n## 已知限制\n\n- 若檔案匯入的 Core `header` 仍是舊版（按鈕組為空），外掛會改用 Library 按鈕組成標題列並提示警告；在檔案中接受 Library 更新即可改回 header 元件。\n- 分頁總頁數固定為元件預設（/20）；手機版固定顯示 1–3 頁。\n- 彈窗的 `outcome` 只能用元件內已有的訊息；新的結果訊息需先加進 Core 的 outcome--dialog。複選清單一次最多顯示 3 項。\n- 手機版分頁籤以 3 個為上限（每個約 96 寬）；更多分頁籤時文字可能被裁切。\n- 含狀態／標籤欄、勾選或操作欄的表格仍用 DataTable（10px），要等 Hub 有對應的 12px 元件。\n- `ref`／`hub` 要用 Hub 時，Hub 的那一頁必須已加入指紋索引。\n- Core 目前沒有發布「快捷導覽」元件：`deliverable` 會沿用同檔既有快捷導覽的文字樣式，沒有就用一般文字連結。\n- `from-template` 的 `nav` 要求側欄框名稱為「Sidebar」（插件產生的畫面與多數手做稿都是）。\n- 每個狀態自己的 `template.nodeIds` 必須和 JSON 在同一個檔案；Asset Studio 產生的從模板 JSON 要在模板所在檔案執行（可在同檔另開 Page），產出後再把 HM 搬到目標交付稿。\n- `texts` 沒指定 `find` 時不改側邊選單（外掛 v1.5.3）；需要時加 `includeNav: true`。v1.5.13 起只略過裡面有 navigate 選單的 Sidebar；左側篩選區即使也叫 Sidebar，搜尋提示字等照常替換。\n- 模板原文裡和模板功能有關的字（搜尋提示、篩選值、空狀態搜尋值、範例名稱）一律用 `texts` 換成新功能的用語並沿用原句型（例：「請輸入角色名稱」→「請輸入帳號或裝置名稱」），或用 `remove` 拿掉。\n"</script>
+<script>
+{
+const NAV = {
+  system: [["home.dashboard","首頁 › 數據總覽"],["system-account.list","系統帳號 › 帳號管理列表"],["system-account.roles","系統帳號 › 角色管理列表"],["platform-account.list","平台帳號 › 平台帳號管理列表"],["platform-account.roles","平台帳號 › 平台角色管理列表"],["event.list","事件設置 › 事件管理列表"],["event.inventory","事件設置 › 庫存管理"],["event.create","事件設置 › 新增事件"],["event.review","事件設置 › 建議事件審核列表"],["event.params","事件設置 › 事件參數管理"],["event.history","事件設置 › 事件異動歷史"],["settings.notifications","其他設定 › 系統通知"],["settings.sports","其他設定 › 運動設定"],["settings.futures-rate","其他設定 › Futures 匯率紀錄"],["database.params","資料庫管理 › 事件參數管理"],["database.param-categories","資料庫管理 › 參數類別管理"],["database.sub-categories","資料庫管理 › 事件次類別管理"],["database.main-categories","資料庫管理 › 事件主類別管理"],["database.image-paths","資料庫管理 › 圖片路徑管理"],["report.pnl","報表紀錄 › 事件損益查詢"],["report.reconciliation","報表紀錄 › 對帳報表"],["report.bet-history","報表紀錄 › 投分歷史紀錄"],["report.cross-site","報表紀錄 › 跨站賠付報表"],["support.member-orders","客服服務 › 會員訂單紀錄"],["merchant.event-visibility","平台服務 › 平台事件顯示管理列表"],["images.iframe","介面圖片管理 › iframe"],["images.widget","介面圖片管理 › Widget"],["system.profile","個人設定（選單外）"]],
+  platform: [["platform.overview","營運總覽"],["platform.report.event","報表查詢 › 事件報表"],["platform.report.member-bets","報表查詢 › 會員注單"],["platform.report.reconciliation","報表查詢 › 對帳報表"],["platform.report.cross-site","報表查詢 › 跨站賠付報表"],["platform.account.list","帳號管理 › 帳號管理列表"],["platform.account.roles","帳號管理 › 角色管理列表"],["platform.profile","個人設定（選單外）"]]
+};
+const TYPES = new Set(["card","panel","group","main","filterbar","toolbar","tabs","stats","panel-toggle","search","select","button","table","pagination","breadcrumb","text","row","column","block","component","empty"]);
+const SPEC = JSON.parse(document.getElementById('specdoc').textContent);
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const TEST = {"backend": "system", "page": "settings.notifications", "feature": "系統通知-排程推播管理", "spec": "【測試用假規格】系統後台｜系統通知－排程推播管理\n\n一、目的\n營運要能預先排程推播給各平台的站內通知與 App 推播，並追蹤發送結果。\n\n二、列表頁\n1. 分頁籤：草稿、排程中、發送中、已發送、已撤回，各顯示筆數。\n2. 統計：今日排程數、本週已發送數、平均開啟率（%）、發送失敗數（紅色）。\n3. 左側篩選：標題搜尋；通知類型（系統公告、活動推廣、風控提醒、維護通知）；發送管道（站內通知、App 推播，可複選）；目標平台（平台 A～F 多選）；排程時間區間。\n4. 表格欄位：通知編號、標題、類型（標籤）、管道、目標平台數、排程時間、重複規則、狀態（標籤）、開啟率、建立者、操作。\n5. 右上主要按鈕「新增推播」、次要按鈕「匯出紀錄」。\n6. 操作選單依狀態：草稿（編輯、複製、刪除）；排程中（查看、編輯、立即發送、撤回）；發送中（查看發送進度）；已發送（查看成效、複製）；已撤回（查看、複製）。\n7. 查無資料、各分頁為空時有空狀態。\n\n三、新增／編輯推播（整頁表單，非彈窗）\n1. 三步驟：①內容 ②對象與管道 ③排程與確認，上方顯示步驟進度。\n2. ①內容：通知類型（單選）；繁中／簡中／英文／日文四個語系頁籤，各有標題（40 字）、內文（300 字，顯示剩餘字數）、深連結（選填），繁中必填；圖片上傳（JPG／PNG、2MB、2:1，可預覽與移除）。\n3. ②對象與管道：管道至少選一；目標平台多選並顯示各平台預估人數；目標會員：全部／VIP 等級 1～5 多選／上傳會員編號 CSV（顯示有效與無效筆數）；即時顯示預估觸及人數。\n4. ③排程與確認：立即發送／指定時間（UTC+0）；重複規則：不重複／每天／每週（選星期）／每月（選日期），可設結束日；右側手機推播預覽（鎖定畫面與站內通知樣式，可切換語系）；摘要區與「確認排程」。\n5. 驗證：必填未填、字數超過、圖片格式錯誤、CSV 全部無效、指定時間早於現在，各有欄位警示。\n6. 可「存為草稿」；離開時有未儲存變更跳確認彈窗。\n\n四、彈窗\n1. 立即發送確認（顯示預估觸及人數）。\n2. 撤回確認（危險操作：撤回後不再發送，已發送的不收回）。\n3. 刪除草稿確認（危險操作）。\n4. 結果：排程、立即發送、撤回、刪除各有成功／失敗。\n5. 發送進度：進度條、已發送數／總數、失敗數。\n\n五、成效頁\n1. 指標卡：觸及人數、送達率、開啟率、點擊率。\n2. 發送後 48 小時依小時的開啟數折線圖。\n3. 依平台成效表格：平台、送達、開啟、點擊、開啟率。\n\n六、權限\n1. 「系統通知－查看」只能看列表與成效；「系統通知－編輯」才能新增、編輯、刪除、撤回、立即發送。\n2. 風控提醒只有具「風控管理」權限的帳號能建立。\n\n七、其他：時間一律 UTC+0；無資料顯示「-」。", "tablet": true, "mobile": true, "dark": true, "deliv": true};
+const TEST2 = {"backend": "system", "page": "system-account.list", "feature": "系統帳號-登入裝置管理列表", "spec": "【測試用假規格】系統後台｜系統帳號－登入裝置管理列表\n\n一、目的\n管理員要能查看每個系統帳號目前登入的裝置，並強制登出可疑裝置。\n\n二、列表頁（版面同角色管理列表）\n1. 左側篩選：帳號搜尋；裝置類型（桌機、平板、手機）；登入狀態（線上、閒置）。\n2. 表格欄位：帳號、裝置名稱、IP、登入地區、最後活動時間、操作。\n3. 操作選單：查看詳細資訊、強制登出（危險操作）。\n4. 查無資料、尚無任何登入紀錄時各有空狀態。\n\n三、彈窗\n1. 詳細資訊：帳號、裝置名稱、瀏覽器、IP、登入時間、最後活動時間。\n2. 強制登出確認：顯示帳號與裝置名稱，提示「該裝置需重新登入」，按鈕「取消／強制登出」。\n3. 強制登出成功／失敗結果提示。\n\n四、權限：只有「系統帳號－編輯」看得到強制登出。時間 UTC+0，無資料顯示「-」。", "tablet": true, "mobile": true, "dark": true, "deliv": true};
+const SAMPLE = {backend:'platform',page:'platform.account.list',feature:'帳號管理列表-停用帳號',spec:'【範例規格】平台後台帳號管理列表新增「停用帳號」\n1. 列表每列的「操作」選單新增「停用帳號」，只有具「帳號管理－編輯」權限的帳號看得到。\n2. 點「停用帳號」跳出確認彈窗：顯示帳號、角色，提示「停用後該帳號無法登入，可再啟用」，按鈕「取消／停用」（停用為危險操作）。\n3. 停用成功：顯示「停用成功」結果提示，列表該列狀態改為「已停用」（灰色標籤）。\n4. 停用失敗（網路或伺服器錯誤）：顯示「停用失敗」，資料不變。\n5. 不能停用自己的帳號：自己那一列的操作選單不顯示「停用帳號」。\n6. 列表欄位：帳號、角色、狀態、最後登入時間、操作；篩選：帳號搜尋、角色、狀態。\n7. 查無資料時顯示空狀態。'};
+const STATUSES = ['待處理', '需補件', '需設計版型', '已生成'];
+const OUTCOME = { generated: '已產生（新組的畫面）', 'from-template': '已產生（參照既有畫面）', 'needs-design': '需要設計先做版型' };
+
+let images = [], ctrl = null, sample = null, db = null, user = null, isOwner = false, me = null;
+let HUB = [], HUBMAP = new Map(), current = null, qDocs = [], qFilter = '';
+let TPL = [], TPLMAP = new Map(), TPLINFO = null;
+// Core outcome--dialog 目前有的結果文字（插件只接受這些）
+const OUTCOMES = '上架成功、上架失敗、部分上架成功、下架成功、下架失敗、請至少選擇一格資料欄位、事件新增成功、事件新增失敗、事件編輯成功、事件編輯失敗、儲存成功、儲存失敗、已成功生成內容、生成內容失敗、已成功生成所有內容'.split('、');
+// outcome 不在清單裡：改成 hint（失敗）或 text（成功），並記下要請 Core 新增的文字
+function fixOutcomes(root, notes) {
+  const seen = new Set();
+  const walkO = (o) => {
+    if (Array.isArray(o)) { o.forEach(walkO); return; }
+    if (!o || typeof o !== 'object') return;
+    if (Array.isArray(o.content)) o.content = o.content.map((c) => {
+      if (c && c.type === 'outcome' && c.result && !OUTCOMES.includes(c.result)) {
+        if (!seen.has(c.result)) { seen.add(c.result); notes.push(`Core outcome--dialog 沒有「${c.result}」，這次先用${/失敗/.test(c.result) ? '提示（hint）' : '文字'}代替；請 Core 新增後改回 outcome。`); }
+        return /失敗/.test(c.result) ? { type: 'hint', text: c.result } : { type: 'text', text: c.result };
+      }
+      return c;
+    });
+    Object.values(o).forEach(walkO);
+  };
+  walkO(root);
+}
+fetch('templates.json').then((r) => r.json()).then((j) => {
+  TPL = j.templates || []; TPLMAP = new Map(TPL.map((t) => [t.id, t])); TPLINFO = j;
+  $('avail').dataset.tpl = `模板 ${TPL.length} 個（${j.file}）`; showAvail();
+  if (current) render(current.r, current.f);
+}).catch(() => { $('avail').dataset.tpl = '模板索引讀取失敗，只能從零生成。'; showAvail(); });
+function tplCatalog(backend) {
+  const list = TPL.filter((t) => !t.backend || t.backend === backend);
+  if (!list.length) return '（這個後台目前沒有模板，mode 一律填 "from-scratch"）';
+  return list.map((t) => `${t.id}｜${t.feature}｜裝置 ${t.devices.join('/')}｜版面：${t.layout.join('、')}${t.cardTitle ? `｜卡片標題「${t.cardTitle}」` : ''}${t.tableHeader.length ? `｜表頭：${t.tableHeader.join('、')}` : ''}${t.hub.length ? `｜Hub：${t.hub.join('、')}` : ''}
+  狀態：${t.states.map((s, i) => `#${i} ${s.label}${s.dialog ? '（彈窗）' : ''}${['pc', 'tablet', 'mobile'].filter((d) => !s.screens[d]).length ? `（缺 ${['pc', 'tablet', 'mobile'].filter((d) => !s.screens[d]).join('/')}）` : ''}`).join('；')}`).join('\n');
+}
+function tplRef(ref) {
+  const m = /^(T\d+)#(\d+)$/.exec(String(ref || '').trim()); if (!m) return null;
+  const t = TPLMAP.get(m[1]); const st = t && t.states[+m[2]];
+  return st ? { t, st, i: +m[2] } : null;
+}
+
+/* ---------- Hub 索引 ---------- */
+fetch('hub-index.json').then((r) => r.json()).then((j) => {
+  HUB = j.items.map(([id, name, layer, summary, props]) => ({ id, name, layer, summary, props }));
+  HUBMAP = new Map(HUB.map((c) => [c.id, c]));
+  $('avail').dataset.hub = `Hub 元件索引 ${HUB.length} 個（${j.generatedAt}）`;
+  showAvail();
+}).catch(() => { $('avail').dataset.hub = 'Hub 元件索引讀取失敗，新元件判斷會不準。'; showAvail(); });
+function showAvail() { $('avail').textContent = [$('avail').dataset.claude, $('avail').dataset.hub, $('avail').dataset.tpl].filter(Boolean).join('　'); }
+function terms(q) {
+  const out = new Set();
+  String(q).toLowerCase().split(/[\s,，、／/]+/).filter(Boolean).forEach((w) => {
+    out.add(w);
+    const cjk = w.replace(/[^一-鿿]/g, '');
+    for (let i = 0; i + 1 < cjk.length; i++) out.add(cjk.slice(i, i + 2));
+  });
+  return [...out];
+}
+function searchHub(q, n = 10) {
+  const ts = terms(q); if (!ts.length) return [];
+  return HUB.map((c) => {
+    const hay = `${c.id} ${c.name} ${c.summary}`.toLowerCase();
+    let s = 0; for (const t of ts) if (hay.includes(t)) s += t.length > 2 ? 3 : 1;
+    if (c.layer === 'shared-pattern') s += 0.5;
+    return [s, c];
+  }).filter(([s]) => s > 0).sort((a, b) => b[0] - a[0]).slice(0, n).map(([, c]) => ({ id: c.id, name: c.name, layer: c.layer, summary: c.summary }));
+}
+const TOOLS = [
+  { name: 'searchHub', description: '用中文或英文關鍵字搜尋 Hub 元件索引（約 690 個已核准元件）。回傳最相關的 10 個：canonicalId、名稱、層級、功能說明。每個業務區塊（表格列、表頭、篩選、彈窗內容、詳細資訊、狀態標籤…）都要先搜尋再決定。',
+    inputSchema: { type: 'object', properties: { query: { type: 'string' } }, required: ['query'] },
+    execute: ({ query }) => searchHub(query) },
+  { name: 'getComponent', description: '取得一個 Hub 元件的 variant 屬性與合法值，用來寫 component.variant／variantByDevice。',
+    inputSchema: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'] },
+    execute: ({ id }) => { const c = HUBMAP.get(id); if (!c) throw new Error('找不到這個 canonicalId'); return c; } }
+];
+
+/* ---------- 表單 ---------- */
+function fillPages() {
+  const b = $('backend').value, cur = $('page').value;
+  $('page').innerHTML = NAV[b].map(([id, n]) => `<option value="${esc(id)}">${esc(n)}（${esc(id)}）</option>`).join('');
+  if (NAV[b].some(([id]) => id === cur)) $('page').value = cur;
+}
+function form() { return { backend: $('backend').value, page: $('page').value, feature: $('feature').value, spec: $('spec').value, tablet: $('dTablet').checked, mobile: $('dMobile').checked, dark: $('dark').checked, deliv: $('deliv').checked }; }
+function save() { try { localStorage.setItem('spec2json', JSON.stringify(form())); } catch (e) {} }
+function load(d) {
+  if (!d) return;
+  $('backend').value = d.backend || 'platform'; fillPages();
+  if (d.page) $('page').value = d.page;
+  $('feature').value = d.feature || ''; $('spec').value = d.spec || '';
+  if ('tablet' in d) { $('dTablet').checked = d.tablet; $('dMobile').checked = d.mobile; $('dark').checked = d.dark; $('deliv').checked = d.deliv; }
+}
+function setStatus(title, text, cls, extra) {
+  $('status').innerHTML = `<h2>${esc(title)}</h2>${text ? `<p>${esc(text)}</p>` : ''}${extra || ''}`;
+  $('status').style.background = cls === 'bad' ? 'light-dark(#fde8ec,#3a1018)' : cls === 'info' ? 'light-dark(#e6eefb,#13233d)' : '';
+}
+
+function buildPrompt(f) {
+  const devices = ['pc'].concat(f.tablet ? ['tablet'] : [], f.mobile ? ['mobile'] : []);
+  const pages = NAV[f.backend].map(([id, n]) => `${id}＝${n}`).join('\n');
+  const today = new Date().toLocaleDateString('zh-TW', { year: 'numeric', month: '2-digit', day: '2-digit' });
+  return `你是後台設計系統 Asset Studio 的畫面 JSON 產生器。使用者是營運，不懂 Figma 與元件庫。依照下方「畫面 JSON 格式 v0.9」把規格轉成 Figma 插件可直接執行的 JSON。
+
+【畫面 JSON 格式 v0.9（唯一依據，只用其中列出的 type、use、kind、tone、color、icon、content type）】
+${SPEC}
+
+【Hub 元件】
+你有兩個工具：searchHub（搜尋已核准的 Hub 業務元件）與 getComponent（看 variant 合法值）。
+- 規格裡每個業務區塊（專用表格列與表頭、篩選、彈窗內容、詳細資訊、狀態標籤、步驟表單…）都要先 searchHub。找到用途相符的，就用 {"type":"component","hub":"<canonicalId>"}，variant 依 getComponent 的合法值填。
+- 格式內建節點（card、table、dialog 的 options／field／outcome…）能做到的，不必用 Hub。
+- 詳細資訊（多筆「名稱：值」）一律用 details：{ "type":"details", "items":[{"label","value","kind"}] }，kind 可用 text、number、datetime、profit+、profit-、yes、no、enabled（已啟用綠字）、disabled；外觀是 Hub detail-info-row 的外框列表，和帳號詳細資訊相同。field 只用在確認彈窗裡的少數欄位。
+- dialog 的 outcome 只能用這些結果文字：上架成功、上架失敗、部分上架成功、下架成功、下架失敗、請至少選擇一格資料欄位、事件新增成功、事件新增失敗、事件編輯成功、事件編輯失敗、儲存成功、儲存失敗、已成功生成內容、生成內容失敗、已成功生成所有內容。清單沒有的結果不要用 outcome，改用 hint（失敗）或 text（成功），並列進待確認請 Core 新增。
+- 搜尋不到用途相符的元件，就是「新元件」：components 標 class "C"，寫清楚用途、規格依據、建議 canonicalId（kebab-case）與最接近的現有元件。畫面裡先用格式內建節點近似表達，並在 questions 註明。
+- 絕對不要編造 canonicalId；hub 只能填 searchHub 回傳過的 id。
+
+【判斷結果 outcome】
+- "generated"：格式內建節點加 Hub 元件就能表達這個功能。
+- 部分畫面能產生、部分需要新版型時，outcome 仍填 "generated"，能產生的列進 states，需要新版型的寫在 outcomeReason。
+- "needs-design"：主要版面無法用格式表達（例：整頁表單、看板、樹狀結構、行事曆、拖拉排序、圖表編輯器等格式沒有的版型）。這時 screens 只放能表達的部分或留空，在 outcomeReason 說明缺什麼版型，components 列出需要的新區塊。
+
+【模板庫（設計師已完成的交付稿畫面，模板 id＋狀態編號例：T5#0）】
+${tplCatalog(f.backend)}
+
+【先決定 mode】
+- "from-template"：新功能的主要版面和某個模板幾乎相同（同樣的篩選形式、表格或表單結構、卡片按鈕位置），差別只在文字、欄位資料、狀態與彈窗。這時畫面由模板複製後修改，外觀和交付稿一致，優先採用。
+- "from-scratch"：沒有版面相近的模板（例如功能領域不同、有分頁籤或統計列而模板沒有、表格結構差很多），改用格式內建節點與 Hub 元件從零組。
+- 不要因為「都是列表」就硬套模板；欄位數差不多、篩選形式相同、主要元件可用 rows／props 換資料才算相近。
+
+【本次可用頁面 ID（${f.backend === 'system' ? '系統後台' : '平台後台'}，不得自創）】
+${pages}
+
+【本次設定】
+- 後台：${f.backend === 'system' ? '系統後台（shell.type＝system-backend）' : '平台後台（shell.type＝platform-backend）'}
+- 頁面：${f.page}
+- 功能名稱：${f.feature || '（未填，請依規格命名）'}
+- devices：${JSON.stringify(devices)}
+- themes：${f.dark ? '["light","dark"]' : '["light"]'}
+- 交付稿 JSON：${f.deliv ? '要' : '不要（deliverable 填 null）'}
+${images.length ? `- 附了 ${images.length} 張線框圖或截圖，版面以圖為準、文字以規格為準。` : ''}
+
+【規格】
+${f.spec}
+
+【輸出要求】
+這一步只做規劃：查完元件後，最後只輸出一個 JSON 物件，不要任何說明文字或 Markdown 圍欄：
+{
+ "summary": "一句話說明產出了哪些畫面",
+ "mode": "from-template" | "from-scratch",
+ "template": { "id": "from-template 時填主要模板 id（例 T5），否則 null", "reason": "為什麼選這個模板，或為什麼沒有可用模板" },
+ "outcome": "generated" | "needs-design",
+ "outcomeReason": "needs-design 時說明缺什麼版型；generated 時留空字串",
+ "states": [ 這個功能要畫的所有狀態（預設、各分頁、彈窗、成功、失敗、空狀態、權限差異、驗證警示…），每個 {"label":"畫面上方的說明標籤","labelShort":{"tablet":"約 12 字","mobile":"約 6 字"},"base":"只是在另一個狀態上疊彈窗時，填那個狀態的 label；否則省略","tpl":"from-template 且不是 base 時必填：從哪個模板狀態複製，例 T5#0；模板裡已有相近的狀態（空狀態、查無結果、表單警示…）就直接指那個狀態","desc":"這張畫面要呈現什麼、用哪些元件"}。被疊的狀態要排在前面。這一步不要寫畫面 JSON，畫面會在下一步逐一產生。needs-design 的版型（例：整頁表單）不要列進 states，改寫在 outcomeReason 與 components ],
+ "deliverable": ${f.deliv ? `{ "mode":"deliverable", "backend":"${f.backend}", "feature":"功能名稱", "date":"${today}", "suffix":"修正", "screens":{"selection":true}, "dark":${f.dark}, "extras":["userstory","user-flows","components","content-components","quick-nav"], "userstory":[{"h":"..."},{"p":"..."}]（依規格寫 User Story、業務規則、驗收條件、待確認事項）, "flows":[{"title":"操作 → 結果","result":"對應 screens 的 label"}] }` : 'null'},
+ "components": [ { "name":"區塊名稱", "class":"A"（格式內建）|"B"（Hub 元件）|"C"（新元件）, "hub":"B 類填 canonicalId", "suggestId":"C 類填建議 canonicalId", "nearest":"C 類填最接近的現有元件 id", "note":"說明" } ],
+ "questions": [ 規格沒寫清楚、或你用了示意資料的地方，每條一句話，給營運回答 ]
+}
+規則：結果彈窗一定成功與失敗成對；每個列表都要有空狀態；無資料顯示「-」；平台後台不出現「審核」「待審核」「未計入」「商戶」等系統後台用語；範例資料合理一致；不要編造格式以外的欄位。`;
+}
+
+/* ---------- 檢查 ---------- */
+function walk(node, path, bad, hubs) {
+  if (Array.isArray(node)) { node.forEach((n, i) => walk(n, `${path}[${i}]`, bad, hubs)); return; }
+  if (!node || typeof node !== 'object') return;
+  if (typeof node.type === 'string' && !TYPES.has(node.type)) bad.push(`${path}「${node.type}」`);
+  if (node.hub) hubs.push(String(node.hub));
+  if (node.children) walk(node.children, `${path}.children`, bad, hubs);
+  if (node.node) walk(node.node, `${path}.node`, bad, hubs);
+}
+function validateTpl(r, f) {
+  const out = [];
+  const st = r.tplStates || [];
+  out.push(st.length ? ['ok', `從模板生成 ${st.length} 個狀態（模板：${(TPLMAP.get((r.template || {}).id) || {}).feature || (r.template || {}).id || '-'}）`] : ['bad', '沒有產出任何狀態']);
+  const errs = r.tplErrors || [];
+  out.push(errs.length ? ['bad', `模板對應有問題：${errs.slice(0, 3).join('；')}`] : ['ok', '每個狀態都有模板畫面或 base']);
+  const OPS = new Set(['texts', 'rows', 'props', 'dialog', 'nav', 'label', 'empty', 'remove', 'insert', 'layout', 'swap']);
+  const badOps = [], badHub = [];
+  st.forEach((s) => (s.ops || []).forEach((o) => {
+    if (!OPS.has(o.op)) badOps.push(`${s.label}「${o.op}」`);
+    const cid = o.find && o.find.canonicalId; if (cid && HUB.length && !HUBMAP.has(cid)) badHub.push(cid);
+    if (o.op === 'swap' && !(o.to && o.to.hub)) badOps.push(`${s.label}「swap 只能用 to.hub」`);
+    if (o.op === 'remove' && !(o.find && o.find.text)) badOps.push(`${s.label}「remove 只能用 find.text」`);
+    if (o.op === 'swap' && o.to && o.to.hub && HUB.length && !HUBMAP.has(o.to.hub)) badHub.push(o.to.hub);
+    if (o.op === 'dialog' && o.node) { const b = [], h = []; walk(o.node, 'dialog', b, h); h.forEach((x) => { if (HUB.length && !HUBMAP.has(x)) badHub.push(x); }); }
+  }));
+  if (badOps.length) out.push(['bad', `格式外的 op：${badOps.slice(0, 3).join('；')}`]);
+  // 模板原文裡和模板功能有關的字，沒有被 texts 換掉、也沒有被 remove 的，列出來
+  const leftover = [];
+  st.forEach((s) => {
+    if (!s.tpl) return; const ref = tplRef(s.tpl); if (!ref) return;
+    const kw = String(ref.t.feature || '').split('-').pop().replace(/(管理)?列表$|管理$/, '');
+    if (!kw || kw.length < 2) return;
+    const own = [].concat(ref.t.texts || [], ref.st.texts || []).filter((x) => x.includes(kw));
+    const maps = (s.ops || []).filter((o) => o.op === 'texts').flatMap((o) => Object.keys(o.map || {}));
+    const rms = (s.ops || []).filter((o) => o.op === 'remove' && o.find && o.find.text).map((o) => o.find.text);
+    own.forEach((x) => { if (!maps.some((k) => k && x.includes(k)) && !rms.includes(x)) leftover.push(`${s.label}「${x}」`); });
+  });
+  if (leftover.length) out.push(['warn', `模板原文沒改（還是舊功能的字）：${[...new Set(leftover)].slice(0, 6).join('、')}`]);
+  if (badHub.length) out.push(['bad', `Hub 索引裡沒有：${[...new Set(badHub)].join('、')}`]);
+  const txt = JSON.stringify(st);
+  if (f.backend === 'platform' && /審核|待審|未計入|商戶/.test(txt)) out.push(['bad', '平台後台出現系統後台用語（審核／待審／未計入／商戶）']);
+  if (/成功/.test(txt) && !/失敗/.test(txt)) out.push(['warn', '有成功結果但沒有失敗結果']);
+  out.push(['warn', `模板在「${(TPLMAP.get((r.template || {}).id) || {}).file || '模板檔'}」，要在那個檔案執行（插件不能跨檔讀模板）`]);
+  if (f.deliv) out.push(r.deliverable && r.deliverable.mode === 'deliverable' ? ['ok', `交付稿 JSON：userstory ${(r.deliverable.userstory || []).length} 段、User Flow ${(r.deliverable.flows || []).length} 條`] : ['bad', '缺少交付稿 JSON']);
+  return out;
+}
+function validate(r, f) {
+  if (r.mode === 'from-template') return validateTpl(r, f);
+  const out = [];
+  const ids = new Set(NAV[f.backend].map(([id]) => id));
+  const sc = Array.isArray(r.screens) ? r.screens : [];
+  if (r.outcome === 'needs-design') out.push(['warn', `需要設計先做版型：${r.outcomeReason || '（未說明）'}`]);
+  else if (r.outcomeReason) out.push(['warn', `部分需要設計先做版型：${r.outcomeReason}`]);
+  else out.push(sc.length ? ['ok', `${sc.length} 個狀態畫面`] : ['bad', '沒有產出任何畫面']);
+  const badPage = sc.filter((s) => s.page && !ids.has(s.page));
+  if (sc.length) out.push(badPage.length ? ['bad', `頁面 ID 不在選單內：${[...new Set(badPage.map((s) => s.page))].join('、')}`] : ['ok', `頁面 ID 都是 ${f.page}`]);
+  const bad = [], hubs = [];
+  sc.forEach((s, i) => { walk(s.children || [], `畫面${i + 1}`, bad, hubs); if (s.dialog) walk(s.dialog.node || [], `畫面${i + 1}.dialog`, bad, hubs); });
+  if (sc.length) out.push(bad.length ? ['bad', `格式外的節點 ${bad.length} 個：${bad.slice(0, 3).join('；')}`] : ['ok', '節點類型都在格式內']);
+  const unknownHub = [...new Set(hubs)].filter((h) => HUB.length && !HUBMAP.has(h));
+  if (hubs.length) out.push(unknownHub.length ? ['bad', `Hub 索引裡沒有：${unknownHub.join('、')}`] : ['ok', `用了 ${new Set(hubs).size} 個 Hub 元件，都在索引內`]);
+  const noKids = sc.filter((s) => !Array.isArray(s.children) || !s.children.length).length;
+  if (noKids) out.push(['bad', `${noKids} 個畫面沒有內容（只有彈窗），插件會產生空白畫面`]);
+  const noLabel = sc.filter((s) => !s.label).length;
+  if (noLabel) out.push(['warn', `${noLabel} 個畫面沒有 label，插件會用 name 最後一段`]);
+  const txt = JSON.stringify(sc);
+  if (f.backend === 'platform' && /審核|待審|未計入|商戶/.test(txt)) out.push(['bad', '平台後台出現系統後台用語（審核／待審／未計入／商戶）']);
+  if (/成功/.test(txt) && !/失敗/.test(txt)) out.push(['warn', '有成功結果但沒有失敗結果']);
+  if (/"type":"table"/.test(txt) && !/"type":"empty"|沒有資料|查無|尚無/.test(txt)) out.push(['warn', '有列表但找不到空狀態']);
+  if (f.deliv) out.push(r.deliverable && r.deliverable.mode === 'deliverable' ? ['ok', `交付稿 JSON：userstory ${(r.deliverable.userstory || []).length} 段、User Flow ${(r.deliverable.flows || []).length} 條`] : ['bad', '缺少交付稿 JSON']);
+  return out;
+}
+
+/* ---------- 線框預覽 ---------- */
+const PW = { pc: 1600, tablet: 768, mobile: 360 };
+function pv(v, dev) { return v && typeof v === 'object' && !Array.isArray(v) && (dev in v) ? v[dev] : v; }
+function cellText(v) { if (v == null || v === '') return '-'; if (typeof v === 'object') return v.text ?? '-'; return v; }
+function wNode(n, dev) {
+  if (!n || typeof n !== 'object') return '';
+  const kids = (arr) => (arr || []).map((c) => wNode(c, dev)).join('');
+  const t = n.type;
+  if (t === 'card') {
+    const mob = dev === 'mobile';
+    const acts = (n.actions || []).map((a) => `<span class="wb ${a.use === 'button.primary' ? 'pri' : ''}">${esc(a.label || '按鈕')}</span>`).join('');
+    const dir = n.direction === 'column' || mob || (dev === 'tablet' && (n.children || []).some((c) => c.type === 'panel')) ? 'col' : 'row';
+    return `<div class="wcard">${n.title !== undefined || acts ? `<div class="wct ${mob ? 'm' : ''}"><b>${n.back ? '‹ ' : ''}${esc(n.title || '（頁面名稱）')}</b>${acts ? `<span class="wacts">${acts}</span>` : ''}</div>` : ''}<div class="wfx ${dir}">${kids(n.children)}</div></div>`;
+  }
+  if (t === 'panel') return `<div class="wpanel ${dev === 'pc' ? '' : 'top'}" style="${dev === 'pc' ? `width:${n.width || 272}px` : ''}">${dev === 'pc' ? '' : '<div class="wgt">篩選器 ▾</div>'}${kids(n.children)}</div>`;
+  if (t === 'group') return `<div class="wgroup"><div class="wgt">⏷ ${esc(n.title || '')}</div><div class="wgrid ${dev}">${kids(n.children)}</div></div>`;
+  if (t === 'main') return `<div class="wmain">${kids(n.children)}</div>`;
+  if (t === 'filterbar') return `<div class="wgrid ${dev} bar">${kids(n.children)}</div>`;
+  if (t === 'toolbar') return `<div class="wtool">${kids(n.children)}</div>`;
+  if (t === 'tabs') return `<div class="wtabs ${dev}">${(n.items || []).map((it, i) => { const o = typeof it === 'string' ? { label: it } : it; return `<span class="${i === (n.selected || 0) ? 'on' : ''}">${esc(o.label)}${o.count != null ? ` <i>${esc(o.count)}</i>` : ''}</span>`; }).join('')}</div>`;
+  if (t === 'stats') return `<div class="wstats">${(n.items || []).map((s) => `<span class="tone-${esc(s.tone || 'neutral')}">${esc(s.label)}：<b>${esc(s.value)}</b></span>`).join('')}</div>`;
+  if (t === 'search' || t === 'select') return `<label class="wfield">${n.label ? `<small>${esc(n.label)}</small>` : ''}<span class="wbox">${t === 'search' ? '⌕ ' : ''}${esc(n.value || n.placeholder || '請選擇')}${t === 'select' ? '<em>▾</em>' : ''}</span></label>`;
+  if (t === 'button') return `<span class="wb ${n.use === 'button.primary' ? 'pri' : ''}">${esc(n.label || n.icon || '按鈕')}</span>`;
+  if (t === 'panel-toggle') return '<span class="wb">‹ 篩選</span>';
+  if (t === 'table') {
+    const cols = (n.columns || []).slice(0, dev === 'mobile' ? 3 : 12);
+    const rows = Array.isArray(n.rows) ? n.rows.slice(0, n.pageSize || 10) : [];
+    const head = `${n.select ? '<th>☐</th>' : ''}${cols.map((c) => `<th>${esc(c.title || c.key)}</th>`).join('')}${n.actions ? '<th>操作</th>' : ''}`;
+    const body = n.loading ? [1, 2, 3].map(() => `<tr>${cols.map(() => '<td><span class="sk"></span></td>').join('')}</tr>`).join('')
+      : rows.length ? rows.map((r) => `<tr>${n.select ? '<td>☐</td>' : ''}${cols.map((c) => { const v = r[c.key]; const tag = v && typeof v === 'object'; return `<td class="${c.kind === 'number' || c.kind === 'profit' ? 'num' : ''}">${tag ? `<span class="wtag">${esc(cellText(v))}</span>` : esc(cellText(v))}</td>`; }).join('')}${n.actions ? '<td>⋯</td>' : ''}</tr>`).join('')
+      : `<tr><td colspan="${cols.length + (n.select ? 1 : 0) + (n.actions ? 1 : 0)}" class="wempty">${n.emptyRow ? '-' : '查無資料'}</td></tr>`;
+    return `<div class="wtable"><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>${(n.columns || []).length > cols.length ? `<div class="wnote">另有 ${n.columns.length - cols.length} 欄（橫向捲動）</div>` : ''}</div>`;
+  }
+  if (t === 'pagination') return `<div class="wpage"><span>‹ 1 2 3 ›</span>${dev !== 'mobile' && n.summary ? `<small>${esc(n.summary)}</small>` : ''}</div>`;
+  if (t === 'breadcrumb') return dev === 'mobile' ? '' : `<div class="wcrumb">${(n.items || []).map(esc).join(' › ')}</div>`;
+  if (t === 'text') return `<div class="wtext ${esc(n.style || '')}">${esc(n.text)}</div>`;
+  if (t === 'row' || t === 'column' || t === 'block') {
+    const stack = n.stack === true || (Array.isArray(n.stack) && n.stack.includes(dev));
+    const dir = t === 'column' || (t === 'row' && stack && dev === 'mobile') ? 'col' : t === 'block' ? 'col' : 'row';
+    return `<div class="wfx ${dir} ${t === 'block' ? 'wblock' : ''} ${n.border ? 'bd' : ''} ${n.wrap ? 'wrap' : ''} ${n.justify === 'between' ? 'btw' : ''}" style="gap:${Number(pv(n.gap, dev)) || 12}px">${kids(n.children)}</div>`;
+  }
+  if (t === 'component') {
+    const c = n.hub ? HUBMAP.get(n.hub) : null;
+    const v = pv(n.variantByDevice, dev) || n.variant;
+    const vt = v ? (typeof v === 'string' ? v : Object.entries(v).map(([k, x]) => `${k}=${x}`).join('、')) : '';
+    const tx = n.texts ? Object.values(n.texts).slice(0, 3).join('／') : '';
+    return `<div class="wcomp ${n.hub ? 'hub' : 'ref'}"><b>${esc(c ? c.name : (n.ref || n.hub || n.key || '元件'))}</b><small>${esc(n.hub ? 'Hub' : n.ref ? '候選／參照' : 'Core')}${vt ? `｜${esc(vt)}` : ''}</small>${tx ? `<span>${esc(tx)}</span>` : ''}</div>`;
+  }
+  if (t === 'empty') return `<div class="wempty big">${esc(n.text || '查無資料')}</div>`;
+  return `<div class="wcomp bad"><b>未知節點：${esc(t)}</b></div>`;
+}
+function wDialog(d, dev) {
+  if (!d) return '';
+  if (d.node) return `<div class="wover"><div class="wdlg">${wNode(d.node, dev)}</div></div>`;
+  const items = (d.content || []).map((c) => {
+    if (c.type === 'hint') return `<div class="dh">ⓘ ${esc(c.text)}</div>`;
+    if (c.type === 'title') return `<div class="dt">${esc(c.text)}</div>`;
+    if (c.type === 'field') return `<div class="df"><span>${esc(c.label)}</span><b>${esc(c.value)}</b></div>`;
+    if (c.type === 'details') return `<div style="border:1px solid #c9ced6;border-radius:6px;overflow:hidden">${(c.items || []).map((x, i) => `<div style="display:flex;${i ? 'border-top:1px solid #c9ced6;' : ''}"><span style="flex:0 0 38%;padding:6px 10px;background:#f3f4f6;font-weight:600">${esc(x.label)}</span><b style="padding:6px 10px;${x.kind === 'enabled' ? 'color:#2e9b4f' : x.kind === 'disabled' ? 'color:#c0392b' : ''}">${esc(x.kind === 'enabled' ? '已啟用' : x.kind === 'disabled' ? '已停用' : (x.value == null || x.value === '' ? '-' : x.value))}</b></div>`).join('')}</div>`;
+    if (c.type === 'options') return (c.items || []).map((o, i) => { const x = typeof o === 'string' ? { label: o } : o; return `<div class="do ${x.danger ? 'danger' : ''}">${i === c.selected ? '✓ ' : ''}${esc(x.label)}</div>`; }).join('');
+    if (c.type === 'radio') return (c.items || []).map((o, i) => `<div class="do">${i === c.selected ? '◉' : '○'} ${esc(o)}</div>`).join('');
+    if (c.type === 'checkboxes') return `${c.label ? `<div class="dt">${esc(c.label)}</div>` : ''}${(c.items || []).map((o) => `<div class="do">☐ ${esc(o)}</div>`).join('')}`;
+    if (c.type === 'input') return `<label class="wfield">${c.label ? `<small>${esc(c.label)}</small>` : ''}<span class="wbox">${esc(c.value || c.placeholder || '')}</span></label>`;
+    if (c.type === 'outcome') return `<div class="dout ${/失敗/.test(c.result || '') ? 'fail' : ''}">${/失敗/.test(c.result || '') ? '✕' : '✓'}<b>${esc(c.result)}</b></div>`;
+    return `<div class="dx">${esc(c.text)}</div>`;
+  }).join('');
+  const btns = (d.buttons && d.buttons.length ? d.buttons : [{ label: '取消' }, { label: '確認', tone: 'active' }]).map((b) => `<span class="wb ${b.tone === 'warning' ? 'warn' : b.tone === 'active' ? 'pri' : ''}">${esc(b.label)}</span>`).join('');
+  return `<div class="wover"><div class="wdlg" style="width:${dev === 'mobile' ? 320 : 344}px"><div class="dhd"><b>${esc(d.title || '')}</b><span>✕</span></div><div class="dbody">${items}</div><div class="dbtn ${dev === 'mobile' ? 'full' : ''}">${btns}</div></div></div>`;
+}
+function wScreen(s, dev, f) {
+  const navName = (NAV[f.backend] || []).find(([id]) => id === s.page);
+  const name = navName ? navName[1].split(' › ').pop() : '';
+  const group = navName && navName[1].includes(' › ') ? navName[1].split(' › ')[0] : '';
+  const kids = (s.children || []).map((c) => (c.type === 'card' && c.title === undefined ? { ...c, title: name } : c));
+  const body = kids.map((c) => wNode(c, dev)).join('');
+  const side = dev === 'pc' ? `<aside class="wside"><div class="wuser">admin01<br><small>Admin Group</small></div>${group ? `<div class="wng">${esc(group)}</div>` : ''}<div class="wni on">${esc(name)}</div></aside>` : '';
+  const crumb = dev !== 'mobile' && !kids.some((c) => c.type === 'breadcrumb') ? `<div class="wcrumb">${esc(group ? `${group} › ${name}` : `首頁 › ${name}`)}</div>` : '';
+  return `<div class="wscreen ${dev}" style="width:${PW[dev]}px"><div class="wtop">${esc(s.shell && s.shell.appTitle || (f.backend === 'system' ? '系統後台' : '平台後台'))}<span>☰</span></div><div class="wbodyrow">${side}<div class="wcontent">${crumb}${body}</div></div><div class="wfoot">© 2025 XXX Ltd.</div>${wDialog(s.dialog, dev)}</div>`;
+}
+function opsText(o) {
+  if (o.op === 'texts') return `換字：${Object.entries(o.map || {}).map(([a, b]) => `${a}→${b}`).join('、')}`;
+  if (o.op === 'rows') return `資料列 ${(o.data || []).length} 列（${(o.find || {}).canonicalId || (o.find || {}).name || ''}）`;
+  if (o.op === 'props') return `屬性：${Object.entries(o.set || {}).map(([a, b]) => `${a}=${b}`).join('、')}`;
+  if (o.op === 'dialog') return `彈窗：${(o.dialog && o.dialog.title) || (o.node && (o.node.hub || o.node.ref)) || ''}`;
+  if (o.op === 'nav') return `側欄／麵包屑：${o.page}`;
+  if (o.op === 'swap') return `換元件：${(o.find || {}).canonicalId || ''} → ${(o.to || {}).hub || ''}`;
+  if (o.op === 'empty') return `空狀態：${o.title || ''}`;
+  return o.op;
+}
+function wTplScreen(s, dev) {
+  const ref = s.tpl ? tplRef(s.tpl) : null;
+  const src = ref || (s.baseRef ? tplRef(s.baseRef) : null);
+  const t = src && src.t;
+  const showImg = dev === 'pc' && t && t.thumb;
+  const dlg = (s.ops || []).find((o) => o.op === 'dialog' && o.dialog);
+  const h = t && t.thumb ? null : 600;
+  return `<div class="wscreen ${dev} wtpl" style="width:${PW[dev]}px;position:relative">${showImg ? `<img src="${t.thumb}" alt="模板縮圖" style="display:block;width:100%;opacity:${s.base ? .55 : .9}">` : `<div style="height:${h || 600}px;display:grid;place-items:center;color:#888;font-size:28px">${t ? `模板縮圖只有 PC（${esc(t.feature)}）` : '模板'}</div>`}
+  <div style="position:absolute;left:0;right:0;top:0;padding:16px 20px;background:rgba(20,30,50,.82);color:#fff;font-size:${dev === 'mobile' ? 14 : 22}px;line-height:1.5">
+  <b>${s.base ? `疊在「${esc(s.base)}」上` : `複製模板：${esc(t ? t.feature : '?')} › ${esc(ref ? ref.st.label : '?')}`}</b><br>${(s.ops || []).filter((o) => o.op !== 'nav').map((o) => esc(opsText(o))).join('<br>') || '不改內容'}</div>
+  ${dlg ? wDialog(dlg.dialog, dev) : ''}</div>`;
+}
+function previewHtml(r, f, prefix) {
+  const sc = r.mode === 'from-template' ? (r.tplStates || []) : (r.screens || []);
+  if (!sc.length) return '';
+  const devs = ['pc'].concat(f.tablet ? ['tablet'] : [], f.mobile ? ['mobile'] : []);
+  return `<div class="block pv" data-pv="${esc(prefix)}"><div class="bh"><h3>畫面預覽（線框）</h3><div class="pvdev">${devs.map((d, i) => `<button type="button" class="btn ${i ? '' : 'on'}" data-dev="${d}">${{ pc: 'PC', tablet: 'Tablet', mobile: 'Mobile' }[d]}</button>`).join('')}</div></div>
+  <div class="pvst scroll">${sc.map((s, i) => `<button type="button" class="${i ? '' : 'on'}" data-i="${i}">${esc(s.label || s.name || `狀態 ${i + 1}`)}</button>`).join('')}</div>
+  <div class="pvframe"><div class="pvscale"></div></div><p class="hint pvnote">${r.mode === 'from-template' ? '底圖是模板的預設畫面縮圖，上方列出這個狀態會改的地方；彈窗用線框表示。' : '灰色線框只表示內容與位置，正式外觀以 Figma 插件產出為準。虛線框是元件（藍＝Hub、橘＝候選或參照）。'}</p></div>`;
+}
+function bindPreview(root, r, f) {
+  root.querySelectorAll('.pv').forEach((box) => {
+    let i = 0, dev = 'pc';
+    const frame = box.querySelector('.pvframe'), sc = box.querySelector('.pvscale');
+    const draw = () => {
+      sc.innerHTML = r.mode === 'from-template' ? wTplScreen(r.tplStates[i], dev) : wScreen(r.screens[i], dev, f);
+      const W = frame.clientWidth || 600, k = Math.min(1, W / PW[dev]);
+      sc.style.transform = `scale(${k})`; sc.style.width = `${PW[dev]}px`;
+      frame.style.height = `${Math.ceil(sc.firstChild.offsetHeight * k)}px`;
+    };
+    box.querySelector('.pvst').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; i = +b.dataset.i; box.querySelectorAll('.pvst button').forEach((x) => x.classList.toggle('on', x === b)); draw(); });
+    box.querySelector('.pvdev').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; dev = b.dataset.dev; box.querySelectorAll('.pvdev button').forEach((x) => x.classList.toggle('on', x === b)); draw(); });
+    const ro = new ResizeObserver(draw); ro.observe(frame);
+    draw();
+  });
+}
+
+/* ---------- 結果 ---------- */
+function pack(r, f) {
+  const sc = r.screens || [];
+  const isT = r.mode === 'from-template';
+  const screensJson = isT ? (r.templateJson ? JSON.stringify(r.templateJson, null, 2) : '') : sc.length ? JSON.stringify(sc.length === 1 ? sc[0] : sc, null, 2) : '';
+  const delivJson = r.deliverable ? JSON.stringify(r.deliverable, null, 2) : '';
+  const comp = Array.isArray(r.components) ? r.components : [];
+  const q = Array.isArray(r.questions) ? r.questions : [];
+  const newC = comp.filter((c) => c.class === 'C');
+  const note = `【畫面需求】${f.feature || r.summary || ''}\n後台／頁面：${f.backend === 'system' ? '系統後台' : '平台後台'}／${f.page}\n結果：${isT ? OUTCOME['from-template'] : (OUTCOME[r.outcome] || OUTCOME.generated)}${isT ? `（模板：(TPLMAP.get((r.template || {}).id) || {}).feature || '-'}）` : r.outcomeReason ? `（${r.outcomeReason}）` : ''}\n\n步驟：\n${isT ? `1. 打開模板所在的檔案「${(TPLMAP.get((r.template || {}).id) || {}).file || ''}」（Page「${(TPLMAP.get((r.template || {}).id) || {}).page || ''}」），用插件「生成畫面」貼上「從模板生成 JSON」→ 建立畫面（不用選取，JSON 已指定模板畫面）。產出的 HM 再剪下貼到目標交付稿。` : '1. 在目標交付稿的 Page，用插件「生成畫面」貼上畫面 JSON → 建立畫面。'}\n2. 選取產出的 HM，再貼交付稿 JSON → 建立畫面。\n3. 設計 QA → 排版整理 → 產生計畫。${q.length ? `\n\n待確認：\n${q.map((x, i) => `${i + 1}. ${x}`).join('\n')}` : ''}${newC.length ? `\n\n需要新元件：\n${newC.map((c) => `- ${c.name}${c.suggestId ? `（建議 ${c.suggestId}）` : ''}：${c.note || ''}${c.nearest ? `；最接近 ${c.nearest}` : ''}`).join('\n')}` : ''}`;
+  return { screensJson, delivJson, comp, q, newC, note };
+}
+function resultHtml(r, f, P, prefix) {
+  return `${previewHtml(r, f, prefix)}
+  ${P.q.length ? `<div class="block"><div class="bh"><h3>待確認事項</h3></div><ol class="list">${P.q.map((x) => `<li>${esc(x)}</li>`).join('')}</ol></div>` : ''}
+  ${P.newC.length ? `<div class="block"><div class="bh"><h3>新元件需求</h3></div><div class="scroll"><table><thead><tr><th>區塊</th><th>建議 canonicalId</th><th>最接近</th><th>說明</th></tr></thead><tbody>${P.newC.map((c) => `<tr><td>${esc(c.name)}</td><td><code>${esc(c.suggestId || '-')}</code></td><td><code>${esc(c.nearest || '-')}</code></td><td>${esc(c.note)}</td></tr>`).join('')}</tbody></table></div></div>` : ''}
+  ${P.screensJson ? `<div class="block"><div class="bh"><h3>${r.mode === 'from-template' ? '從模板生成 JSON' : '畫面 JSON'}</h3><button class="btn" type="button" data-copy="${prefix}s">複製</button></div><pre>${esc(P.screensJson)}</pre></div>` : ''}
+  ${P.delivJson ? `<div class="block"><div class="bh"><h3>交付稿 JSON</h3><button class="btn" type="button" data-copy="${prefix}d">複製</button></div><pre>${esc(P.delivJson)}</pre></div>` : ''}
+  ${P.comp.length ? `<div class="block"><div class="bh"><h3>元件分類</h3></div><div class="scroll"><table><thead><tr><th>區塊</th><th>類別</th><th>元件</th><th>說明</th></tr></thead><tbody>${P.comp.map((c) => `<tr><td>${esc(c.name)}</td><td><span class="tag t${esc(c.class)}">${esc({ A: '格式內建', B: 'Hub 元件', C: '需新元件' }[c.class] || c.class)}</span></td><td><code>${esc(c.hub || c.suggestId || '')}</code></td><td>${esc(c.note)}</td></tr>`).join('')}</tbody></table></div></div>` : ''}
+  <div class="block"><div class="bh"><h3>給設計的訊息</h3><button class="btn" type="button" data-copy="${prefix}n">複製</button></div><p class="handoff">${esc(P.note)}</p></div>`;
+}
+const COPY = {};
+function bindCopy(root) {
+  root.querySelectorAll('[data-copy]').forEach((btn) => btn.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(COPY[btn.dataset.copy] || ''); btn.textContent = '已複製'; setTimeout(() => { btn.textContent = '複製'; }, 1500); }
+    catch (e) { btn.textContent = '請手動選取複製'; }
+  }));
+}
+function render(r, f) {
+  current = { r, f };
+  const checks = validate(r, f);
+  const bad = checks.filter((c) => c[0] === 'bad').length;
+  const P = pack(r, f);
+  const nd = r.outcome === 'needs-design';
+  setStatus(bad ? `有 ${bad} 項要修正` : nd ? '需要設計先做版型' : '可以送出給設計了', r.summary || '', bad ? 'bad' : nd ? 'info' : '',
+    `<div class="tally"><div><b>${r.mode === 'from-template' ? (r.tplStates || []).length : (r.screens || []).length}</b>畫面</div><div><b>${P.q.length}</b>待確認</div><div><b>${P.comp.filter((c) => c.class === 'B').length}</b>Hub 元件</div><div><b>${P.newC.length}</b>新元件</div></div>
+     <ul class="chk">${checks.map(([k, t]) => `<li class="${k}"><span class="k">${k === 'ok' ? '✓' : '!'}</span><span>${esc(t)}</span></li>`).join('')}</ul>
+     <div class="btns"><button type="button" class="btn main" id="send" ${bad || !db ? 'disabled' : ''}>送出給設計</button><span class="hint" id="sendHint">${!db ? '需求清單目前無法使用，請改用「複製」傳給設計。' : bad ? '先修正紅色項目（可補充規格後重新產生）。' : ''}</span></div>`);
+  COPY.ms = P.screensJson; COPY.md = P.delivJson; COPY.mn = P.note;
+  $('results').innerHTML = resultHtml(r, f, P, 'm');
+  bindCopy($('results'));
+  bindPreview($('results'), r, f);
+  const s = $('send'); if (s) s.addEventListener('click', submit);
+}
+
+function parseAnswer(text) {
+  const t = text.replace(/^```(json)?/m, '').replace(/```\s*$/m, '');
+  const a = t.indexOf('{'), b = t.lastIndexOf('}');
+  if (a < 0 || b < a) throw new Error('回覆不是 JSON');
+  return JSON.parse(t.slice(a, b + 1));
+}
+function settingsText(f) {
+  const devices = ['pc'].concat(f.tablet ? ['tablet'] : [], f.mobile ? ['mobile'] : []);
+  return `- 後台：${f.backend === 'system' ? '系統後台（shell.type＝system-backend）' : '平台後台（shell.type＝platform-backend）'}
+- 頁面：${f.page}
+- 功能名稱：${f.feature || '（未填，請依規格命名）'}
+- devices：${JSON.stringify(devices)}
+- themes：${f.dark ? '["light","dark"]' : '["light"]'}`;
+}
+function screensPrompt(f, plan, batch, ref, done) {
+  return `你是後台設計系統 Asset Studio 的畫面 JSON 產生器。依「畫面 JSON 格式 v0.9」產生指定狀態的畫面物件。
+
+【畫面 JSON 格式 v0.9（唯一依據）】
+${SPEC}
+
+【本次設定】
+${settingsText(f)}
+
+【規格】
+${f.spec}
+
+【已決定的元件（B 類用 {"type":"component","hub":"<id>"}；C 類新元件先用格式內建節點近似表達）】
+${JSON.stringify(plan.components || [])}
+
+【全部狀態（供參考一致性）】
+${(plan.states || []).map((s, i) => `${i + 1}. ${s.label}：${s.desc || ''}`).join('\n')}
+
+【這次只產生這幾個狀態】
+${batch.map((s) => `- ${s.label}${s.labelShort ? `（labelShort：${JSON.stringify(s.labelShort)}）` : ''}${s.base ? `（疊在「${s.base}」上）` : ''}：${s.desc || ''}`).join('\n')}
+
+${ref ? `【參考畫面（第一張已產生的畫面）】
+沿用它的欄位 key、標籤顏色與 tone、篩選區、卡片按鈕與範例資料，只改這個狀態不同的地方，讓所有狀態看起來是同一個功能：
+${JSON.stringify(ref)}
+` : ''}${done.length ? `【已產生的狀態】${done.join('、')}
+` : ''}
+只輸出一個 JSON 陣列，每個元素是一個畫面物件（name、label、labelShort 選填、page、devices、themes、shell、children、dialog 選填），順序同上。
+只是疊彈窗的狀態，改用精簡寫法 {"name":...,"label":...,"labelShort":...,"base":"被疊狀態的 label","dialog":{...}}，不要重寫 children，網頁會自動複製被疊狀態的畫面。不要說明文字或 Markdown 圍欄。hub 只能用上面列出的 id。範例資料各狀態一致；無資料顯示「-」；平台後台不出現系統後台用語。`;
+}
+function tplStatesPrompt(f, plan, batch, done) {
+  const used = [...new Set((plan.states || []).map((x) => (tplRef(x.tpl) || {}).t).filter(Boolean))];
+  const hubIds = [...new Set(used.flatMap((t) => t.hub))];
+  const tplInfo = used.map((t) => ({ id: t.id, feature: t.feature, breadcrumb: t.breadcrumb, cardTitle: t.cardTitle, tableHeader: t.tableHeader, hub: t.hub, components: t.components,
+    texts: t.texts || [], rowLayers: t.rowLayers || {},
+    states: t.states.map((x, i) => `#${i} ${x.label}${x.texts && x.texts.length ? `（和預設畫面不同的文字：${x.texts.join('、')}）` : ''}`) }));
+  const hubProps = hubIds.map((id) => HUBMAP.get(id)).filter(Boolean).map((c) => ({ id: c.id, name: c.name, props: c.props }));
+  return `你是後台設計系統 Asset Studio 的畫面 JSON 產生器。這次用「從模板生成 from-template」：每個狀態從設計師的模板畫面複製，再用 ops 改成新功能。
+
+【畫面 JSON 格式 v0.9（看「從模板生成」與「彈窗」兩節）】
+${SPEC}
+
+【本次設定】
+${settingsText(f)}
+
+【規格】
+${f.spec}
+
+【使用的模板】
+${JSON.stringify(tplInfo)}
+
+【模板裡的 Hub 元件與屬性（rows／props 的鍵名只能用這裡的屬性名稱，不含 #id）】
+${JSON.stringify(hubProps)}
+
+【全部狀態】
+${(plan.states || []).map((x, i) => `${i + 1}. ${x.label}${x.tpl ? `（模板 ${x.tpl}）` : ''}${x.base ? `（疊在「${x.base}」上）` : ''}：${x.desc || ''}`).join('\n')}
+
+【這次只產生這幾個狀態】
+${batch.map((x) => `- ${x.label}${x.tpl ? `（從模板 ${x.tpl} 複製）` : ''}${x.base ? `（疊在「${x.base}」上）` : ''}：${x.desc || ''}`).join('\n')}
+${done.length ? `\n【已產生的狀態】${done.join('、')}\n` : ''}
+可用的 op 與限制：
+- texts：{ "op":"texts", "map":{ "模板上的字":"新字" } }。左邊只能用「使用的模板」texts 或各狀態文字裡列出的原文（逐字相同），不要猜模板沒有的字。子字串替換，短字（例「角色」）會連帶換掉其他文字，盡量用完整字串。
+- rows：{ "op":"rows", "find":{ "canonicalId":"模板 hub 裡的資料列元件" }, "data":[ {鍵:值} ], "reset":true }。鍵優先用 rowLayers 列出的文字圖層名稱（同名圖層用「名稱[序號]」），其次用元件屬性名稱；不要用 variant 屬性（例「背景」），白灰交錯插件會自己處理。範例資料 3～6 列，各狀態一致。
+- 模板沒有、但規格要的區塊（例：多出的篩選群組），不要硬做，寫在 note 給設計補。
+- props：{ "op":"props", "find":{ "canonicalId":"..." }, "set":{ 屬性名稱:值 } }。
+- dialog：{ "op":"dialog", "dialog":{ "title", "content":[...], "buttons":[...] } }，content 只用格式列出的 content type；詳細資訊（多筆「名稱：值」）一律用 details：{ "type":"details", "items":[{"label","value","kind"}] }，kind 可用 text、number、datetime、profit+、profit-、yes、no、enabled（已啟用綠字）、disabled；外觀是 Hub detail-info-row 的外框列表，和帳號詳細資訊相同。field 只用在確認彈窗裡的少數欄位。結果提示用 outcome，但 outcome 只能用：上架成功、上架失敗、部分上架成功、下架成功、下架失敗、請至少選擇一格資料欄位、事件新增成功、事件新增失敗、事件編輯成功、事件編輯失敗、儲存成功、儲存失敗、已成功生成內容、生成內容失敗、已成功生成所有內容。清單沒有的改用 hint（失敗）或 text（成功），寫進 note。
+- swap：只能用 { "op":"swap", "find":{ "canonicalId":"模板裡的元件" }, "to":{ "hub":"Hub 元件 canonicalId" } }，把模板的資料列／表頭換成欄位更符合規格的 Hub 元件（例：role-management-table-row → login-device-table-row，表頭也要一起換）。換了之後 rows 的鍵要用新元件說明裡列的文字圖層，不能再用模板 rowLayers。用 searchHub 找，沒有合適的就不要換。
+- remove：只能用 { "op":"remove", "find":{ "text":"模板上看得到的按鈕文字" } }，拿掉規格沒有的按鈕或操作（例：登入裝置列表沒有新增功能 → { "op":"remove", "find":{ "text":"新增角色" } }）。PC／Tablet／Mobile 會自動各自處理。
+- 模板原文裡和模板功能有關的字（例：模板是角色管理 → 「請輸入角色名稱」搜尋提示、篩選值、空狀態的搜尋值「客服經理」、範例名稱）一律要用 texts 換成新功能的用語，或用 remove 拿掉，不能原樣留下。換的時候沿用模板原本的句型（例：「請輸入角色名稱」→「請輸入帳號或裝置名稱」，不要改成「搜尋帳號」）。檢查會列出漏掉的字。
+- 不要用 insert、layout、nav（網頁會自動加 nav）。模板做不到的差異寫在 note。
+- 模板已有的彈窗、空狀態、警示畫面直接沿用，只換文字。
+
+只輸出一個 JSON 陣列，順序同上，每個元素：{ "label":"同上", "labelShort":{"tablet":"…","mobile":"…"}, "ops":[ … ], "note":"做不到或要設計補的地方，沒有就空字串" }。不要說明文字或 Markdown 圍欄。`;
+}
+function assembleTpl(plan, out, f) {
+  const devices = ['pc'].concat(f.tablet ? ['tablet'] : [], f.mobile ? ['mobile'] : []);
+  const errs = [], states = [], labels = new Set();
+  const byLabel = new Map(out.map((x) => [x.label, x]));
+  for (const ps of plan.states || []) {
+    const o = byLabel.get(ps.label);
+    if (!o) { errs.push(`「${ps.label}」沒有產生`); continue; }
+    const st = { name: ps.label, label: ps.label };
+    if (o.labelShort || ps.labelShort) st.labelShort = o.labelShort || ps.labelShort;
+    let ops = (o.ops || []).filter((x) => x && x.op !== 'nav');
+    if (ps.base && labels.has(ps.base)) st.base = ps.base;
+    else {
+      const ref = tplRef(ps.tpl);
+      if (!ref) { errs.push(`「${ps.label}」沒有模板（${ps.tpl || ps.base || '-'}）`); continue; }
+      const miss = devices.filter((d) => !ref.st.screens[d]);
+      if (miss.length) errs.push(`「${ps.label}」的模板 ${ps.tpl} 缺 ${miss.join('/')}`);
+      st.template = { nodeIds: Object.fromEntries(devices.filter((d) => ref.st.screens[d]).map((d) => [d, ref.st.screens[d]])) };
+      ops = [{ op: 'nav', page: f.page }].concat(ops);
+      st.tpl = ps.tpl;
+    }
+    st.ops = ops;
+    if (o.note) st.note = o.note;
+    labels.add(ps.label); states.push(st);
+  }
+  const json = { mode: 'from-template', devices, feature: f.feature || plan.summary || '', backend: f.backend, shell: { type: f.backend === 'system' ? 'system-backend' : 'platform-backend' }, dark: f.dark,
+    states: states.map(({ tpl, note, ...x }) => x) };
+  const tplStates = states.map((x) => ({ ...x, baseRef: x.base ? (states.find((y) => y.label === x.base) || {}).tpl : null }));
+  const notes = states.filter((x) => x.note).map((x) => `${x.label}：${x.note}`);
+  return { json, tplStates, errs, notes };
+}
+function parseArray(text) {
+  const t = text.replace(/^```(json)?/m, '').replace(/```\s*$/m, '');
+  const a = t.indexOf('['), b = t.lastIndexOf(']');
+  if (a < 0 || b < a) throw new Error('回覆不是 JSON 陣列');
+  return JSON.parse(t.slice(a, b + 1));
+}
+async function run(e) {
+  e.preventDefault();
+  if (!sample) return;
+  const f = form();
+  if (f.spec.trim().length < 20) { setStatus('先貼規格', '規格內容太短，至少寫出要做的功能、欄位和操作。', 'bad'); return; }
+  save();
+  ctrl = new AbortController();
+  $('go').disabled = true; $('stop').hidden = false;
+  setStatus('產生中…', '第 1 步：讀規格、比對模板與 Hub 元件、列出所有狀態。', '', '<div class="live" id="live">Thinking...</div>');
+  $('results').innerHTML = '';
+  const live = (s) => { const l = $('live'); if (l) l.textContent = s; };
+  let searches = 0;
+  const tools = TOOLS.map((t) => ({ ...t, execute: (inp) => { searches++; live(`查詢 Hub 元件 ${searches} 次…（${inp.query || inp.id}）`); return t.execute(inp); } }));
+  try {
+    const opts = { modelTier: 'complex', signal: ctrl.signal, cache: false, tools, onText: ({ text }) => live(`查詢 Hub 元件 ${searches} 次，規劃中 ${text.length.toLocaleString()} 字…`) };
+    if (images.length) opts.images = images;
+    const res = await sample(buildPrompt(f), opts);
+    if (res.truncated) throw new Error('規劃階段回覆太長被截斷，請把規格拆成較小的功能再產生');
+    const plan = parseAnswer(res.text);
+    const states = Array.isArray(plan.states) ? plan.states : [];
+    if (plan.mode === 'from-template' && TPL.length && states.some((x) => tplRef(x.tpl))) {
+      const outT = [], failedT = [];
+      // 待產生佇列：先 4 個一批；失敗或缺漏的改成一次一個重試；最後依原本順序組合
+      let queue = states.slice(), sizeT = 4, done = 0;
+      while (queue.length) {
+        const batch = queue.slice(0, sizeT);
+        $('status').querySelector('p').textContent = `第 2 步：依模板產生 ${done + batch.length}／${states.length}（${batch.map((x) => x.label).join('、')}）`;
+        const r2 = await sample(tplStatesPrompt(f, plan, batch, outT.map((x) => x.label)), { modelTier: 'complex', signal: ctrl.signal, cache: false, tools: tools.filter((t) => t.name === 'getComponent'), onText: ({ text }) => live(`已收到 ${text.length.toLocaleString()} 字…`) });
+        let got = null;
+        if (!r2.truncated) { try { got = parseArray(r2.text); } catch (err) { got = null; } }
+        got = (got || []).filter((x) => x && typeof x === 'object');
+        // 標籤對不上時依順序對應
+        got.forEach((x, i) => { if (!batch.some((b) => b.label === x.label) && batch[i]) x.label = batch[i].label; });
+        const okL = new Set(got.map((x) => x.label));
+        const ok = batch.filter((b) => okL.has(b.label)), rest = batch.filter((b) => !okL.has(b.label));
+        outT.push(...got.filter((x) => batch.some((b) => b.label === x.label)));
+        done += ok.length;
+        queue = queue.slice(batch.length);
+        if (rest.length) {
+          if (sizeT > 1) { sizeT = 1; queue = rest.concat(queue); }
+          else { failedT.push(...rest.map((x) => x.label)); done += rest.length; }
+        }
+      }
+      const A = assembleTpl(plan, outT, f);
+      const oNotes = []; fixOutcomes(A.json, oNotes); fixOutcomes(A.tplStates, []); A.notes.push(...oNotes);
+      plan.templateJson = A.json; plan.tplStates = A.tplStates; plan.tplErrors = A.errs; plan.screens = [];
+      plan.questions = (plan.questions || []).concat(A.notes.map((x) => `模板做不到：${x}`));
+      if (failedT.length) plan.questions.push(`以下狀態沒有產生，建議拆開或請設計處理：${failedT.join('、')}`);
+      render(plan, f);
+      try { localStorage.setItem('spec2json-last', JSON.stringify({ r: plan, f })); } catch (err) {}
+      return;
+    }
+    plan.mode = 'from-scratch';
+    const screens = [];
+    const failed = [];
+    let i = 0, size = 3;
+    while (i < states.length) {
+      const batch = states.slice(i, i + size);
+      $('status').querySelector('p').textContent = `第 2 步：產生畫面 ${Math.min(i + batch.length, states.length)}／${states.length}（${batch.map((s) => s.label).join('、')}）`;
+      const r2 = await sample(screensPrompt(f, plan, batch, screens.find((x) => x.children) || null, screens.map((x) => x.label)), { modelTier: 'complex', signal: ctrl.signal, cache: false, tools: tools.filter((t) => t.name === 'getComponent'), onText: ({ text }) => live(`已收到 ${text.length.toLocaleString()} 字…`) });
+      if (r2.truncated) {
+        if (size > 1) { size = 1; continue; }
+        failed.push(batch[0].label); i += 1; continue;
+      }
+      try { screens.push(...parseArray(r2.text)); } catch (err) { failed.push(...batch.map((s) => s.label)); }
+      i += batch.length;
+    }
+    // 疊彈窗的精簡寫法：複製被疊狀態的畫面；沒寫 base 又沒有 children 的，用第一張完整畫面
+    const byLabel = new Map(screens.filter((x) => x.children).map((x) => [x.label, x]));
+    const first = screens.find((x) => x.children);
+    for (const s of screens) {
+      if (!s.children) {
+        const b = (s.base && byLabel.get(s.base)) || first;
+        if (b) { const c = JSON.parse(JSON.stringify(b)); delete c.dialog; Object.assign(c, { name: s.name || c.name, label: s.label, labelShort: s.labelShort || c.labelShort }); if (s.dialog) c.dialog = s.dialog; Object.keys(s).forEach((k) => delete s[k]); Object.assign(s, c); }
+      }
+      delete s.base;
+    }
+    { const oNotes = []; fixOutcomes(screens, oNotes); plan.questions = (plan.questions || []).concat(oNotes); }
+    plan.screens = screens;
+    if (failed.length) (plan.questions = plan.questions || []).push(`以下狀態太複雜沒有產生畫面，建議拆開或請設計處理：${failed.join('、')}`);
+    render(plan, f);
+    try { localStorage.setItem('spec2json-last', JSON.stringify({ r: plan, f })); } catch (err) {}
+  } catch (err) {
+    if (err && err.name === 'AbortError') setStatus('已停止', '', '');
+    else if (err && err.code === 'rate_limited') setStatus('使用次數暫時用完', '請稍後再試。', 'bad');
+    else if (err && err.code === 'not_granted') setStatus('沒有使用 Claude 的權限', '這個頁面需要允許「詢問 Claude」才能產生 JSON。', 'bad');
+    else setStatus('產生失敗', String((err && err.message) || err), 'bad');
+  } finally { $('go').disabled = false; $('stop').hidden = true; ctrl = null; }
+}
+
+/* ---------- 需求清單 ---------- */
+async function submit() {
+  if (!db || !current) return;
+  const btn = $('send'); btn.disabled = true; btn.textContent = '送出中…';
+  const { r, f } = current;
+  const id = `r${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+  const doc = { createdAt: Date.now(), createdBy: me, status: r.outcome === 'needs-design' ? '需設計版型' : '待處理', note: '', form: { backend: f.backend, page: f.page, feature: f.feature, spec: f.spec.slice(0, 20000), tablet: f.tablet, mobile: f.mobile, dark: f.dark, deliv: f.deliv }, result: JSON.stringify(r) };
+  try {
+    await db.doc(`requests/${id}`).set(doc);
+    btn.textContent = '已送出';
+    $('sendHint').textContent = '設計會在「需求清單」看到這筆需求。';
+  } catch (err) { btn.disabled = false; btn.textContent = '送出給設計'; $('sendHint').textContent = `送出失敗：${(err && err.message) || err}`; }
+}
+async function renderQueue() {
+  const list = qDocs.filter((d) => !qFilter || d.data.status === qFilter);
+  $('qCount').textContent = qDocs.filter((d) => d.data.status === '待處理').length || '';
+  if (!list.length) { $('qList').innerHTML = `<div class="empty">${qDocs.length ? '這個狀態沒有需求。' : '還沒有需求。營運在「產生」頁按「送出給設計」後會出現在這裡。'}</div>`; return; }
+  let names = {};
+  try { if (user && user.profiles) names = await user.profiles([...new Set(list.map((d) => d.data.createdBy).filter(Boolean))]); } catch (e) {}
+  const open = new Set([...$('qList').querySelectorAll('details[open]')].map((d) => d.dataset.id));
+  $('qList').innerHTML = list.map((d) => {
+    const x = d.data, f = x.form || {};
+    let r = {}; try { r = JSON.parse(x.result || '{}'); } catch (e) {}
+    const P = pack(r, f);
+    ['s', 'd', 'n'].forEach((k) => { COPY[d.id + k] = { s: P.screensJson, d: P.delivJson, n: P.note }[k]; });
+    const who = (names[x.createdBy] && names[x.createdBy].name) || '某位同事';
+    return `<details class="qi" data-id="${esc(d.id)}" ${open.has(d.id) ? 'open' : ''}><summary><div><h3>${esc(f.feature || r.summary || '未命名')}</h3>
+      <div class="qmeta">${esc(f.backend === 'system' ? '系統後台' : '平台後台')}／${esc(f.page)}　·　${esc(who)}　·　${esc(new Date(x.createdAt).toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }))}　·　待確認 ${P.q.length}　新元件 ${P.newC.length}</div>
+      ${x.note ? `<div class="qmeta">設計備註：${esc(x.note)}</div>` : ''}</div><span class="st st-${esc(x.status)}">${esc(x.status)}</span></summary>
+      <div class="qbody">
+      ${isOwner ? `<div class="own"><div><label for="s-${esc(d.id)}">狀態</label><select id="s-${esc(d.id)}" data-st="${esc(d.id)}">${STATUSES.map((s) => `<option ${s === x.status ? 'selected' : ''}>${s}</option>`).join('')}</select></div><div style="flex:1"><label for="n-${esc(d.id)}">備註給營運</label><input type="text" id="n-${esc(d.id)}" data-note="${esc(d.id)}" value="${esc(x.note || '')}" placeholder="例：已生成在系統帳號檔 Key Screens"></div></div>` : ''}
+      ${resultHtml(r, f, P, d.id)}
+      <details><summary class="qmeta" style="cursor:pointer">原始規格</summary><p class="handoff">${esc(f.spec)}</p></details></div></details>`;
+  }).join('');
+  bindCopy($('qList'));
+  list.forEach((d) => { const el = $('qList').querySelector(`details[data-id="${d.id.replace(/["\\]/g, "")}"]`); let r = {}; try { r = JSON.parse(d.data.result || '{}'); } catch (e) {} if (el && (r.screens || []).length) bindPreview(el, r, d.data.form || {}); });
+  $('qList').querySelectorAll('[data-st]').forEach((s) => s.addEventListener('change', () => db.doc(`requests/${s.dataset.st}`).update({ status: s.value }).catch(() => {})));
+  $('qList').querySelectorAll('[data-note]').forEach((s) => s.addEventListener('change', () => db.doc(`requests/${s.dataset.note}`).update({ note: s.value }).catch(() => {})));
+}
+function route() {
+  const q = location.hash === '#queue';
+  $('vMake').hidden = q; $('vQueue').hidden = !q;
+  $('tMake').setAttribute('aria-current', q ? 'false' : 'page');
+  $('tQueue').setAttribute('aria-current', q ? 'page' : 'false');
+}
+$('qFilter').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  qFilter = b.dataset.f;
+  $('qFilter').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  renderQueue();
+});
+
+/* ---------- 綁定 ---------- */
+$('backend').addEventListener('change', () => { fillPages(); save(); });
+['page', 'feature', 'spec', 'dTablet', 'dMobile', 'dark', 'deliv'].forEach((id) => $(id).addEventListener('change', save));
+$('spec').addEventListener('input', save);
+$('f').addEventListener('submit', run);
+$('stop').addEventListener('click', () => ctrl && ctrl.abort());
+$('test2Btn').addEventListener('click', () => { load(TEST2); save(); });
+$('sampleBtn').addEventListener('click', () => { load(SAMPLE); save(); });
+$('testBtn').addEventListener('click', () => { load(TEST); save(); });
+$('clear').addEventListener('click', () => { load({ backend: $('backend').value, feature: '', spec: '' }); images = []; $('thumbs').innerHTML = ''; $('img').value = ''; save(); });
+$('img').addEventListener('change', () => {
+  images = [...$('img').files].slice(0, 4);
+  $('thumbs').innerHTML = '';
+  images.forEach((f) => { const im = document.createElement('img'); im.alt = f.name; im.src = URL.createObjectURL(f); $('thumbs').appendChild(im); });
+});
+window.addEventListener('hashchange', route);
+
+fillPages(); route();
+let saved = null; try { saved = JSON.parse(localStorage.getItem('spec2json') || 'null'); } catch (e) {}
+load(saved || SAMPLE);
+let last = null; try { last = JSON.parse(localStorage.getItem('spec2json-last') || 'null'); } catch (e) {}
+if (last && last.r && last.f) render(last.r, last.f);
+else setStatus('還沒有產出', '左邊已放一份範例規格（標示【範例規格】），按「產生 JSON」就能看到結果。');
+
+$('go').disabled = true;
+$('avail').dataset.claude = '正在連線 Claude…'; showAvail();
+const C = window.claude && window.claude.use ? window.claude : null;
+if (!C) { $('avail').dataset.claude = '這個檢視無法使用 Claude，請在 claude.ai 開啟此頁。'; showAvail(); $('qList').innerHTML = '<div class="empty">請在 claude.ai 開啟此頁才能看到需求清單。</div>'; }
+else {
+  C.use('sample').then(async (s) => {
+    sample = s;
+    if (!s) { $('avail').dataset.claude = '這個檢視無法使用 Claude，請在 claude.ai 開啟此頁。'; showAvail(); return; }
+    $('go').disabled = false; $('avail').dataset.claude = '第一次產生時會請你允許這個頁面使用 Claude。'; showAvail();
+    try { const lim = await s.limits(); if (!lim || !lim.images) { $('img').disabled = true; } } catch (e) {}
+  });
+  Promise.all([C.use('db'), C.use('user')]).then(async ([d, u]) => {
+    db = d; user = u;
+    if (u) { try { isOwner = (await u.isOwner()) ?? false; me = await u.id(); } catch (e) {} }
+    if (current) render(current.r, current.f);
+    if (!d) { $('qList').innerHTML = '<div class="empty">需求清單需要登入 claude.ai 才能使用。</div>'; return; }
+    $('qHint').textContent = isOwner ? '你是這個頁面的擁有者：可以更新每筆需求的狀態與備註。' : '你送出的需求和設計的處理狀態都在這裡。';
+    const timer = setTimeout(() => { if (!qDocs.length) $('qList').innerHTML = '<div class="empty">讀取需求清單逾時，請重新整理。</div>'; }, 10000);
+    d.collection('requests').orderBy('createdAt', 'desc').limit(100).onSnapshot((snap) => {
+      clearTimeout(timer);
+      qDocs = snap.docs.map((x) => ({ id: x.id, data: x.data() }));
+      renderQueue();
+    }, () => { clearTimeout(timer); $('qList').innerHTML = '<div class="empty">無法讀取需求清單。</div>'; });
+  });
+}
+}
+
+</script>
+</body>
+</html>

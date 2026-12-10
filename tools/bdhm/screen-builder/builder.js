@@ -96,6 +96,8 @@ const REG = {
     fieldSet: '9c77136fe28d681914f3f93f1df7b57e5afc6011',      // content--dialog（Default/title）
     groupSet: '704b8fe999eb41c2cc92dfe760a8004c78a68a8f',      // item--group（merchant/language）
     outcomeSet: '81a4cf61b8acb33bc341e3cbba1f6402b6907c16',    // outcome--dialog
+    detailRowSet: '997d683af77a9ccca098338a84a5a553aa67e33a',  // Hub [detail-info-row]（位置=上/中/下，外框＋分隔線）
+    detailContentSet: '2aae70e176b80b51c338abfea14694ea41eef38e', // Hub [detail-info-content]（類型／狀態）
     buttonSet: 'e8856fe5c9781bde620526041ff95b1e5696b275',     // secondary button--dialog（type × status）
     overlay: 'b614bc8b6afd8988290c86e77769d231cf1eda24',       // Black/black-alpha-30
     overlayDark: 'a771aea95afb11f5b90f8f5217e1a24e45559511',   // Black/black-alpha-60（Dark 遮罩，比 Light 深）
@@ -1400,8 +1402,51 @@ async function buildOne(spec, targetPage, D, anchorNode, R) {
           place(content, inst(v));
           break;
         }
+        case 'details': {        // v1.5.5：詳細資訊（Hub detail-info-row：有外框與分隔線，同帳號詳細資訊）
+          const set = await impSet(K.detailRowSet, 'detail-info-row（Hub）'); if (!set) break;
+          const items = b.items || [];
+          if (!items.length) { R.errors.push(w2 + '：details 需要 items'); break; }
+          const grp = place(content, frame('V', '詳細資訊', { gap: 0 }), 'fill');
+          const KIND = { text: { '類型': '文字' }, number: { '類型': '數值' }, datetime: { '類型': '時間' }, 'profit+': { '類型': '盈虧-正' }, 'profit-': { '類型': '盈虧-負' }, yes: { '類型': 'Yes' }, no: { '類型': 'No' }, enabled: { '類型': '帳號狀態', '狀態': '已啟用' }, disabled: { '類型': '帳號狀態', '狀態': '已停用' } };
+          for (const [ii, it] of items.entries()) {
+            const pos = items.length === 1 ? '中' : ii === 0 ? '上' : ii === items.length - 1 ? '下' : '中';
+            const v = variant(set, { '位置': pos }); if (!v) { R.errors.push(w2 + '：detail-info-row 沒有 位置=' + pos); break; }
+            const r = inst(v); place(grp, r, 'fill'); R.counts.hub++;
+            const lt = r.findOne(n => n.type === 'TEXT' && n.name === '標題') || r.findOne(n => n.type === 'TEXT');
+            if (lt) await setNestedText(lt, it.label || '');
+            const ci = r.findOne(n => n.type === 'INSTANCE' && /detail-info-content/.test(n.name));
+            if (!ci) continue;
+            const kind = it.kind || 'text';
+            if (!KIND[kind]) R.errors.push(w2 + '.items[' + ii + ']：kind「' + kind + '」不存在，可用：' + Object.keys(KIND).join(', '));
+            else if (kind !== 'text') { try { ci.setProperties(KIND[kind]); } catch (e) { R.warnings.push(w2 + '.items[' + ii + ']：無法切換成 ' + JSON.stringify(KIND[kind])); } }
+            const val = it.value == null || it.value === '' ? '-' : String(it.value);
+            const vis = (n) => { let q = n; while (q && q !== ci) { if (q.visible === false) return false; q = q.parent; } return true; };
+            const texts = ci.findAll(n => n.type === 'TEXT').filter(vis);
+            const setT = async (t, v) => { await loadTextFonts(t); t.characters = v; };
+            if (/^(enabled|disabled|yes|no)$/.test(kind)) { /* variant 自帶文字 */ }
+            else if (kind === 'datetime') {
+              // v1.5.6：時間類型拆成 YYYY - MM - DD 00 : 00 : 00 多個圖層
+              const m = /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2})(?::(\d{2}))?)?/.exec(val);
+              if (!m) { R.warnings.push(w2 + '.items[' + ii + ']：時間格式要 YYYY-MM-DD HH:mm:ss，收到「' + val + '」'); if (texts[0]) await setT(texts[0], val); }
+              else {
+                const parts = [m[4] || '00', m[5] || '00', m[6] || '00']; let pi = 0;
+                for (const t of texts) {
+                  if (t.name === 'YYYY') await setT(t, m[1]); else if (t.name === 'MM') await setT(t, m[2]); else if (t.name === 'DD') await setT(t, m[3]);
+                  else if (t.name === '00' && pi < 3) await setT(t, parts[pi++]);
+                }
+              }
+            } else if (/^(number|profit\+|profit-)$/.test(kind)) {
+              // 數值類型：數值（整數）＋「.」＋數值2（小數）；沒有小數就隱藏小數點與小數
+              const mm = /^[+-]?([\d,]+)(?:\.(\d+))?$/.exec(val.trim());
+              const ti = texts.find(t => t.name === '數值'), td = texts.find(t => t.name === '數值2'), dot = texts.find(t => t.name === '.');
+              if (!mm || !ti) { if (ti || texts[0]) await setT(ti || texts[0], val); }
+              else { await setT(ti, mm[1]); if (mm[2] && td) await setT(td, mm[2]); else { if (td) td.visible = false; if (dot) dot.visible = false; } }
+            } else { const vt = texts[0]; if (vt) await setT(vt, val); }
+          }
+          break;
+        }
         case 'text': { await text(content, b.text || '', 'caption', 'fill'); break; }
-        default: R.errors.push(w2 + '：未知的彈窗內容類型，可用：hint, title, field, options, radio, checkboxes, input, outcome, text');
+        default: R.errors.push(w2 + '：未知的彈窗內容類型，可用：hint, title, field, details, options, radio, checkboxes, input, outcome, text');
       }
     }
 
@@ -1650,6 +1695,17 @@ async function makeDarkCopies(page, built, R, darkModes) {
   }
   return out;
 }
+// v1.5.11：Dark--<裝置> Section 本身也切 Dark 變數模式（QA mode-name 檢查 Section 與上層；只設在畫面框上會被判錯）
+async function markDarkSections(hm, R, darkModes) {
+  for (const sec of hm.children) {
+    if (sec.type !== 'SECTION' || !/^Dark--/.test(sec.name)) continue;
+    if (darkModes && Object.keys(darkModes).length) {
+      for (const [cid, mid] of Object.entries(darkModes)) {
+        try { const col = await figma.variables.getVariableCollectionByIdAsync(cid); if (col) sec.setExplicitVariableModeForCollection(col, mid); } catch (e) { R.errors.push('無法在「' + sec.name + '」套用 Dark 變數模式'); }
+      }
+    } else await setColorMode(sec, 'dark', R);
+  }
+}
 // v1.4.0：依畫布排版指南把「說明標籤＋畫面」包裝框排成 HM Section（§6、§7、§11）
 function layoutHM(page, hmName, built, darkBuilt, R, place) {
   const hm = figma.createSection(); hm.name = hmName; page.appendChild(hm);
@@ -1724,7 +1780,8 @@ async function buildBatch(specs, targetPage, opts) {
   const shellType = first.shell && first.shell.type;
   const backend = shellType === 'platform-backend' ? '平台後台' : '系統後台';
   const hmName = opts.hmName || first.hm || ('HM_' + backend + '-' + pageLabelOf(first) + '--' + todayStamp() + ' 修正');
-  layoutHM(page, hmName, built, darkBuilt, R);
+  const hmNode = layoutHM(page, hmName, built, darkBuilt, R);
+  if (darkBuilt) await markDarkSections(hmNode, R, opts.darkModes);
   R.themes = themes;
   return R;
 }
@@ -1734,6 +1791,7 @@ async function buildBatch(specs, targetPage, opts) {
 // 模板必須在目前檔案；每個裝置各自 clone 一份再套 ops。find 找不到或數量不符就停止該狀態（不猜）。
 const CORE_ALERT_SET = 'c14d68ab37e6633a0165202b3b66edfb5cd382a5';   // Constructor X - Core「Alert」（空狀態）
 function deviceOfWidth(w) { return w >= 1200 ? 'pc' : w >= 600 ? 'tablet' : 'mobile'; }
+function visibleWithin(n, root) { let q = n; while (q && q !== root) { if (q.visible === false) return false; q = q.parent; } return true; }
 function hasInstanceAncestor(n, stop) { let p = n.parent; while (p && p !== stop) { if (p.type === 'INSTANCE') return true; p = p.parent; } return false; }
 function ancestorNamed(n, name, stop) { let p = n.parent; while (p && p !== stop) { if (p.name === name) return true; p = p.parent; } return false; }
 async function mainInfo(inst) {
@@ -1752,6 +1810,19 @@ async function findTargets(root, f, R, where) {
     const hits = f.index != null ? (cur[f.index] ? [cur[f.index]] : []) : cur;
     if (!hits.length) { R.errors.push(where + '：找不到路徑「' + f.path + '」'); return null; }
     if (f.expect != null && hits.length !== f.expect) { R.errors.push(where + '：路徑「' + f.path + '」找到 ' + hits.length + ' 個，預期 ' + f.expect); return null; }
+    return hits;
+  }
+  // v1.5.13：text＝依看得到的文字找（例：「新增角色」）。目標是最近一層名稱含 button／按鈕 的祖先，沒有就是文字本身
+  if (f.text) {
+    const out = [];
+    for (const t of root.findAllWithCriteria({ types: ['TEXT'] })) {
+      if (t.characters !== f.text || !visibleWithin(t, root)) continue;
+      let tgt = t, p = t.parent;
+      while (p && p !== root) { if (/button|按鈕/i.test(p.name)) { tgt = p; break; } p = p.parent; }
+      if (!out.includes(tgt)) out.push(tgt);
+    }
+    const hits = f.index != null ? (out[f.index] ? [out[f.index]] : []) : out;
+    if (!hits.length) { R.errors.push(where + '：找不到文字「' + f.text + '」'); return null; }
     return hits;
   }
   let keys = null;
@@ -1795,7 +1866,21 @@ async function setRowData(row, data, R, where) {
     const named = (nm) => row.findAll(n => n.type === 'TEXT' && n.name === nm);
     const pickVis = (list) => { const v = list.filter(visIn); return v.length ? v : list; };
     const t = mm ? pickVis(named(mm[1]))[Number(mm[2])] : pickVis(named(k))[0];
-    if (t) { await loadTextFonts(t); t.characters = String(v); continue; }
+    if (t) {
+      await loadTextFonts(t); t.characters = String(v);
+      // v1.5.7：填完檢查有沒有被儲存格裁切（模板資料列的欄寬是照原本資料設計的，例：角色的「帳號數量」欄只有 80）
+      try {
+        let c = t.parent; while (c && c !== row && !c.clipsContent) c = c.parent;
+        if (c && c.clipsContent && t.width > c.width + 0.5) {
+          const key = (c.name || '') + '|' + k;
+          if (!R._clipSeen) Object.defineProperty(R, '_clipSeen', { value: new Set(), enumerable: false });
+          if (!R._clipSeen.has(key)) { R._clipSeen.add(key); R.warnings.push(where + '：「' + v + '」被儲存格「' + c.name + '」裁切（文字寬 ' + Math.round(t.width) + '，儲存格 ' + Math.round(c.width) + '）。模板欄寬放不下這種資料，建議在 Hub 新增這個功能專用的資料列，或縮短示意資料'); }
+        }
+      } catch (_) {}
+      continue;
+    }
+    // v1.5.4：要清空的圖層不存在就略過（本來就沒有東西要清）
+    if (v === '' || v === null) { R.warnings.push(where + '：資料列沒有文字圖層「' + k + '」，略過清空'); continue; }
     R.errors.push(where + '：資料列沒有屬性或文字圖層「' + k + '」');
   }
 }
@@ -1820,8 +1905,13 @@ async function runOps(scr, ops, ctx) {
       case 'texts': {
         const scope = op.find ? await findTargets(scr, op.find, R, where) : [scr]; if (!scope) return false;
         let n = 0;
+        // v1.5.3：沒指定 find 時不改側欄（nav 已重建；子字串替換會把「平台角色管理列表」之類的選單項目一起改掉）
+        // v1.5.13：只略過側邊選單。左側篩選區有時也叫 Sidebar，裡面沒有 navigate 選單就照常替換
+        const navSide = new Map();
+        const isNavSidebar = (p) => { if (!navSide.has(p)) navSide.set(p, !!(p.findOne && p.findOne((x) => /^navigate/i.test(x.name)))); return navSide.get(p); };
+        const inNav = (t) => { if (op.find || op.includeNav) return false; let p = t.parent; while (p && p !== scr) { if (/^navigate/i.test(p.name) || (/^Sidebar/i.test(p.name) && isNavSidebar(p))) return true; p = p.parent; } return false; };
         for (const sc of scope) for (const t of (sc.type === 'TEXT' ? [sc] : sc.findAll(x => x.type === 'TEXT'))) {
-          if (!t.visible) continue;
+          if (!t.visible || inNav(t)) continue;
           let s = t.characters, changed = false;
           for (const [from, to] of Object.entries(op.map || {})) if (s.includes(from)) { s = s.split(from).join(to); changed = true; }
           if (changed) { await loadTextFonts(t); t.characters = s; n++; }
@@ -1836,18 +1926,23 @@ async function runOps(scr, ops, ctx) {
       }
       case 'swap': {
         const hits = await findTargets(scr, op.find, R, where); if (!hits) return false;
-        const to = op.to || {};
+        const to = Object.assign({}, op.to || {});
+        // v1.5.9：to.hub＝Hub canonicalId，從 Hub 指紋索引取 key（Asset Studio 不知道 key）
+        if (!to.key && to.hub) { const e = (await hubIndex()).find(x => x.canonicalId === to.hub); if (e && e.key) to.key = e.key; else { R.errors.push(where + '：Hub 指紋索引裡找不到「' + to.hub + '」（請在 Hub 檔把該頁加入指紋索引，並確認已發布）'); return false; } }
         let c = null; try { c = await LIB.set(to.key); } catch (_) { try { c = await LIB.comp(to.key); } catch (__) {} }
-        if (!c) { R.errors.push(where + '：無法匯入 ' + to.key); return false; }
+        if (!c) { R.errors.push(where + '：無法匯入 ' + (to.hub || to.key)); return false; }
+        if (to.hub) R.counts.hub = (R.counts.hub || 0) + hits.length;
         for (const h of hits) {
           let comp = c;
           if (c.type === 'COMPONENT_SET') {
             let want = {};
-            if (to.keepVariant) { const mi = await mainInfo(h); if (mi && mi.variant) mi.variant.split(',').forEach(p => { const [k, v] = p.split('=').map(x => x.trim()); want[k] = v; }); }
+            // v1.5.12：預設就沿用原本的 variant（例：資料列 背景=白底／黑底 交錯）；keepVariant:false 才不沿用
+            const keepV = to.keepVariant !== false;
+            if (keepV) { const mi = await mainInfo(h); if (mi && mi.variant) mi.variant.split(',').forEach(p => { const [k, v] = p.split('=').map(x => x.trim()); want[k] = v; }); }
             if (to.variant) want = Object.assign(want, typeof to.variant === 'string' ? Object.fromEntries(to.variant.split(',').map(p => p.split('=').map(x => x.trim()))) : to.variant);
             const match = (v) => { const m = {}; v.name.split(',').forEach(p => { const [k, val] = p.split('=').map(x => x.trim()); m[k] = val; }); return Object.entries(want).every(([k, val]) => m[k] === undefined || m[k] === val); };
             comp = c.children.find(match) || c.defaultVariant;
-            if (!c.children.find(match)) R.warnings.push(where + '：新元件沒有相同 variant ' + JSON.stringify(want) + '，改用預設');
+            if (!c.children.find(match) && (to.keepVariant || to.variant)) R.warnings.push(where + '：新元件沒有相同 variant ' + JSON.stringify(want) + '，改用預設');
           }
           await swapKeep(h, comp);
         }
@@ -1889,7 +1984,17 @@ async function runOps(scr, ops, ctx) {
       }
       case 'remove': {
         const hits = await findTargets(scr, op.find, R, where); if (!hits) return false;
-        for (const h of hits) h.remove();
+        // v1.5.13：在實例裡面的節點不能刪，改成隱藏（例：卡片標題列 header 實例裡的「新增角色」）
+        for (const h of hits) {
+          let par = h.parent;
+          if (hasInstanceAncestor(h, scr)) h.visible = false; else h.remove();
+          // v1.5.14：外框因此變空（例：手機版只裝「新增」按鈕的 Group Button），外框一起拿掉，不留空白
+          while (par && par !== scr && par.type !== 'INSTANCE' && par.children && !par.children.some((c) => c.visible !== false)) {
+            const up = par.parent;
+            if (hasInstanceAncestor(par, scr)) par.visible = false; else par.remove();
+            par = up;
+          }
+        }
         break;
       }
       case 'insert': {
@@ -1983,10 +2088,18 @@ async function buildFromTemplate(spec, targetPage, opts) {
   HUB_INDEX_CACHE = null;
   const page = targetPage || figma.currentPage;
   const R = { errors: [], warnings: [], counts: { frames: 0, instances: 0, library: 0, local: 0, hub: 0, tableRows: 0, tableCells: 0 }, frameId: null, frameIds: [], hmId: null, states: [], expectDiff: [] };
-  const tpl = await templateNodes(spec, opts.selection, R);
+  // v1.5.1：每個狀態可以有自己的 template（nodeIds），根層 template 可省略
+  const allOwn = (spec.states || []).length && spec.states.every(st => st.base || st.template);
+  const tpl = allOwn && !spec.template ? {} : await templateNodes(spec, opts.selection, R);
   if (R.errors.length) return R;
-  const devices = (spec.devices || Object.keys(tpl)).filter(d => DEVICES[d]);
-  for (const d of devices) if (!tpl[d]) R.errors.push('模板：沒有 ' + DEVICES[d].label + ' 畫面（選取時依寬度判斷裝置：≥1200 PC、≥600 Tablet、其他 Mobile）');
+  const stTpl = {};
+  for (const [si, st] of (spec.states || []).entries()) {
+    if (!st.template || st.base) continue;
+    stTpl[si] = await templateNodes({ template: st.template }, opts.selection, R);
+  }
+  if (R.errors.length) return R;
+  const devices = (spec.devices || Object.keys(tpl).concat(...Object.values(stTpl).map(Object.keys)).filter((d, i, a) => a.indexOf(d) === i)).filter(d => DEVICES[d]);
+  if (!allOwn || spec.template) for (const d of devices) if (!tpl[d]) R.errors.push('模板：沒有 ' + DEVICES[d].label + ' 畫面（選取時依寬度判斷裝置：≥1200 PC、≥600 Tablet、其他 Mobile）');
   if (R.errors.length) return R;
   PROGRESS('載入 Library 元件…'); await preloadLibrary();
   const produced = {};        // 狀態名稱 → { 裝置: 畫面 }
@@ -1997,8 +2110,12 @@ async function buildFromTemplate(spec, targetPage, opts) {
     let ok = true;
     for (const d of devices) {
       PROGRESS('［' + (si + 1) + '/' + spec.states.length + '］' + DEVICES[d].label + '：' + (st.name || ''));
-      const base = st.base ? (produced[st.base] || {})[d] : tpl[d];
-      if (!base) { R.errors.push(where0 + '：base「' + st.base + '」沒有 ' + DEVICES[d].label + ' 畫面（base 必須是前面已產生的狀態）'); ok = false; break; }
+      const base = st.base ? (produced[st.base] || {})[d] : stTpl[si] ? stTpl[si][d] : tpl[d];
+      if (!base && !st.base) { R.errors.push(where0 + '：模板沒有 ' + DEVICES[d].label + ' 畫面'); ok = false; break; }
+      if (!base) {
+        const failed = (spec.states || []).some((x, j) => j < si && x.name === st.base);
+        R.errors.push(where0 + (failed ? '：base「' + st.base + '」產生失敗，這個狀態跳過（先修 base 的錯誤）' : '：base「' + st.base + '」沒有 ' + DEVICES[d].label + ' 畫面（base 必須是前面已產生的狀態）')); ok = false; break;
+      }
       const scr = base.clone(); page.appendChild(scr);
       scr.name = (spec.feature || pageLabelOf({ page: spec.page, shell: spec.shell }) || 'Screen') + ' — ' + (st.name || ('#' + (si + 1))) + ' — ' + DEVICES[d].label;
       const expect = { texts: [], rows: [] };
@@ -2026,7 +2143,8 @@ async function buildFromTemplate(spec, targetPage, opts) {
   const darkBuilt = dark ? await makeDarkCopies(page, built, R, opts.darkModes) : null;
   const backend = spec.backend === 'platform' || (spec.shell && spec.shell.type === 'platform-backend') ? '平台後台' : '系統後台';
   const hmName = spec.hm || ('HM_' + backend + '-' + (spec.feature || pageLabelOf({ page: spec.page, shell: spec.shell })) + '--' + todayStamp() + ' 修正');
-  layoutHM(page, hmName, built, darkBuilt, R);
+  const hmNode = layoutHM(page, hmName, built, darkBuilt, R);
+  if (darkBuilt) await markDarkSections(hmNode, R, opts.darkModes);
   R.themes = dark ? ['light', 'dark'] : ['light'];
   return R;
 }
@@ -2136,6 +2254,7 @@ async function buildDeliverable(spec, targetPage, opts) {
   }
   const hmName = 'HM_' + backend + '-' + feature + '--' + date + (suffix ? ' ' + suffix : '');
   const hm = layoutHM(page, hmName, built, darkBuilt, R, false);
+  if (darkBuilt) await markDarkSections(hm, R, await existingDarkModes(page));
   R.sections.hm = hm.id; R.hmId = hm.id;   // v1.4.12：交付稿跑完也自動 QA
   const extras = spec.extras || ['user-flows', 'components', 'content-components', 'userstory', 'quick-nav'];
   const tops = [];   // 依序水平排列的頂層 Section
