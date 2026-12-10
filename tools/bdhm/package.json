@@ -1,10 +1,10 @@
 {
   "name": "backoffice-design-hub-manager",
-  "version": "1.5.17",
+  "version": "1.6.0",
   "private": true,
   "description": "歷史後台設計稿整理、GPT Review、Migration Pack 與 Backoffice Design Hub 智庫輸出工具",
   "scripts": {
     "test": "npm run check",
-    "check": "node --check code.js && node tests/check-ui-syntax.js && node tests/json-extractor.test.js && node tests/basic-flow.test.js && node tests/forbidden-api.test.js && node tests/hub-logic.test.js && node tests/zip-writer.test.js && node tests/swap-logic.test.js && node tests/qa-logic.test.js && node tests/archive-logic.test.js && node tests/swap-position.test.js && node tests/swap-role.test.js && node tests/builder-logic.test.js && node tests/modes-logic.test.js && node tests/description-meta.test.js"
+    "check": "node --check code.js && node tests/check-ui-syntax.js && node tests/json-extractor.test.js && node tests/basic-flow.test.js && node tests/forbidden-api.test.js && node tests/hub-logic.test.js && node tests/zip-writer.test.js && node tests/swap-logic.test.js && node tests/qa-logic.test.js && node tests/archive-logic.test.js && node tests/swap-position.test.js && node tests/swap-role.test.js && node tests/swap-names.test.js && node tests/builder-logic.test.js && node tests/modes-logic.test.js && node tests/description-meta.test.js"
   }
 }

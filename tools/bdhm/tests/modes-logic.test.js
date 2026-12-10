@@ -35,7 +35,7 @@ class Node {
   setExplicitVariableModeForCollection(col, mode) { this.modes[col.id] = mode; }
   get explicitVariableModes() { return this.modes; }
   resetOverrides() { this.componentProperties = JSON.parse(JSON.stringify(this.__main.props || {})); this.wasReset = true; }
-  swapComponent(c) { this.__main = c; this.layoutPositioning = 'AUTO'; this.componentProperties = JSON.parse(JSON.stringify(c.props || {})); this.name = c.parent && c.parent.type === 'COMPONENT_SET' ? c.parent.name : c.name; }
+  swapComponent(c) { if (c.__fromNode) { for (const k of this.children.slice()) k.remove(); for (const k of c.children) this.appendChild(k.clone()); } this.__main = c; this.layoutPositioning = 'AUTO'; this.componentProperties = JSON.parse(JSON.stringify(c.props || {})); this.name = c.parent && c.parent.type === 'COMPONENT_SET' ? c.parent.name : c.name; }
   async setTextStyleIdAsync(id) { this.textStyleId = id; }
   setProperties(p) { Object.assign(this.componentProperties, Object.fromEntries(Object.entries(p).map(([k, v]) => [k, { value: v }]))); }
   findAll(cb) { const out = []; const rec = (n) => { for (const c of n.children || []) { if (!cb || cb(c)) out.push(c); rec(c); } }; rec(this); return out; }
@@ -55,6 +55,7 @@ class Node {
   get absoluteBoundingBox() { let x = this.x, y = this.y, p = this.parent; while (p && p.type !== 'PAGE') { x += p.x; y += p.y; p = p.parent; } return { x, y, width: this.width, height: this.height }; }
   get absoluteRenderBounds() { return this.absoluteBoundingBox; }
   async getMainComponentAsync() { return this.__main || null; }
+  detachInstance() { const f = new Node('FRAME', this.name); for (const k of this.children.slice()) f.appendChild(k); if (this.parent) this.parent.insertChild(this.parent.children.indexOf(this), f), this.remove(); return f; }
 }
 // 元件：每個 instance 帶一個 TEXT 子層，屬性依元件定義
 function makeComponent(name, props, remote) {
@@ -106,6 +107,8 @@ const sandbox = {
     getNodeByIdAsync: async (id) => registry.get(id) || null,
     createFrame: () => new Node('FRAME'), createText: () => new Node('TEXT'), createRectangle: () => new Node('RECTANGLE'),
     createSection: () => new Node('SECTION'), createComponent: () => makeComponent('local'),
+    createComponentFromNode: (f) => { const c = new Node('COMPONENT', f.name); c.remote = false; c.__fromNode = true; for (const k of f.children.slice()) c.appendChild(k); if (f.parent) f.remove(); c.createInstance = () => { const i = new Node('INSTANCE', c.name); i.__main = c; for (const k of c.children) i.appendChild(k.clone()); return i; }; return c; },
+    combineAsVariants: (comps, parent) => { const st = new Node('COMPONENT_SET', 'set'); st.remote = false; for (const c of comps) st.appendChild(c); st.defaultVariant = comps[0]; parent.appendChild(st); return st; },
     loadFontAsync: async () => {}, getLocalTextStylesAsync: async () => [],
     importComponentByKeyAsync: async (k) => makeComponent('comp-' + k),
     importComponentSetByKeyAsync: async (k) => (k === HEADER_KEY ? headerSet : k === CELL_KEY ? cellSet : k === HUB_KPI_KEY ? hubKpi : looseSet(k)),
@@ -260,6 +263,41 @@ const spec = {
     assert(rows5.length === 3 && rows5[0].name === '位置=上' && rows5[1].name === '位置=中' && rows5[2].name === '位置=下', `details：三列、位置 上／中／下（${rows5.map((r) => r.name).join('、')}）`);
     const c1 = rows5[1].findOne((n) => n.type === 'INSTANCE');
     assert(rows5[0].findOne((n) => n.name === '標題').characters === '帳號' && rows5[0].findOne((n) => n.type === 'INSTANCE').children[0].characters === 'admin01' && rows5[1].findOne((n) => n.type === 'INSTANCE').children.map((t) => t.characters).join('|') === '2026|12|09|01|05|12' && c1.__set && c1.__set['類型'] === '時間' && rows5[2].findOne((n) => n.type === 'INSTANCE').__set['狀態'] === '已啟用', 'details：標題、內容、類型（時間）、帳號狀態');
+  }
+  // v1.6.0：換欄位（columns）：複製表頭／資料列元件做成候選，重排、複製、刪欄後換上
+  {
+    const cellComp = (name, txt) => { const c = new Node('COMPONENT', name); return c; };
+    const mkVar = (set, vname, cells) => { const c = new Node('COMPONENT', vname); c.remote = true; c.key = 'k-' + vname; set.appendChild(c);
+      for (const [n, t] of cells) { const f = new Node('FRAME', n); f.width = 120; f._lsh = 'FIXED'; f.appendChild(textN(t, 'label')); c.appendChild(f); }
+      c.createInstance = () => { const i = new Node('INSTANCE', vname); i.__main = c; for (const k of c.children) i.appendChild(k.clone()); return i; }; return c; };
+    const hSet = new Node('COMPONENT_SET', 'account-table-header'); hSet.remote = true; hSet.key = 'hdrset';
+    mkVar(hSet, '裝置=PC', [['c0', '帳號'], ['c1', '角色'], ['c2', '狀態'], ['c3', '建立時間']]); hSet.defaultVariant = hSet.children[0];
+    const rSet = new Node('COMPONENT_SET', 'account-table-row'); rSet.remote = true; rSet.key = 'rowset';
+    mkVar(rSet, '背景=白底', [['c0', 'admin'], ['c1', '管理員'], ['c2', '啟用'], ['c3', '2026-01-01']]);
+    mkVar(rSet, '背景=黑底', [['c0', 'admin'], ['c1', '管理員'], ['c2', '啟用'], ['c3', '2026-01-01']]); rSet.defaultVariant = rSet.children[0];
+    const tpl = frameN('PC-列表', 1600, 900, []); tpl.width = 1600; page.appendChild(tpl);
+    const hi = hSet.children[0].createInstance(); tpl.appendChild(hi);
+    for (let k = 0; k < 3; k++) tpl.appendChild(rSet.children[k % 2].createInstance());
+    const RC = await SB.buildFromTemplate({ mode: 'from-template', devices: ['pc'], feature: '登入裝置', backend: 'system', dark: false, states: [
+      { name: 'A', template: { nodeIds: { pc: tpl.id } }, ops: [
+        { op: 'columns', header: { componentSetKey: 'hdrset' }, rows: { componentSetKey: 'rowset' }, candidate: 'login-device',
+          columns: [ { from: '帳號' }, { from: '角色', title: '裝置名稱', field: '裝置名稱', width: 160 }, { from: '角色', title: 'IP', field: 'IP' }, { from: '狀態' } ] },
+        { op: 'rows', find: { name: 'login-device-table-row（候選）' }, data: [ { label: 'u1', 'IP': '1.1.1.1' } ] } ] } ] }, page, { dark: false });
+    assert(RC.errors.length === 0, `columns：沒有錯誤（${RC.errors.join('；')}）`);
+    const sec = page.findOne((n) => n.type === 'SECTION' && n.name === '候選元件--換欄位');
+    const hc = sec && sec.findOne((n) => n.type === 'COMPONENT_SET' && n.name === 'login-device-table-header（候選）');
+    const rc = sec && sec.findOne((n) => n.type === 'COMPONENT_SET' && n.name === 'login-device-table-row（候選）');
+    assert(hc && rc && rc.children.length === 2 && rc.children.map((c) => c.name).join() === '背景=白底,背景=黑底', 'columns：候選表頭／資料列（整組 variant）放在「候選元件--換欄位」');
+    const titles = hc.children[0].children.map((c) => c.findOne((t) => t.type === 'TEXT').characters).join('|');
+    assert(titles === '帳號|裝置名稱|IP|狀態', `columns：表頭欄位重排、複製、刪除、改標題（${titles}）`);
+    assert(rc.children[0].children.map((c) => c.name).join('|') === 'c0|裝置名稱|IP|c2' && rc.children[0].children[1].minWidth === 160, 'columns：資料列欄位同步、field 改圖層名、width 設最小寬');
+    const scrC = registry.get(RC.hmId).findAll((n) => n.type === 'INSTANCE' && n.__main && n.__main.parent === rc).map((n) => n.__main.name);
+    assert(scrC.length >= 1 && registry.get(RC.hmId).findAll((n) => n.type === 'INSTANCE' && n.__main && n.__main.parent === hc).length === 1, `columns：畫面上的表頭與資料列換成候選並沿用 variant（${scrC.join()}）`);
+    assert(RC.candidates && RC.candidates.length === 2, 'columns：回報新候選元件');
+    const RC2 = await SB.buildFromTemplate({ mode: 'from-template', devices: ['pc'], feature: '登入裝置2', backend: 'system', dark: false, states: [
+      { name: 'A', template: { nodeIds: { pc: tpl.id } }, ops: [ { op: 'columns', header: { componentSetKey: 'hdrset' }, candidate: 'x', columns: [ { from: '沒有這欄' } ] } ] } ] }, page, { dark: false });
+    assert(RC2.errors.some((e) => e.includes('表頭找不到欄「沒有這欄」')), 'columns：找不到欄時報錯');
+    tpl.remove();
   }
   // v1.5.13：remove 依文字找按鈕；在實例裡的改成隱藏
   {
