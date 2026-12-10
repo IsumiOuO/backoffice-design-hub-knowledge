@@ -2052,6 +2052,110 @@ async function runOps(scr, ops, ctx) {
         }
         break;
       }
+      case 'columns': {
+        // v1.6.0：換欄位。以模板表頭／資料列的元件為底（複製整組 variant），重排、複製、刪除欄位，做成本頁候選元件後換上。
+        // 實例本身不能增刪子圖層，所以一定是「複製 Hub 元件 → 改欄 → 候選」，不 Detach 畫面上的實例。
+        const cols = Array.isArray(op.columns) ? op.columns : [];
+        if (!cols.length || cols.some(c => !c || (c.from == null))) { R.errors.push(where + '：columns 需要陣列，每欄要有 from（模板欄標題文字或從 0 起的欄序號）'); return false; }
+        if (!op.header && !op.rows) { R.errors.push(where + '：需要 header 或 rows（find）'); return false; }
+        const hdr = op.header ? await findTargets(scr, op.header, R, where + '/header') : []; if (!hdr) return false;
+        const rws = op.rows ? await findTargets(scr, op.rows, R, where + '/rows') : []; if (!rws) return false;
+        const cellsOf = (n) => (n.children || []).filter(c => c.layoutPositioning !== 'ABSOLUTE');
+        const textOf = (n) => n.type === 'TEXT' ? n.characters : (n.findAll ? n.findAll(t => t.type === 'TEXT' && visibleWithin(t, n)).map(t => t.characters).join('') : '');
+        // 欄序號：數字直接用；文字依表頭儲存格看得到的文字比對（完全相同優先，其次包含）
+        let idx;
+        if (cols.every(c => typeof c.from === 'number')) idx = cols.map(c => c.from);
+        else {
+          if (!hdr.length) { R.errors.push(where + '：from 用文字時需要 header'); return false; }
+          // 欄序以母元件為準：實例裡被隱藏的儲存格（例：隱藏的「所屬身份」）在部分環境讀不到，直接數實例的子圖層會錯位。
+          // 先複製一份母元件（detach 成一般框）來數欄，數完刪掉。
+          const hmi = await mainInfo(hdr[0]); if (!hmi) { R.errors.push(where + '：表頭找不到母元件'); return false; }
+          const probe = hmi.main.createInstance().detachInstance();
+          const hc = cellsOf(probe).map(c => (c.visible === false ? '' : textOf(c)).trim());
+          probe.remove();
+          idx = [];
+          for (const c of cols) {
+            if (typeof c.from === 'number') { idx.push(c.from); continue; }
+            let k = hc.indexOf(String(c.from).trim()); if (k < 0) k = hc.findIndex(t => t && t.includes(String(c.from).trim()));
+            if (k < 0) { R.errors.push(where + '：表頭找不到欄「' + c.from + '」（表頭：' + hc.filter(Boolean).join('、') + '）'); return false; }
+            idx.push(k);
+          }
+        }
+        const base = typeof op.candidate === 'string' ? op.candidate : '';
+        const candName = (kind) => ((op.candidate && typeof op.candidate === 'object' ? op.candidate[kind] : '') || (base ? base + '-' + (kind === 'header' ? 'table-header' : 'table-row') : '')) + '（候選）';
+        for (const [kind, list] of [['header', hdr], ['rows', rws]]) if (list.length && candName(kind) === '（候選）') { R.errors.push(where + '：需要 candidate（候選元件名稱，例："login-device" 或 { "header": "...", "rows": "..." }）'); return false; }
+        if (!R._colCand) Object.defineProperty(R, '_colCand', { value: new Map(), enumerable: false });
+        const isMaster = n => n.type === 'COMPONENT_SET' || (n.type === 'COMPONENT' && !(n.parent && n.parent.type === 'COMPONENT_SET'));
+        const sectionFor = () => {
+          let sec = page.findOne(n => n.type === 'SECTION' && n.name === '候選元件--換欄位');
+          if (!sec) {
+            sec = figma.createSection(); sec.name = '候選元件--換欄位'; page.appendChild(sec);
+            let r = 0; for (const c of page.children) if (c !== sec) r = Math.max(r, c.x + c.width);
+            sec.x = r + 256; sec.y = 0;
+          }
+          return sec;
+        };
+        const editCells = async (fr, kind) => {
+          const orig = cellsOf(fr);
+          for (const k of idx) if (!orig[k]) throw new Error((kind === 'header' ? '表頭' : '資料列') + '只有 ' + orig.length + ' 欄，沒有第 ' + k + ' 欄（從 0 起）');
+          const used = new Set(); const ordered = [];
+          for (const [j, k] of idx.entries()) {
+            const src = orig[k]; const node = used.has(k) ? src.clone() : src; used.add(k);
+            const c = cols[j];
+            if (kind === 'header' && c.title != null) { const t = node.type === 'TEXT' ? node : node.findAll(x => x.type === 'TEXT' && visibleWithin(x, node))[0]; if (t) { await loadTextFonts(t); t.characters = String(c.title); } }
+            if (kind === 'rows') {
+              const t = node.type === 'TEXT' ? node : node.findAll(x => x.type === 'TEXT' && visibleWithin(x, node))[0];
+              if (t && c.sample != null) { await loadTextFonts(t); t.characters = String(c.sample); }
+              if (c.field) { node.name = c.field; if (t && t !== node) { try { t.name = c.field; } catch (_) {} } }
+            }
+            if (c.width != null) { try { node.minWidth = c.width; } catch (_) {} try { if (node.layoutSizingHorizontal === 'FIXED' || !node.layoutSizingHorizontal) node.resize(c.width, node.height); } catch (_) {} }
+            ordered.push(node);
+          }
+          orig.forEach((n, k) => { if (!used.has(k)) n.remove(); });
+          for (const n of ordered) fr.appendChild(n);
+          for (const n of (fr.children || []).filter(c => c.layoutPositioning === 'ABSOLUTE')) fr.appendChild(n);   // 黏欄維持在最上層
+        };
+        const candidateFor = async (inst, kind) => {
+          const mi = await mainInfo(inst); if (!mi) throw new Error(inst.name + ' 找不到母元件');
+          const src = mi.set || mi.main;
+          const key = kind + '|' + src.id + '|' + JSON.stringify(cols);
+          if (R._colCand.has(key)) return { cand: R._colCand.get(key), mi };
+          const name = candName(kind);
+          let cand = page.findOne(n => isMaster(n) && n.name === name);
+          if (cand) R.warnings.push(where + '：沿用頁面上已有的「' + name + '」（要重做請先刪掉或改名）');
+          else {
+            const comps = [];
+            for (const v of (mi.set ? mi.set.children.filter(c => c.type === 'COMPONENT') : [mi.main])) {
+              const fr = v.createInstance().detachInstance();
+              fr.name = v.name;
+              await editCells(fr, kind);
+              comps.push(figma.createComponentFromNode(fr));
+            }
+            const sec = sectionFor();
+            if (mi.set) { cand = figma.combineAsVariants(comps, sec); }
+            else { cand = comps[0]; sec.appendChild(cand); }
+            cand.name = name;
+            let y = 100; for (const c of sec.children) if (c !== cand) y = Math.max(y, c.y + c.height + 64);
+            cand.x = 100; cand.y = y;
+            try { cand.description = '換欄位候選：由「' + src.name + '」複製，欄位 ' + cols.map(c => c.title || c.field || c.from).join('／') + '。審核後收錄進 Hub。'; } catch (_) {}
+            if (typeof fitSection === 'function') fitSection(sectionFor());
+            R.counts.candidates = (R.counts.candidates || 0) + 1;
+            (R.candidates || (R.candidates = [])).push({ name, id: cand.id, from: src.name });
+          }
+          R._colCand.set(key, cand);
+          return { cand, mi };
+        };
+        try {
+          for (const [kind, list] of [['header', hdr], ['rows', rws]]) for (const inst of list) {
+            if (inst.type !== 'INSTANCE') { R.errors.push(where + '：' + inst.name + ' 不是元件實例'); return false; }
+            const { cand, mi } = await candidateFor(inst, kind);
+            const comp = cand.type === 'COMPONENT_SET' ? (cand.children.find(c => c.name === mi.variant) || cand.defaultVariant) : cand;
+            await swapKeep(inst, comp);
+          }
+        } catch (e) { R.errors.push(where + '：' + e.message); return false; }
+        expect.texts.push(...cols.map(c => c.title).filter(x => x != null).map(String));
+        break;
+      }
       case 'label': ctx.label = op.text; break;
       default: R.errors.push(where + '：未知的 op「' + op.op + '」'); return false;
     }

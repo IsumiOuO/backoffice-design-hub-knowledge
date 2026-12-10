@@ -4,7 +4,7 @@
 figma.showUI(__html__, { width: 460, height: 720, themeColors: true });
 
 const PLUGIN_NS = 'bdhm';
-const PLUGIN_VERSION = '1.5.17';
+const PLUGIN_VERSION = '1.6.0';
 const WINDOW_SIZE_KEY = 'bdhm-window-size';
 const SPLIT_PLAN_KEY = 'bdhm-last-split-plan';
 const GLOBAL_CATALOG_KEY = 'bdhm-global-family-catalog-v1';
@@ -57,7 +57,7 @@ async function invalidateDirectoryPageSnapshots(pageNames) {
   if (!names.size) return;
   let stored = await figma.clientStorage.getAsync(DIRECTORY_PAGE_CACHE_KEY) || {};
   if (stored.fileName !== figma.root.name || !stored.pages || typeof stored.pages !== 'object') return;
-  for (const name of names) delete stored.pages[name];
+  for (const name of names) { delete stored.pages[name]; if (stored.pageScannedAt) delete stored.pageScannedAt[name]; }
   stored.updatedAt = Date.now();
   await figma.clientStorage.setAsync(DIRECTORY_PAGE_CACHE_KEY, stored);
 }
@@ -4270,7 +4270,9 @@ async function collectAllAssetRecords(options) {
       if (!byPage[pageName]) byPage[pageName] = [];
       byPage[pageName].push(record);
     }
-    await figma.clientStorage.setAsync(DIRECTORY_PAGE_CACHE_KEY, { fileName: figma.root.name, pages: byPage, updatedAt: Date.now() });
+    const now = Date.now(); const pageScannedAt = {};
+    for (const name of Object.keys(byPage)) pageScannedAt[name] = now;
+    await figma.clientStorage.setAsync(DIRECTORY_PAGE_CACHE_KEY, { fileName: figma.root.name, pages: byPage, pageScannedAt, updatedAt: now });
   }
   if (options.progress) send({ type: 'asset-scan-progress', done: pages.length, total: pages.length, pageName: '', purpose: options.purpose || 'scan', complete: true });
   return records;
@@ -4472,6 +4474,7 @@ async function updateFileDirectoryIndex(options) {
     const pageRecords = await collectPageAssetRecords(figma.currentPage);
     stored.pages[figma.currentPage.name] = pageRecords;
     stored.updatedAt = Date.now();
+    stored.pageScannedAt = Object.assign({}, stored.pageScannedAt, { [figma.currentPage.name]: stored.updatedAt });
     await figma.clientStorage.setAsync(DIRECTORY_PAGE_CACHE_KEY, stored);
     records = Object.values(stored.pages).flat();
     assetRecordCache = { records, updatedAt: Date.now(), fileName: figma.root.name };
@@ -4605,6 +4608,50 @@ function selectGeneratedKnowledgeFiles(files) {
   return selected;
 }
 
+// v1.6.0：離線匯出合併逐頁掃描。
+// - 每頁記掃描時間（pageScannedAt）；比 manifest 舊的掃描不合併（manifest 比較新）。
+// - 舊版快取沒有時間：照合併，但衝突時排最後。
+// - 同一個 canonicalId 或 nodeId 出現在不同 Page：留「掃描時間最新」的那頁；時間相同（或都沒時間）時留節點較新的（id 前段較大）。
+//   同一頁內的重複不動，交給 audit 回報。被捨棄的逐筆列在 dropped，讓使用者確認 Hub 是否真的還有舊元件。
+function nodeIdMajor(id) { const m = /^(\d+):(\d+)/.exec(String(id || '')); return m ? Number(m[1]) * 1e7 + Number(m[2]) : -1; }
+function planManifestPageMerge(manifestAssets, stored, manifestGeneratedAt) {
+  let assets = Array.isArray(manifestAssets) ? manifestAssets.slice() : [];
+  const merged = []; const skippedOlder = [];
+  const times = stored && stored.pageScannedAt && typeof stored.pageScannedAt === 'object' ? stored.pageScannedAt : {};
+  const genAt = Date.parse(manifestGeneratedAt || '') || 0;
+  const pageTime = {};
+  for (const [pageName, pageRecords] of Object.entries((stored && stored.pages) || {})) {
+    if (!Array.isArray(pageRecords) || !pageRecords.length) continue;
+    const t = Number(times[pageName]) || 0;
+    if (t && genAt && t < genAt) { skippedOlder.push({ page: pageName, scannedAt: new Date(t).toISOString() }); continue; }
+    const before = assets.filter((r) => r && r.page === pageName).length;
+    assets = assets.filter((r) => !r || r.page !== pageName).concat(pageRecords);
+    merged.push({ page: pageName, before, after: pageRecords.length, scannedAt: t ? new Date(t).toISOString() : '' });
+    pageTime[pageName] = t || 1; // 舊快取沒有時間 → 1，排在有時間的掃描之後
+  }
+  if (!merged.length) return { assets, merged, skippedOlder, dropped: [] };
+  const rank = (r) => [pageTime[r.page] || 0, nodeIdMajor(r.nodeId)]; // 沒掃過的頁（舊 manifest）= 0，最低
+  const better = (a, b) => { const x = rank(a), y = rank(b); return x[0] !== y[0] ? x[0] > y[0] : x[1] > y[1]; };
+  const dropIdx = new Set();
+  for (const key of ['canonicalId', 'nodeId']) {
+    const groups = new Map();
+    assets.forEach((r, i) => { if (!r || !r[key] || dropIdx.has(i)) return; const g = groups.get(r[key]) || []; g.push(i); groups.set(r[key], g); });
+    for (const idx of groups.values()) {
+      if (idx.length < 2) continue;
+      const pages = new Set(idx.map((i) => assets[i].page));
+      if (pages.size < 2) continue;
+      let best = idx[0];
+      for (const i of idx) if (better(assets[i], assets[best])) best = i;
+      const keepPage = assets[best].page;
+      for (const i of idx) if (assets[i].page !== keepPage) dropIdx.add(i);
+    }
+  }
+  const dropped = [...dropIdx].map((i) => ({ canonicalId: assets[i].canonicalId || '', page: assets[i].page || '', nodeId: assets[i].nodeId || '', keptPage: '' }));
+  const keptByCid = new Map(); assets.forEach((r, i) => { if (r && !dropIdx.has(i) && r.canonicalId) keptByCid.set(r.canonicalId, r.page); });
+  for (const d of dropped) d.keptPage = keptByCid.get(d.canonicalId) || '';
+  return { assets: assets.filter((_, i) => !dropIdx.has(i)), merged, skippedOlder, dropped };
+}
+
 // Zero-canvas-read export. The UI parses an existing hub-manifest.json and sends the plain
 // JSON payload here. This path only transforms imported JSON; it never traverses the document
 // or reads a Component / Component Set node.
@@ -4617,26 +4664,16 @@ async function exportKnowledgeBaseFromManifest(importedManifest) {
   // 新收錄的元件因此能進 manifest；沒掃過的 Page 保留舊 manifest 原樣。仍然不讀畫布。
   let assets = importedManifest.assets;
   const merged = [];
+  const skippedOlder = [];
   let staleDropped = 0;
+  let staleList = [];
   try {
     const stored = await figma.clientStorage.getAsync(DIRECTORY_PAGE_CACHE_KEY);
     const sameFile = stored && stored.pages && typeof stored.pages === 'object' && (!importedManifest.fileName || stored.fileName === importedManifest.fileName);
     if (sameFile) {
-      for (const [pageName, pageRecords] of Object.entries(stored.pages)) {
-        if (!Array.isArray(pageRecords) || !pageRecords.length) continue;
-        const before = assets.filter((r) => r && r.page === pageName).length;
-        assets = assets.filter((r) => !r || r.page !== pageName).concat(pageRecords);
-        merged.push({ page: pageName, before, after: pageRecords.length });
-      }
-      // v1.5.16：新掃描已有同一個 canonicalId 或節點的，舊 manifest 裡別頁的記錄是過時的（例：元件已搬頁、舊版移到 99_淘汰），捨棄
-      if (merged.length) {
-        const fresh = new Set(merged.map((m) => m.page));
-        const freshIds = new Set(); const freshNodes = new Set();
-        for (const r of assets) if (r && fresh.has(r.page)) { if (r.canonicalId) freshIds.add(r.canonicalId); if (r.nodeId) freshNodes.add(r.nodeId); }
-        const kept = assets.filter((r) => !r || fresh.has(r.page) || !((r.canonicalId && freshIds.has(r.canonicalId)) || (r.nodeId && freshNodes.has(r.nodeId))));
-        staleDropped = assets.length - kept.length;
-        assets = kept;
-      }
+      const plan = planManifestPageMerge(assets, stored, importedManifest.generatedAt);
+      assets = plan.assets; merged.push(...plan.merged); skippedOlder.push(...plan.skippedOlder);
+      staleDropped = plan.dropped.length; staleList = plan.dropped;
     }
   } catch (_) {}
   const removedEvidenceKeys = countEmbeddedEvidenceKeys(assets);
@@ -4663,7 +4700,9 @@ async function exportKnowledgeBaseFromManifest(importedManifest) {
     readiness,
     removedEvidenceKeys,
     mergedPages: merged,
+    skippedOlderPages: skippedOlder,
     staleDropped,
+    staleList,
     protectedFiles: PROTECTED_GOVERNANCE_FILE_NAMES
   });
   figma.notify(`離線索引重建完成：${records.length} 筆資產、${GENERATED_KNOWLEDGE_FILE_NAMES.length} 份機器索引；人工治理文件已保護。`);
@@ -4699,6 +4738,7 @@ async function scanCurrentPageAssetIndex() {
   if (stored.fileName !== figma.root.name || !stored.pages || typeof stored.pages !== 'object') stored = { fileName: figma.root.name, pages: {}, updatedAt: 0 };
   stored.pages[figma.currentPage.name] = records;
   stored.updatedAt = Date.now();
+  stored.pageScannedAt = Object.assign({}, stored.pageScannedAt, { [figma.currentPage.name]: stored.updatedAt });
   await figma.clientStorage.setAsync(DIRECTORY_PAGE_CACHE_KEY, stored);
   const governance = analyzeAssetGovernance(records);
   send({
@@ -6390,6 +6430,51 @@ function swapHasInstanceAncestor(node) { let p = node.parent; while (p && p.type
 function swapHiddenUp(node) { let p = node; while (p && p.type !== 'PAGE') { if (p.visible === false) return true; p = p.parent; } return false; }
 function swapWalk(root, cb) { const rec = (n, path, d) => { cb(n, path, d); if ('children' in n) n.children.forEach((c, i) => rec(c, `${path}/${i}`, d + 1)); }; rec(root, '', 0); }
 function swapFind(root, path) { let n = root; for (const i of path.split('/').filter(Boolean).map(Number)) { n = n && n.children ? n.children[i] : null; } return n; }
+// v1.6.0：照圖層名稱找回同一個圖層。路徑每段是「名稱#同名第幾個」，本地和 Hub 內部順序或多一層包裝不同時，
+// 不會再把覆寫套到別的圖層。找不到同名圖層就跳過（交給 swapSameResult 判斷要不要換回），不猜位置。
+function swapNamePathOf(root, node) {
+  const segs = [];
+  let n = node;
+  while (n && n !== root && n.parent) {
+    const sibs = n.parent.children || [];
+    let k = 0; for (const c of sibs) { if (c === n) break; if (c.name === n.name) k += 1; }
+    segs.unshift(`${n.name}#${k}`);
+    n = n.parent;
+  }
+  return n === root ? segs : null;
+}
+function swapFindByNamePath(root, segs) {
+  let n = root;
+  for (const seg of segs || []) {
+    const cut = seg.lastIndexOf('#'); const name = seg.slice(0, cut); const k = Number(seg.slice(cut + 1));
+    if (!n || !('children' in n)) return null;
+    const same = n.children.filter((c) => c.name === name);
+    n = same[k] || null;
+  }
+  return n;
+}
+// 先照名稱找；名稱路徑在新結構找不到時，同一個位置的圖層名稱、型別都相同才用位置。
+// 新結構和快照一模一樣（每個位置的型別都相同、沒有多也沒有少）→ 照位置還原（保留改過名稱的圖層）。
+function swapSameShape(ins, snap) {
+  if (!snap.types) return true;
+  let same = true; let count = 0;
+  swapWalk(ins, (n, path) => { if (n === ins || !same) return; count += 1; if (snap.types[path] !== n.type) same = false; });
+  return same && count === Object.keys(snap.types).length;
+}
+function swapResolve(ins, snap, path, byIndex) {
+  if (byIndex) return swapFind(ins, path);
+  const segs = snap.np && snap.np[path];
+  if (segs) { const d = swapFindByNamePath(ins, segs); if (d) return d; }
+  const d = swapFind(ins, path);
+  if (d && snap.names[path] === d.name && (!snap.types || snap.types[path] === d.type)) return d;
+  // 多包一層或搬了位置：名稱和型別在原本、新結構裡都只出現一次，才認定是同一個圖層
+  const name = snap.names[path]; const type = snap.types && snap.types[path];
+  if (!snap.nameCount) { snap.nameCount = {}; for (const p of Object.keys(snap.names)) { const k = `${snap.types && snap.types[p]}|${snap.names[p]}`; snap.nameCount[k] = (snap.nameCount[k] || 0) + 1; } }
+  if (snap.nameCount[`${type}|${name}`] !== 1) return null;
+  let hit = null; let count = 0;
+  swapWalk(ins, (n) => { if (n !== ins && n.name === name && (!type || n.type === type)) { count += 1; hit = n; } });
+  return count === 1 ? hit : null;
+}
 function swapTexts(node) { const t = []; swapWalk(node, (d) => { if (d.type === 'TEXT' && d.visible) t.push(d.characters); }); return t.join('¦'); }
 function swapGeometry(node) { return [Math.round(node.width), Math.round(node.height)].concat(('children' in node) ? node.children.filter((c) => c.visible).map((c) => Math.round(c.width)) : []); }
 function swapPadOf(n) { return (n.layoutMode && n.layoutMode !== 'NONE') ? SWAP_PAD_KEYS.map((k) => n[k]) : null; }
@@ -6404,11 +6489,11 @@ async function swapLoadFonts(textNode) {
 }
 
 async function swapSnapshot(ins) {
-  const snap = { name: ins.name, w: ins.width, h: ins.height, lh: ins.layoutSizingHorizontal, lv: ins.layoutSizingVertical, mn: ins.minWidth, mx: ins.maxWidth, pad: swapPadOf(ins), names: {}, text: {}, vis: {}, mains: {}, geo: {}, pads: {}, pos: swapPosOf(ins), poss: {} };
+  const snap = { name: ins.name, w: ins.width, h: ins.height, lh: ins.layoutSizingHorizontal, lv: ins.layoutSizingVertical, mn: ins.minWidth, mx: ins.maxWidth, pad: swapPadOf(ins), names: {}, types: {}, np: {}, text: {}, vis: {}, mains: {}, geo: {}, pads: {}, pos: swapPosOf(ins), poss: {} };
   const pending = [];
   swapWalk(ins, (d, path, depth) => {
     if (d === ins) return;
-    snap.names[path] = d.name; snap.vis[path] = d.visible;
+    snap.names[path] = d.name; snap.types[path] = d.type; snap.np[path] = swapNamePathOf(ins, d); snap.vis[path] = d.visible;
     if (d.type === 'TEXT') snap.text[path] = d.characters;
     if (d.type === 'INSTANCE') pending.push([path, d]);
     if (depth <= 3 && d.layoutSizingHorizontal) snap.geo[path] = [d.layoutSizingHorizontal, d.layoutSizingVertical, d.width, d.height, d.minWidth, d.maxWidth];
@@ -6422,8 +6507,9 @@ async function swapSnapshot(ins) {
 }
 
 async function swapRestore(ins, snap, goalFor, stats) {
+  let byIndex = swapSameShape(ins, snap);
   for (const path of Object.keys(snap.mains).sort((a, b) => a.split('/').length - b.split('/').length)) {
-    const d = swapFind(ins, path); if (!d || d.type !== 'INSTANCE') continue;
+    const d = swapResolve(ins, snap, path, byIndex); if (!d || d.type !== 'INSTANCE') continue;
     let goal = goalFor(snap.mains[path]);
     const cur = await d.getMainComponentAsync();
     // v1.1.39：計畫裡沒有這個內層元件的對應（例如 Core 的「結果比分輸入」），但換上的 Hub 元件內層同一組裡
@@ -6439,18 +6525,22 @@ async function swapRestore(ins, snap, goalFor, stats) {
     if (goalFor.keepSameName && cur && cur.name === snap.mains[path].name) continue;
     try { d.mainComponent = goal; } catch (_) {}
   }
+  byIndex = swapSameShape(ins, snap);
   const textNodes = [];
-  swapWalk(ins, (d, path) => {
-    if (d === ins) return;
-    if (path in snap.vis && d.visible !== snap.vis[path]) { try { d.visible = snap.vis[path]; } catch (_) {} }
+  const seen = new Set();
+  for (const path of Object.keys(snap.names)) {
+    const d = swapResolve(ins, snap, path, byIndex);
+    if (!d || seen.has(d.id)) { if (stats) stats.unresolved = (stats.unresolved || 0) + 1; continue; }
+    seen.add(d.id);
+    if (d.visible !== snap.vis[path]) { try { d.visible = snap.vis[path]; } catch (_) {} }
     if (d.type === 'TEXT' && path in snap.text && d.characters !== snap.text[path]) textNodes.push([d, snap.text[path]]);
-    if (path in snap.names && d.type !== 'TEXT' && d.name !== snap.names[path]) { try { d.name = snap.names[path]; } catch (_) {} }
-  });
+    if (byIndex && d.type !== 'TEXT' && d.name !== snap.names[path]) { try { d.name = snap.names[path]; } catch (_) {} }
+  }
   for (const [d, txt] of textNodes) { if (await swapLoadFonts(d)) { try { d.characters = txt; } catch (_) { stats.fontFail += 1; } } else stats.fontFail += 1; }
   swapSetPad(ins, snap.pad);
-  for (const [path, p] of Object.entries(snap.pads)) { const d = swapFind(ins, path); if (d) swapSetPad(d, p); }
+  for (const [path, p] of Object.entries(snap.pads)) { const d = swapResolve(ins, snap, path, byIndex); if (d) swapSetPad(d, p); }
   for (const path of Object.keys(snap.geo).sort((a, b) => b.split('/').length - a.split('/').length)) {
-    const d = swapFind(ins, path); if (!d || !d.layoutSizingHorizontal) continue;
+    const d = swapResolve(ins, snap, path, byIndex); if (!d || !d.layoutSizingHorizontal) continue;
     const [sh, sv, w, h, mn, mx] = snap.geo[path];
     if (d.minWidth !== mn) { try { d.minWidth = mn; } catch (_) {} }
     if (d.maxWidth !== mx) { try { d.maxWidth = mx; } catch (_) {} }
@@ -6466,7 +6556,7 @@ async function swapRestore(ins, snap, goalFor, stats) {
     if ((fw && Math.abs(ins.width - snap.w) > 0.5) || (fh && Math.abs(ins.height - snap.h) > 0.5)) ins.resize(fw ? snap.w : ins.width, fh ? snap.h : ins.height);
   } catch (_) {}
   // v1.1.42：絕對定位（ABSOLUTE）的實例與內層，換元件後要維持原本的定位與座標（例如浮在表格右側的「操作」欄）。
-  for (const [path, q] of Object.entries(snap.poss || {})) { const d = swapFind(ins, path); if (d) swapSetPos(d, q); }
+  for (const [path, q] of Object.entries(snap.poss || {})) { const d = swapResolve(ins, snap, path, byIndex); if (d) swapSetPos(d, q); }
   if (snap.pos) swapSetPos(ins, snap.pos);
   if (ins.name !== snap.name) ins.name = snap.name;
 }
@@ -6486,7 +6576,7 @@ async function swapSameResult(ins, snap, checkNested) {
   if (checkNested) {
     for (const [path, name] of Object.entries(snap.mainNames || {})) {
       if (!/=/.test(name)) continue;
-      const d = swapFind(ins, path);
+      const d = swapResolve(ins, snap, path, swapSameShape(ins, snap));
       if (!d || d.type !== 'INSTANCE' || !d.visible) continue;
       const mc = await d.getMainComponentAsync();
       // v1.5.10：Hub 收錄時常把屬性改名（例：帳號啟用狀態 → 帳號狀態），值相同就算同一個狀態
@@ -6657,7 +6747,7 @@ async function runSwapPlan(planInput) {
   await saveSwapTargets();
 
   const remaining = Math.max(0, queue.length - batch.length);
-  const total = { reflowed: (saved.reflowed || 0) + (stats.reflowed || 0), swapped: saved.swapped + stats.swapped, hidden: saved.hidden + stats.hidden, fontFail: saved.fontFail + stats.fontFail, kept: saved.kept.concat(stats.kept), versionSaved: saved.versionSaved, batches: saved.batches + (batch.length ? 1 : 0) };
+  const total = { reflowed: (saved.reflowed || 0) + (stats.reflowed || 0), swapped: saved.swapped + stats.swapped, hidden: saved.hidden + stats.hidden, fontFail: saved.fontFail + stats.fontFail, unresolved: (saved.unresolved || 0) + (stats.unresolved || 0), kept: saved.kept.concat(stats.kept), versionSaved: saved.versionSaved, batches: saved.batches + (batch.length ? 1 : 0) };
   await figma.clientStorage.setAsync(progressKey, total);
 
   const archived = [];
@@ -6673,7 +6763,7 @@ async function runSwapPlan(planInput) {
   const emptiedOnActivePages = remaining ? [] : prepared.sets.filter((s) => !s.error && s.local && !s.local.name.startsWith('_封存/') && !total.kept.some((k) => k.set === s.local.name)).map((s) => s.local.name);
   progress('替換為 Hub 元件', batch.length, batch.length);
   figma.notify(remaining ? `本批換成 Hub ${stats.swapped} 個，還剩 ${remaining} 個，請再按一次「執行替換」。` : `全部完成：累計換成 Hub ${total.swapped} 個，保留本地 ${total.kept.length} 個。`);
-  send({ type: 'swap-plan-result', fileName: figma.root.name, batch: { swapped: stats.swapped, kept: stats.kept.length, processed: batch.length }, remaining, reflowed: total.reflowed, swapped: total.swapped, hidden: total.hidden, fontFail: total.fontFail, kept: total.kept, versionSaved: total.versionSaved, batches: total.batches, perSet: [...stats.perSet.values()], archived, emptiedOnActivePages });
+  send({ type: 'swap-plan-result', fileName: figma.root.name, batch: { swapped: stats.swapped, kept: stats.kept.length, processed: batch.length }, remaining, reflowed: total.reflowed, swapped: total.swapped, hidden: total.hidden, fontFail: total.fontFail, unresolved: total.unresolved, kept: total.kept, versionSaved: total.versionSaved, batches: total.batches, perSet: [...stats.perSet.values()], archived, emptiedOnActivePages });
 }
 
 // ───────────────────────────── 設計 QA（v1.1.34） ─────────────────────────────
@@ -9789,6 +9879,110 @@ async function runOps(scr, ops, ctx) {
           }
           if (fx) h.effects = fx;
         }
+        break;
+      }
+      case 'columns': {
+        // v1.6.0：換欄位。以模板表頭／資料列的元件為底（複製整組 variant），重排、複製、刪除欄位，做成本頁候選元件後換上。
+        // 實例本身不能增刪子圖層，所以一定是「複製 Hub 元件 → 改欄 → 候選」，不 Detach 畫面上的實例。
+        const cols = Array.isArray(op.columns) ? op.columns : [];
+        if (!cols.length || cols.some(c => !c || (c.from == null))) { R.errors.push(where + '：columns 需要陣列，每欄要有 from（模板欄標題文字或從 0 起的欄序號）'); return false; }
+        if (!op.header && !op.rows) { R.errors.push(where + '：需要 header 或 rows（find）'); return false; }
+        const hdr = op.header ? await findTargets(scr, op.header, R, where + '/header') : []; if (!hdr) return false;
+        const rws = op.rows ? await findTargets(scr, op.rows, R, where + '/rows') : []; if (!rws) return false;
+        const cellsOf = (n) => (n.children || []).filter(c => c.layoutPositioning !== 'ABSOLUTE');
+        const textOf = (n) => n.type === 'TEXT' ? n.characters : (n.findAll ? n.findAll(t => t.type === 'TEXT' && visibleWithin(t, n)).map(t => t.characters).join('') : '');
+        // 欄序號：數字直接用；文字依表頭儲存格看得到的文字比對（完全相同優先，其次包含）
+        let idx;
+        if (cols.every(c => typeof c.from === 'number')) idx = cols.map(c => c.from);
+        else {
+          if (!hdr.length) { R.errors.push(where + '：from 用文字時需要 header'); return false; }
+          // 欄序以母元件為準：實例裡被隱藏的儲存格（例：隱藏的「所屬身份」）在部分環境讀不到，直接數實例的子圖層會錯位。
+          // 先複製一份母元件（detach 成一般框）來數欄，數完刪掉。
+          const hmi = await mainInfo(hdr[0]); if (!hmi) { R.errors.push(where + '：表頭找不到母元件'); return false; }
+          const probe = hmi.main.createInstance().detachInstance();
+          const hc = cellsOf(probe).map(c => (c.visible === false ? '' : textOf(c)).trim());
+          probe.remove();
+          idx = [];
+          for (const c of cols) {
+            if (typeof c.from === 'number') { idx.push(c.from); continue; }
+            let k = hc.indexOf(String(c.from).trim()); if (k < 0) k = hc.findIndex(t => t && t.includes(String(c.from).trim()));
+            if (k < 0) { R.errors.push(where + '：表頭找不到欄「' + c.from + '」（表頭：' + hc.filter(Boolean).join('、') + '）'); return false; }
+            idx.push(k);
+          }
+        }
+        const base = typeof op.candidate === 'string' ? op.candidate : '';
+        const candName = (kind) => ((op.candidate && typeof op.candidate === 'object' ? op.candidate[kind] : '') || (base ? base + '-' + (kind === 'header' ? 'table-header' : 'table-row') : '')) + '（候選）';
+        for (const [kind, list] of [['header', hdr], ['rows', rws]]) if (list.length && candName(kind) === '（候選）') { R.errors.push(where + '：需要 candidate（候選元件名稱，例："login-device" 或 { "header": "...", "rows": "..." }）'); return false; }
+        if (!R._colCand) Object.defineProperty(R, '_colCand', { value: new Map(), enumerable: false });
+        const isMaster = n => n.type === 'COMPONENT_SET' || (n.type === 'COMPONENT' && !(n.parent && n.parent.type === 'COMPONENT_SET'));
+        const sectionFor = () => {
+          let sec = page.findOne(n => n.type === 'SECTION' && n.name === '候選元件--換欄位');
+          if (!sec) {
+            sec = figma.createSection(); sec.name = '候選元件--換欄位'; page.appendChild(sec);
+            let r = 0; for (const c of page.children) if (c !== sec) r = Math.max(r, c.x + c.width);
+            sec.x = r + 256; sec.y = 0;
+          }
+          return sec;
+        };
+        const editCells = async (fr, kind) => {
+          const orig = cellsOf(fr);
+          for (const k of idx) if (!orig[k]) throw new Error((kind === 'header' ? '表頭' : '資料列') + '只有 ' + orig.length + ' 欄，沒有第 ' + k + ' 欄（從 0 起）');
+          const used = new Set(); const ordered = [];
+          for (const [j, k] of idx.entries()) {
+            const src = orig[k]; const node = used.has(k) ? src.clone() : src; used.add(k);
+            const c = cols[j];
+            if (kind === 'header' && c.title != null) { const t = node.type === 'TEXT' ? node : node.findAll(x => x.type === 'TEXT' && visibleWithin(x, node))[0]; if (t) { await loadTextFonts(t); t.characters = String(c.title); } }
+            if (kind === 'rows') {
+              const t = node.type === 'TEXT' ? node : node.findAll(x => x.type === 'TEXT' && visibleWithin(x, node))[0];
+              if (t && c.sample != null) { await loadTextFonts(t); t.characters = String(c.sample); }
+              if (c.field) { node.name = c.field; if (t && t !== node) { try { t.name = c.field; } catch (_) {} } }
+            }
+            if (c.width != null) { try { node.minWidth = c.width; } catch (_) {} try { if (node.layoutSizingHorizontal === 'FIXED' || !node.layoutSizingHorizontal) node.resize(c.width, node.height); } catch (_) {} }
+            ordered.push(node);
+          }
+          orig.forEach((n, k) => { if (!used.has(k)) n.remove(); });
+          for (const n of ordered) fr.appendChild(n);
+          for (const n of (fr.children || []).filter(c => c.layoutPositioning === 'ABSOLUTE')) fr.appendChild(n);   // 黏欄維持在最上層
+        };
+        const candidateFor = async (inst, kind) => {
+          const mi = await mainInfo(inst); if (!mi) throw new Error(inst.name + ' 找不到母元件');
+          const src = mi.set || mi.main;
+          const key = kind + '|' + src.id + '|' + JSON.stringify(cols);
+          if (R._colCand.has(key)) return { cand: R._colCand.get(key), mi };
+          const name = candName(kind);
+          let cand = page.findOne(n => isMaster(n) && n.name === name);
+          if (cand) R.warnings.push(where + '：沿用頁面上已有的「' + name + '」（要重做請先刪掉或改名）');
+          else {
+            const comps = [];
+            for (const v of (mi.set ? mi.set.children.filter(c => c.type === 'COMPONENT') : [mi.main])) {
+              const fr = v.createInstance().detachInstance();
+              fr.name = v.name;
+              await editCells(fr, kind);
+              comps.push(figma.createComponentFromNode(fr));
+            }
+            const sec = sectionFor();
+            if (mi.set) { cand = figma.combineAsVariants(comps, sec); }
+            else { cand = comps[0]; sec.appendChild(cand); }
+            cand.name = name;
+            let y = 100; for (const c of sec.children) if (c !== cand) y = Math.max(y, c.y + c.height + 64);
+            cand.x = 100; cand.y = y;
+            try { cand.description = '換欄位候選：由「' + src.name + '」複製，欄位 ' + cols.map(c => c.title || c.field || c.from).join('／') + '。審核後收錄進 Hub。'; } catch (_) {}
+            if (typeof fitSection === 'function') fitSection(sectionFor());
+            R.counts.candidates = (R.counts.candidates || 0) + 1;
+            (R.candidates || (R.candidates = [])).push({ name, id: cand.id, from: src.name });
+          }
+          R._colCand.set(key, cand);
+          return { cand, mi };
+        };
+        try {
+          for (const [kind, list] of [['header', hdr], ['rows', rws]]) for (const inst of list) {
+            if (inst.type !== 'INSTANCE') { R.errors.push(where + '：' + inst.name + ' 不是元件實例'); return false; }
+            const { cand, mi } = await candidateFor(inst, kind);
+            const comp = cand.type === 'COMPONENT_SET' ? (cand.children.find(c => c.name === mi.variant) || cand.defaultVariant) : cand;
+            await swapKeep(inst, comp);
+          }
+        } catch (e) { R.errors.push(where + '：' + e.message); return false; }
+        expect.texts.push(...cols.map(c => c.title).filter(x => x != null).map(String));
         break;
       }
       case 'label': ctx.label = op.text; break;

@@ -395,6 +395,7 @@ AI 產生畫面時**只輸出這份格式的 JSON**。Figma 外掛 Backoffice De
 | `props` | `find`, `set` | 設元件屬性；鍵名自動補 `#id` |
 | `rows` | `find`（資料列實例）, `data` | 依資料列數增減，照原本列的重複規律（白灰交錯）複製。每列依鍵設屬性；沒有同名屬性時改同名文字圖層 |
 | `remove` | `find` | 刪除。外掛 v1.5.13：目標在實例裡（例：卡片標題列 header 實例裡的按鈕）時改成隱藏；v1.5.14：刪除後外框變空（例：手機版只裝按鈕的 Group Button）時一起拿掉 |
+| `columns` | `header`、`rows`（find）, `columns`, `candidate` | 換欄位（外掛 v1.6.0）。以模板表頭／資料列的元件為底，複製整組 variant 做成本頁候選元件，照 `columns` 重排、複製、刪除欄位後換上畫面（沿用原本 variant）。候選放在「候選元件--換欄位」Section，審核後收錄進 Hub。詳見下方 |
 | `insert` | `after`／`before`／`into`（皆為 find）, `node` | 插入一個從零生成格式的節點（`component`、`text`…） |
 | `empty` | `find`（列容器）, `title`, `desc` | 移除資料列（保留表頭）、放 Core Alert 空狀態，隱藏分頁與「操作」黏欄 |
 | `dialog` | `node`（元件）或 `dialog`（彈窗格式） | 加遮罩＋彈窗，擺法同「彈窗」 |
@@ -405,6 +406,30 @@ AI 產生畫面時**只輸出這份格式的 JSON**。Figma 外掛 Backoffice De
 - `rows` 的資料鍵可寫「名稱[序號]」，改第幾個同名文字圖層，序號從 0 起、依圖層順序。例：`"YYYY[1]": "2026"`、`"00[3]": "09"`。
 - `empty` 可加 `"variant": "Property 1=沒有資料結果"` 指定 Core Alert 的 variant。
 - `rows` 可加 `"reset": true`：先清掉模板資料列的覆寫（例：某一列的日期欄被換成「-」），再填資料。（v1.4.7）
+
+#### columns（換欄位，外掛 v1.6.0）
+
+Hub 沒有欄位剛好符合的資料列／表頭時用。不要從零畫，也不要 Detach 畫面上的實例：外掛會複製模板用的元件（整組 variant），改完欄位存成候選元件，再把畫面上的表頭和資料列換成候選。
+
+```json
+{ "op": "columns",
+  "header": { "canonicalId": "role-management-table-header" },
+  "rows": { "canonicalId": "role-management-table-row" },
+  "candidate": "login-device",
+  "columns": [
+    { "from": "帳號" },
+    { "from": "角色", "title": "裝置名稱", "field": "裝置名稱", "width": 160 },
+    { "from": "角色", "title": "IP", "field": "IP" },
+    { "from": "狀態" }
+  ] }
+```
+
+- `columns`：新表格由左到右的欄。`from` 是模板表頭上看得到的欄標題（完全相同優先，其次包含），或從 0 起的欄序號。同一欄可以用兩次（複製），沒列到的欄刪除。
+- `title`：表頭新標題；沒寫就沿用。`field`：資料列這一欄的圖層與文字圖層改名，後面的 `rows` 就能用這個鍵填資料（例 `{ "IP": "203.0.113.5" }`）。`sample`：候選元件裡的示意文字。`width`：這一欄的最小寬（表頭與資料列一起設，才會對齊）。
+- `candidate`：候選名稱。字串時表頭叫 `<candidate>-table-header（候選）`、資料列叫 `<candidate>-table-row（候選）`；也可寫 `{ "header": "...", "rows": "..." }`。頁面上已有同名候選時直接沿用（要重做先刪掉）。
+- 表頭和資料列的儲存格要一一對應（同樣的欄數與順序，絕對定位的黏欄不算）。
+- 只寫 `header` 或只寫 `rows` 也可以；`from` 用文字時一定要有 `header`。
+- 手機版若是卡片式資料列（欄位不是左右排），用 `"devices": ["pc", "tablet"]` 限定。
 
 `texts` 與 `rows` 會自動記成「預期差異」，對照基底稿時不列為錯誤。
 

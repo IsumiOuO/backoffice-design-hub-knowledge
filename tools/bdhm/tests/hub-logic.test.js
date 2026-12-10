@@ -811,7 +811,7 @@ const testResolveUniqueCanonicalIdsDisambiguatesSameViewportState = (async funct
     assert(records[0].figmaUrl.includes('test-file-key') && records[0].figmaUrl.includes('set-filter'), '每筆資產應自動產生可定位的 Figma URL');
 
     const manifest = buildHubManifest(records);
-    assert(manifest.fileKey === 'test-file-key' && manifest.pluginVersion === '1.5.17', 'Hub manifest 應帶入 fileKey 與插件版本');
+    assert(manifest.fileKey === 'test-file-key' && manifest.pluginVersion === '1.6.0', 'Hub manifest 應帶入 fileKey 與插件版本');
     assert(manifest.libraryReadiness.keyedComponents === 2 && manifest.libraryReadiness.publishStatusChecked === false, 'Library readiness 應統計 Key 並明確標示未檢查發布狀態');
     assert(manifest.modules[0].families[0].variants.every((item) => item.componentKey || item.componentSetKey), '模組 Family variants 也應保留 Library Key，避免跨檔總索引遺失調用資料');
 
@@ -863,6 +863,35 @@ const testResolveUniqueCanonicalIdsDisambiguatesSameViewportState = (async funct
     const ex = JSON.parse(lastPosted.files['hub-manifest.json']);
     const ids = ex.assets.map((a) => a.canonicalId).sort().join(',');
     assert(ids === 'new-thing,old-b' && lastPosted.mergedPages.length === 1 && lastPosted.staleDropped === 1, `v1.5.15／16：離線匯出合併掃描過的 Page、捨棄別頁過時同名記錄（${ids}）`);
+    store.delete('bdhm-directory-page-cache-v1');
+  })();
+
+  await (async function testOfflineMergeLegacyCacheAllPagesAndOlderScans() {
+    // v1.6.0：舊快取把所有頁都存成「掃描過」（沒有時間）→ 以前全部算新、一筆都不捨棄
+    lastPosted = null;
+    const store = sandbox.figma.clientStorage.__store;
+    const base = { kind: 'component', canonicalFamilyId: 'x', displayNameZh: '甲', displayNameEn: 'A', status: 'approved', aiUsage: 'allowed', sourceLayer: 'feature', functionSummary: '甲', figmaType: 'COMPONENT', componentSetKey: '', evidence: [] };
+    const p2 = '04_功能元件 / Feature Components · 分頁 2', p7 = '04_功能元件 / Feature Components · 分頁 7';
+    const oldRec = { ...base, nodeName: '[dup-a] 甲 / A', nodeId: '114:226698', canonicalId: 'dup-a', page: p2, componentKey: 'a'.repeat(40) };
+    const newRec = { ...base, nodeName: '[dup-a] 甲 / A', nodeId: '308:31942', canonicalId: 'dup-a', page: p7, componentKey: 'b'.repeat(40) };
+    const other = { ...base, nodeName: '[keep-b] 乙 / B', nodeId: '114:1', canonicalId: 'keep-b', page: p2, componentKey: 'c'.repeat(40) };
+    store.set('bdhm-directory-page-cache-v1', { fileName: 'Legacy Hub', updatedAt: 1, pages: { [p2]: [oldRec, other], [p7]: [newRec] } });
+    const manifest = { format: 'backoffice-design-hub-manifest', schemaVersion: 2, fileName: 'Legacy Hub', fileKey: 'k', generatedAt: '2026-12-01T00:00:00Z', assets: [oldRec, other, newRec] };
+    await exportKnowledgeBaseFromManifest(manifest);
+    let ex = JSON.parse(lastPosted.files['hub-manifest.json']);
+    let dup = ex.assets.filter((a) => a.canonicalId === 'dup-a');
+    assert(dup.length === 1 && dup[0].page === p7 && ex.assets.length === 2 && lastPosted.staleList.length === 1 && lastPosted.staleList[0].keptPage === p7,
+      `v1.6.0：舊快取（沒有掃描時間）時，同 ID 留節點較新的那頁並列出捨棄清單（${dup.map((a) => a.page).join('|')}）`);
+    // 有掃描時間：較新的掃描勝過節點較新
+    store.set('bdhm-directory-page-cache-v1', { fileName: 'Legacy Hub', pages: { [p2]: [oldRec, other], [p7]: [newRec] }, pageScannedAt: { [p2]: Date.parse('2026-12-05'), [p7]: Date.parse('2026-12-04') } });
+    await exportKnowledgeBaseFromManifest(manifest);
+    ex = JSON.parse(lastPosted.files['hub-manifest.json']);
+    dup = ex.assets.filter((a) => a.canonicalId === 'dup-a');
+    assert(dup.length === 1 && dup[0].page === p2, 'v1.6.0：有掃描時間時，留最近掃描的那頁');
+    // 掃描比 manifest 舊 → 不合併
+    store.set('bdhm-directory-page-cache-v1', { fileName: 'Legacy Hub', pages: { [p7]: [] , [p2]: [other] }, pageScannedAt: { [p2]: Date.parse('2026-11-01') } });
+    await exportKnowledgeBaseFromManifest(manifest);
+    assert(lastPosted.mergedPages.length === 0 && lastPosted.skippedOlderPages.length === 1 && lastPosted.count === 3, 'v1.6.0：比 manifest 舊的掃描不合併');
     store.delete('bdhm-directory-page-cache-v1');
   })();
 
